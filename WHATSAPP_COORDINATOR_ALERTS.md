@@ -49,6 +49,28 @@ Suggested alert template:
 
 The private dashboard link must be accessible only to authorized coordinators. Do not include student-identifying or sensitive information in a WhatsApp notification. Use a stable deduplication key and record Meta message IDs and delivery status where available. Handle API errors and rate limits without repeatedly retrying or sending duplicates. Provide a documented manual fallback.
 
+## Authentication and future individual journey pages
+
+### Coordinator access
+
+The private coordinator dashboard, ticket records, notification logs and Apps Script administration must be restricted to explicitly authorized Google accounts. Use Google sign-in / OAuth identity with server-side authorization and Google passkeys (or another strong Google 2-Step Verification method) on those accounts. A passkey is an authentication method, not an application access token: the application must still validate the signed-in identity and enforce authorization on every private request. Never rely on a hidden URL, a ticket number, a browser-only check or a QR code as authentication.
+
+Use short-lived, scoped session credentials where required; keep signing secrets server-side and rotate/revoke them safely. Do not place bearer tokens in QR codes, public URLs, GitHub, client-side JavaScript, email or WhatsApp messages. A notification may link to the private dashboard, but the recipient must sign in before seeing any case information.
+
+### Later phase: individual participant journey pages
+
+A future phase may provide each consenting participant (or parent/guardian for a minor) with an individual private landing page showing their own guidance journey, such as:
+- goals and interests they chose to share;
+- career pathways explored;
+- scholarship and education opportunities considered;
+- agreed next steps, milestones and deadlines;
+- applications or mentoring follow-ups they explicitly ask us to track;
+- progress notes and a way to request further help.
+
+This is a later-phase product decision, not part of the current QR launch. Design it as an authenticated, per-user portal with strict server-side row-level authorization: each participant can access only their own record; coordinators see only what their role requires. For minors, use guardian/teacher-mediated access and consent rather than creating unmanaged child accounts. Keep private journey data out of public GitHub and public progress dashboards.
+
+If opaque per-user identifiers are used internally, treat them as identifiers only, never as proof of identity or permission. Prefer Google sign-in for coordinator access; participant authentication options must be evaluated separately for usability, safeguarding and account availability in the community. Provide account recovery, consent withdrawal, correction and deletion procedures before collecting long-term journey histories. Collect only information needed to provide the service and set a clear retention period.
+
 ## Privacy and safeguarding
 
 - Students under 18 should submit with a parent/guardian or designated teacher's help. Prefer guardian/teacher contact for follow-up.
