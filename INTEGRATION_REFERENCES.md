@@ -16,3 +16,6 @@ GyanSetu's lightweight browser engine and private Sheet are the current implemen
 | [CTranslate2](https://github.com/OpenNMT/CTranslate2) | Efficient local transformer inference | Optional performance optimization for approved audio/translation models. |
 
 Do not integrate unofficial WhatsApp clients, scrape user messages, share private data with public endpoints, or bypass Meta's approved integration path. Keep public knowledge and private case handling separate. Avoid unreviewed model outputs for deadlines, regulated decisions, safeguarding, health or financial commitments. At launch, do not install these projects, create infrastructure or pay for cloud services.
+
+## Navigation tree
+[Markmap](https://github.com/markmap/markmap) is a useful interactive mind-map reference for a future optional visual overview; [Web Awesome](https://github.com/shoelace-style/webawesome) offers web components including tree navigation. GyanSetu uses an original native HTML disclosure tree (details/summary) for mobile-first low-bandwidth use, without external runtime scripts, package downloads or hosting. All pathways remain generated from the same catalog, with a hierarchical display taxonomy and tests for complete coverage.

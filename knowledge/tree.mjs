@@ -1,0 +1,37 @@
+// A presentation-only hierarchy. The catalog remains the authoritative set of pathways.
+import {GROUPS,PROFILES} from './catalog.mjs';
+const labels=(mr,hi,en)=>({mr,hi,en});
+const sub=(id,label,profiles)=>({id,label,profiles});
+export const SUBGROUPS={
+  careers:[
+    sub('health',labels('आरोग्य व जीवनविज्ञान','स्वास्थ्य और जीवन विज्ञान','Health & life sciences'),['doctor','nurse','veterinary','scientist']),
+    sub('engineering-research',labels('अभियांत्रिकी, रचना व संशोधन','इंजीनियरिंग, डिज़ाइन और शोध','Engineering, design & research'),['engineer','architecture-design','professor','phd']),
+    sub('government-law',labels('शासन, कायदा व संरक्षण','शासन, कानून और रक्षा','Government, law & defence'),['collector-professor','collector','law','military']),
+    sub('transport',labels('विमानसेवा व सागरी क्षेत्र','विमानन और समुद्री क्षेत्र','Aviation & maritime'),['pilot','cabin-crew','merchant-navy']),
+    sub('hospitality-business',labels('व्यवसाय, आदरातिथ्य व पर्यटन','व्यवसाय, आतिथ्य और पर्यटन','Business, hospitality & tourism'),['ca','hotel','tourism','adventure-career','chef','events'])
+  ],
+  exams:[
+    sub('admissions',labels('प्रवेश परीक्षा','प्रवेश परीक्षाएँ','Entrance exams'),['jee','neet','mhtcet','cuet','iit','iim']),
+    sub('public-jobs',labels('सरकारी व बँक भरती','सरकारी और बैंक भर्ती','Government & bank recruitment'),['upsc','mpsc','ssc','bank','railway','police','defence']),
+    sub('research-exams',labels('संशोधन व अध्यापन परीक्षा','शोध और अध्यापन परीक्षाएँ','Research & teaching exams'),['net'])
+  ]
+};
+const leaf=p=>({id:'profile-'+p.id,profileId:p.id,kind:'leaf',label:p.label});
+export function buildTree(groups=GROUPS,profiles=PROFILES){
+  return groups.map(g=>{
+    const members=profiles.filter(p=>p.group===g.id);
+    const children=[],used=new Set();
+    for(const s of SUBGROUPS[g.id]||[]){
+      const nodes=s.profiles.map(id=>members.find(p=>p.id===id)).filter(p=>p&&!used.has(p.id)).map(p=>{used.add(p.id);return leaf(p)});
+      if(nodes.length)children.push({id:'sub-'+g.id+'-'+s.id,kind:'branch',label:s.label,children:nodes});
+    }
+    // New catalog entries never disappear when the tree taxonomy is not yet updated.
+    children.push(...members.filter(p=>!used.has(p.id)).map(leaf));
+    return {id:'group-'+g.id,kind:'branch',label:g.label,children};
+  });
+}
+export function pathForProfile(tree,profileId){
+  function walk(nodes,path=[]){for(const node of nodes){const next=[...path,node];if(node.kind==='leaf'&&node.profileId===profileId)return next;if(node.children){const match=walk(node.children,next);if(match)return match}}return null}
+  return walk(tree)||[];
+}
+export function leafCount(node){return node.kind==='leaf'?1:node.children.reduce((total,child)=>total+leafCount(child),0)}
