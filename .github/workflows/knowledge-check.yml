@@ -1,0 +1,41 @@
+name: GyanSetu knowledge validation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'knowledge/**'
+      - 'guide*'
+      - 'guidance-engine*'
+      - 'scripts/check-sources.mjs'
+      - '.github/workflows/knowledge-check.yml'
+  pull_request:
+    paths:
+      - 'knowledge/**'
+      - 'guide*'
+      - 'guidance-engine*'
+      - 'scripts/check-sources.mjs'
+      - '.github/workflows/knowledge-check.yml'
+  schedule:
+    - cron: '17 1 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout public source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test knowledge and guidance
+        run: node --test guidance-engine.test.mjs knowledge/engine.test.mjs
+      - name: Check official public sources for availability
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          if [ "$(date -u +%u)" = 1 ]; then
+            node scripts/check-sources.mjs --weekly
+          else
+            node scripts/check-sources.mjs
+          fi
