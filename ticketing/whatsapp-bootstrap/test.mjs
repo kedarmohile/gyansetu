@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";
+import { GET, POST } from "./api/webhook.js";
+const q=(token,challenge="1234")=>new Request("https://example.invalid/api/webhook?hub.mode=subscribe&hub.verify_token="+encodeURIComponent(token)+"&hub.challenge="+challenge);
+delete process.env.META_WEBHOOK_VERIFY_TOKEN;
+assert.equal(GET(q("synthetic")).status,503);
+process.env.META_WEBHOOK_VERIFY_TOKEN="test-fixture-not-a-real-secret";
+assert.equal(GET(q("wrong")).status,403);
+assert.equal(GET(q("test-fixture-not-a-real-secret","<script>")).status,403);
+const valid=GET(q("test-fixture-not-a-real-secret"));assert.equal(valid.status,200);assert.equal(await valid.text(),"1234");
+assert.equal(POST().status,503);
+assert.equal(GET(new Request("https://example.invalid/api/webhook")).status,200);
+console.log("6 bootstrap checks passed");
