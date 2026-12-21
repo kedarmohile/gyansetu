@@ -101,3 +101,19 @@
 #panel select{display:block;width:100%;min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid #8fa99b;font:inherit;background:#fff;color:var(--ink);margin:4px 0 12px}#panel select:focus-visible{outline:3px solid #cda31f;outline-offset:3px}#panel label[for^="regional-"],#panel label[for^="support-"]{display:block;font-weight:650;font-size:14px}
 
 .loan-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.loan-compare article{min-width:0;margin:0}.loan-compare h3{overflow-wrap:anywhere}@media(max-width:600px){.loan-compare{grid-template-columns:1fr}}
+
+/* Student-first pathway presentation: profiles are choices, not nested folders. */
+.profile-choice{font-size:14px;font-weight:650;padding:10px 9px;min-height:46px}
+.profile-choice.profile-active,.profile-choice[aria-current="true"]{background:#e0eee4;border-color:#80ac8b;color:#075c3f;font-weight:750}
+.profile-choice::after{content:"›";font-size:22px;color:#7a9685}
+#panel .journey-card{margin:18px 0;padding:16px;background:#f7faf5;border:1px solid #d8e6d8;border-radius:14px}
+#panel .journey-card>h3,#panel .journey-resources>h3{margin:0 0 12px;font-size:19px}
+#panel .journey-step{padding:12px 0;border-top:1px solid #dce7dc}
+#panel .journey-step h4{font-size:15px;line-height:1.35;margin:0 0 5px;color:#075c3f}
+#panel .journey-step p{font-size:14px;line-height:1.55;margin:0}
+#panel .journey-resources{margin:18px 0}
+#panel .resource-list{display:grid;gap:8px}
+#panel .resource-item{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:10px}
+#panel .resource-link{font-size:14px;color:var(--green);font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+#panel .resource-link:hover{text-decoration:underline}
+#panel .resource-item .smallprint{font-size:12px;margin:0}
