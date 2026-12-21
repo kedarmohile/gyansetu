@@ -2,15 +2,15 @@
 
 <img src="assets/gyansetu-logo.webp" width="128" height="128" alt="GyanSetu round logo">
 
-**स्वप्नांना पंख द्या, भरारी घ्या!**
+**ज्ञान, संधी आणि प्रगती.**
 
 तुर्केवाडी • माडवळे • चंदगड
 
-**शांतिनिकेतन एज्युकेशन सोसायटी (SES) यांच्या सहकार्याने समाजाच्या प्रगतीसाठी मोफत उपक्रम.**
+**शांतिनिकेतन एज्युकेशन सोसायटी यांच्या सहकार्याने समाजाच्या प्रगतीसाठी मोफत उपक्रम.**
 
 **श्री शिवाजी सुभेदार — अध्यक्ष | श्री केदार मोहिले — उपाध्यक्ष**
 
-**Powered by Shantiniketan Education Society (SES).** A free initiative for community progress, under the leadership of **Shri Shivaji Subhedar (President)** and **Kedar Mohile (Vice President)**.
+**Powered by Shantiniketan Education Society.** A free initiative for community progress, under the leadership of **Shri Shivaji Subhedar (President)** and **Kedar Mohile (Vice President)**.
 
 [Visit the official GyanSetu website](https://kedarmohile.github.io/gyansetu/)
 
@@ -48,13 +48,13 @@ WhatsApp चॅट सुरू झाली आहे. सध्या उत�
 
 ## हिंदी
 
-सपनों को पंख दें, ऊँची उड़ान भरें! विद्यार्थी, शिक्षक, किसान, कामकाजी वयस्क, गृहिणी और उद्यमी सभी शिक्षा, करियर, कृषि, व्यवसाय, निर्यात, AI, अंग्रेज़ी व रोज़गार के लिए मार्गदर्शन मांग सकते हैं।
+ज्ञान, अवसर और प्रगति। विद्यार्थी, शिक्षक, किसान, कामकाजी वयस्क, गृहिणी और उद्यमी सभी शिक्षा, करियर, कृषि, व्यवसाय, निर्यात, AI, अंग्रेज़ी व रोज़गार के लिए मार्गदर्शन मांग सकते हैं।
 
 [WhatsApp पर हिंदी, मराठी या अपनी भाषा में लिखें या वॉइस मेसेज भेजें](https://wa.me/12622196714)। ईमेल आवश्यक नहीं। 18 वर्ष से कम आयु के विद्यार्थियों को माता-पिता, अभिभावक या शिक्षक की मदद से संपर्क करना चाहिए। निजी दस्तावेज़ साझा न करें। फ़िलहाल उत्तर हमारी समीक्षा के बाद भेजे जाते हैं।
 
 ## English
 
-Give your dreams wings. Soar higher. GyanSetu welcomes students, teachers, parents, farmers, working adults, homemakers and entrepreneurs. Ask about careers, scholarships, colleges, farming, technology, skilled trades, business growth, exports, overseas study, AI or another practical goal.
+Knowledge, Opportunity and Progress. GyanSetu welcomes students, teachers, parents, farmers, working adults, homemakers and entrepreneurs. Ask about careers, scholarships, colleges, farming, technology, skilled trades, business growth, exports, overseas study, AI or another practical goal.
 
 [Message GyanSetu on WhatsApp](https://wa.me/12622196714) using text or a voice note; no email or GitHub account is required. Text and voice intake and replies are available through the WhatsApp Business app, with manual review. Automated AI conversations are not live. If you cannot use WhatsApp, [open the private guidance form](https://docs.google.com/forms/d/e/1FAIpQLSe8-yzFHXEVbV2689N3s71jBNtrsKa7MRDZXjL33JkNeVCfKQ/viewform).
 
