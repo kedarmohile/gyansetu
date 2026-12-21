@@ -1,9 +1,10 @@
 import {GROUPS,PROFILES,routeQuery,profileAnswer,makeReference} from './knowledge/engine.mjs';
-import {buildPreviewTree,pathForNode,pathwayCount,contentId} from './knowledge/tree.mjs?v=regional1';
+import {buildPreviewTree,pathForNode,pathwayCount,contentId} from './knowledge/tree.mjs?v=support1';
 import {roadmapFor} from './knowledge/roadmaps.mjs';
 import {PROJECT_DOCS} from './knowledge/project-docs.mjs';
 import {STUDY_IDS, UI as STUDY_UI, EVIDENCE, nextQuestion, priorQuestion, setAnswer, clearAnswerFrom, studyResults} from './knowledge/enrichment/study/navigator.mjs';
 import {REGIONS,FIELDS,LEVELS,REGIONAL_UI,ROUTES,findColleges,cutoffsFor,regionalPrefill} from './knowledge/enrichment/study/regional.mjs?v=regional1';
+import {SCHOLARSHIPS,LOANS,GOV_FUNDING,WMS,PORTALS,TYPES,STAGES,DESTINATIONS,SECURITY,SUPPORT_UI,findScholarships,findLoans,scholarshipPrefill,fundingPrefill} from './knowledge/enrichment/study/support.mjs?v=support1';
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSe8-yzFHXEVbV2689N3s71jBNtrsKa7MRDZXjL33JkNeVCfKQ/viewform';
 const WA='https://wa.me/12622196714';
 const P=new URLSearchParams(location.search), panel=document.querySelector('#panel');
@@ -20,6 +21,8 @@ const TREE_COPY={
 const tree=buildPreviewTree(),treeRoot=document.getElementById('topic-tree'),searchResults=document.getElementById('search-results'),input=document.getElementById('q'),desktopSlot=document.getElementById('desktop-panel-slot'),mobileSlot=document.getElementById('mobile-panel-slot'),mobile=matchMedia('(max-width: 760px)');
 let language=['mr','hi','en'].includes(P.get('lang'))?P.get('lang'):'mr',selected=null,stage='home',sourceId=null,reference=null,currentRisk=false,reviewRisk=false,matching=[],searchMode='';
 let studyAnswers={},studyShown=3;
+let scholarshipFilters={stage:'all',type:'all'},scholarshipId=null,loanFilters={where:'all',security:'all'},fundId=null,loanCompare=false,loanCompareIds=[];
+function resetSupport(){scholarshipFilters={stage:'all',type:'all'};scholarshipId=null;loanFilters={where:'all',security:'all'};fundId=null;loanCompare=false;loanCompareIds=[];}
 let regionalFilters={region:'all',field:'all',level:'all'},regionalCollege=null,regionalCutoffs=false;
 const branches=new Map(),items=new Map(),profileSummaries=new Map();
 const label=k=>T[language][k], treeLabel=k=>TREE_COPY[language][k];
@@ -95,7 +98,7 @@ function focusPanel(){
 function clearSearch(){matching=[];searchMode='';searchResults.replaceChildren();}
 function showHome(keepResults=false){
   stage='home';selected=null;sourceId=null;reference=null;currentRisk=false;reviewRisk=false;
-  if(!keepResults){ clearSearch();studyAnswers={};studyShown=3;regionalCollege=null;regionalCutoffs=false;regionalFilters={region:'all',field:'all',level:'all'}; }reset();const icon=h('div','+','welcome-icon');icon.setAttribute('aria-hidden','true');
+  if(!keepResults){ resetSupport();clearSearch();studyAnswers={};studyShown=3;regionalCollege=null;regionalCutoffs=false;regionalFilters={region:'all',field:'all',level:'all'}; }reset();const icon=h('div','+','welcome-icon');icon.setAttribute('aria-hidden','true');
   panel.append(icon,h('h2',treeLabel('welcome')),h('p',treeLabel('welcomeText'),'overview-note'));
 }
 function renderSearchResults(){
@@ -119,7 +122,7 @@ function runSearch(){
 function selectView(id,view='overview',src=null){
   if(!PROFILES.some(p=>p.id===id))return;
   if(!pathForNode(tree,contentId(id,view,src)).length)return;
-  if(selected!==id){reference=null;studyAnswers={};studyShown=3;regionalCollege=null;regionalCutoffs=false;regionalFilters={region:'all',field:'all',level:'all'};}
+  if(selected!==id){resetSupport();reference=null;studyAnswers={};studyShown=3;regionalCollege=null;regionalCutoffs=false;regionalFilters={region:'all',field:'all',level:'all'};}
   selected=id;stage=view;sourceId=src;currentRisk=false;reviewRisk=false;renderView();
 }
 function viewButton(view,klass='',text=null,src=null){return button(text||viewName(view,src),()=>selectView(selected,view,src),klass);}
@@ -129,6 +132,8 @@ function showOverview(){
  const p=selectedAnswer();topTitle(p.title);panel.append(h('p',p.overview));
  if(STUDY_IDS.includes(selected))panel.append(h('p',STUDY_UI.intro[language]),viewButton('study','primary',STUDY_UI.title[language]));
  if(selected==='college')panel.append(viewButton('regional','stage-link'));
+ if(selected==='scholarship')panel.append(viewButton('scholarships','stage-link'));
+ if(['funding','abroad'].includes(selected))panel.append(viewButton('fundcompare','stage-link'));
  panel.append(row(viewButton('plan',STUDY_IDS.includes(selected)?'':'primary'),viewButton('sources')),helpActions());
 }
 function showStudy(){
@@ -169,7 +174,100 @@ function showStudy(){
  }
  if(result.cards.length>studyShown)panel.append(button(ui('more'),()=>{studyShown+=3;renderView()},'primary'));
  if(selected==='college')panel.append(button(REGIONAL_UI.title[language],()=>{regionalFilters=regionalPrefill(studyAnswers);regionalCollege=null;regionalCutoffs=false;selectView(selected,'regional')},'primary'));
+ if(selected==='scholarship')panel.append(button(SUPPORT_UI.scholarships[language],()=>{scholarshipFilters=scholarshipPrefill(studyAnswers);scholarshipId=null;selectView(selected,'scholarships')},'primary'));
+ if(['funding','abroad'].includes(selected))panel.append(button(SUPPORT_UI.funding[language],()=>{loanFilters=fundingPrefill(selected==='abroad'?{where:'abroad'}:studyAnswers);fundId=null;loanCompare=false;loanCompareIds=[];selectView(selected,'fundcompare')},'primary'));
  panel.append(controls(),helpActions());
+}
+const supportText=k=>SUPPORT_UI[k][language];
+function supportFilter(id,labelText,options,value,change){
+ const e=h('select');e.id=id;e.setAttribute('aria-label',labelText);
+ const l=h('label',labelText);l.htmlFor=id;
+ for(const [v,t] of Object.entries(options)){const o=h('option',t[language]);o.value=v;e.append(o);}
+ e.value=value;e.addEventListener('change',()=>{change(e.value);renderView();document.getElementById(id)?.focus()});
+ panel.append(l,e);
+}
+function evidenceLink(e){
+ panel.append(h('p',supportText('cycle')+': '+e.cycle+' · '+e.checked,'smallprint'),link(e.label,e.url,'action small'));
+}
+function supportSection(key,value){panel.append(h('h3',supportText(key)),h('p',value[language]));}
+function showScholarships(){
+ const u=supportText;topTitle(u('scholarships'));
+ const list=findScholarships(scholarshipFilters),scheme=list.find(s=>s.id===scholarshipId);
+ if(!scheme){
+  panel.append(h('p',u('intro')),h('p',u('private'),'smallprint'));
+  supportFilter('support-stage',u('stage'),STAGES,scholarshipFilters.stage,v=>{scholarshipFilters={...scholarshipFilters,stage:v};scholarshipId=null});
+  supportFilter('support-type',u('type'),TYPES,scholarshipFilters.type,v=>{scholarshipFilters={...scholarshipFilters,type:v};scholarshipId=null});
+  if(!list.length)panel.append(h('p',u('no'),'notice'),link(PORTALS.mh.label,PORTALS.mh.url,'action'),link(PORTALS.nsp.label,PORTALS.nsp.url,'action'));
+  else{
+   panel.append(h('h3',u('results')+' ('+list.length+')'));
+   const choices=h('div',undefined,'stage-list');
+   for(const s of list)choices.append(button(s.title[language],()=>{scholarshipId=s.id;renderView()},'stage-link'));
+   panel.append(choices);
+  }
+ }else{
+  panel.append(button(u('back'),()=>{scholarshipId=null;renderView()},'small'),h('h3',scheme.title[language]),h('p',u('notGuarantee'),'notice'));
+  supportSection('benefit',scheme.benefit);supportSection('conditions',scheme.check);supportSection('documents',scheme.docs);supportSection('renew',scheme.renew);
+  panel.append(h('h3',u('source')));evidenceLink(scheme.source);
+  panel.append(h('h3',u('next')),h('p',u('deadline'),'notice'));
+  if(scheme.portal==='mh')panel.append(h('p',u('dbt')),link(PORTALS.legacy.label,PORTALS.legacy.url,'action small'));
+  panel.append(link(u('apply')+' — '+PORTALS[scheme.portal].label,PORTALS[scheme.portal].url,'action primary'),h('p',u('noemail'),'smallprint'));
+ }
+ panel.append(helpActions());
+}
+function showFundingComparison(){
+ const u=supportText;topTitle(u('funding'));
+ const gov=GOV_FUNDING.find(x=>x.id===fundId);
+ const bank=findLoans(loanFilters).find(x=>x.id===fundId);
+ if(gov||bank||fundId==='wms'){
+  panel.append(button(u('back'),()=>{fundId=null;renderView()},'small'));
+  if(gov){
+   panel.append(h('h3',gov.title[language]),h('p',u('notGuarantee'),'notice'),h('p',gov.detail[language]));
+   supportSection('next',gov.action);evidenceLink(gov.source);panel.append(link(u('apply')+' — '+PORTALS.pmv.label,PORTALS.pmv.url,'action primary'));
+  }else if(bank){
+   panel.append(h('h3',bank.name),h('p',bank.summary[language]));supportSection('conditions',bank.condition);
+   panel.append(h('p',u('unknown'),'notice'));supportSection('next',bank.check);evidenceLink(bank.source);
+   if(bank.partnerStatus==='provider-listed'){panel.append(h('p',u('listed'),'notice'));evidenceLink(WMS.roster);}
+  }else{
+   panel.append(h('h3',WMS.title[language]),h('p',WMS.detail[language]));supportSection('next',WMS.action);
+   panel.append(h('h3',u('roster')),h('p',WMS.named.join(' · ')));evidenceLink(WMS.roster);evidenceLink(WMS.intake);evidenceLink(WMS.contact);
+  }
+  panel.append(h('p',u('private'),'smallprint'),helpActions());return;
+ }
+ panel.append(h('p',u('fundIntro')),h('p',u('private'),'smallprint'));
+ supportFilter('support-where',u('where'),DESTINATIONS,loanFilters.where,v=>{loanFilters={...loanFilters,where:v};fundId=null;loanCompare=false;loanCompareIds=[]});
+ supportFilter('support-security',u('security'),SECURITY,loanFilters.security,v=>{loanFilters={...loanFilters,security:v};fundId=null;loanCompare=false;loanCompareIds=[]});
+ const launch=(id,title)=>button(title,()=>{fundId=id;renderView()},'stage-link');
+ if(loanFilters.where!=='abroad'){
+  panel.append(h('h3',u('gov')));
+  const group=h('div',undefined,'stage-list');for(const g of GOV_FUNDING)group.append(launch(g.id,g.title[language]));panel.append(group);
+ }
+ if(loanFilters.where!=='india')panel.append(launch('wms',u('wms')));
+ const banks=findLoans(loanFilters);
+ if(banks.length>1){
+  panel.append(button(u('compareTwo'),()=>{loanCompare=!loanCompare;if(loanCompare)loanCompareIds=banks.slice(0,2).map(b=>b.id);renderView()},'stage-link'));
+  if(loanCompare){
+   const options=Object.fromEntries(banks.map(b=>[b.id,{en:b.name,mr:b.name,hi:b.name}]));
+   supportFilter('support-first',u('first'),options,loanCompareIds[0],v=>{loanCompareIds[0]=v});
+   supportFilter('support-second',u('second'),options,loanCompareIds[1],v=>{loanCompareIds[1]=v});
+   if(loanCompareIds[0]===loanCompareIds[1])panel.append(h('p',u('same'),'notice'));
+   else{
+    const pair=h('div',undefined,'loan-compare');
+    for(const id of loanCompareIds){
+     const b=banks.find(x=>x.id===id);if(!b)continue;
+     const box=h('article',undefined,'doc-preview study-card');
+     box.append(h('h3',b.name),h('p',b.summary[language]),h('strong',u('conditions')),h('p',b.condition[language]),h('p',u('cycle')+': '+b.source.cycle,'smallprint'),link(b.source.label,b.source.url,'action small'),launch(b.id,u('next')));
+     pair.append(box);
+    }
+    panel.append(pair,h('p',u('unknown'),'notice'));
+   }
+  }
+ }
+ panel.append(h('h3',u('compare')+' ('+banks.length+')'));
+ if(!banks.length)panel.append(h('p',u('no'),'notice'));
+ else{
+  const choices=h('div',undefined,'stage-list');for(const b of banks)choices.append(launch(b.id,b.name));panel.append(choices);
+ }
+ panel.append(h('p',u('unknown'),'smallprint'),helpActions());
 }
 function showRegional(){
  const u=k=>REGIONAL_UI[k][language];
@@ -285,7 +383,7 @@ function renderView(){
  if(stage==='help'){showHelp(reviewRisk);return}
  if(!selectedAnswer()){showHome();return}
  reset();
- if(stage==='overview')showOverview();else if(stage==='study')showStudy();else if(stage==='regional')showRegional();else if(stage==='plan')showPlan();else if(stage==='step')showStep();else if(['prepare','process','docs'].includes(stage))showRoadmap(stage);else if(stage==='sources')showSources();else if(stage==='source')showSource();else if(stage==='done')showDone();
+ if(stage==='overview')showOverview();else if(stage==='study')showStudy();else if(stage==='regional')showRegional();else if(stage==='scholarships')showScholarships();else if(stage==='fundcompare')showFundingComparison();else if(stage==='plan')showPlan();else if(stage==='step')showStep();else if(['prepare','process','docs'].includes(stage))showRoadmap(stage);else if(stage==='sources')showSources();else if(stage==='source')showSource();else if(stage==='done')showDone();
  focusPanel();
 }
 function languageChange(){

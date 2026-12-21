@@ -98,4 +98,6 @@
 .official-pdf-slot iframe{width:100%;min-height:480px;border:1px solid var(--line);border-radius:8px;background:#fafafa}
 @media(max-width:760px){.official-pdf-slot iframe{min-height:380px}}
 
-#panel select{display:block;width:100%;min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid #8fa99b;font:inherit;background:#fff;color:var(--ink);margin:4px 0 12px}#panel select:focus-visible{outline:3px solid #cda31f;outline-offset:3px}#panel label[for^="regional-"]{display:block;font-weight:650;font-size:14px}
+#panel select{display:block;width:100%;min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid #8fa99b;font:inherit;background:#fff;color:var(--ink);margin:4px 0 12px}#panel select:focus-visible{outline:3px solid #cda31f;outline-offset:3px}#panel label[for^="regional-"],#panel label[for^="support-"]{display:block;font-weight:650;font-size:14px}
+
+.loan-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.loan-compare article{min-width:0;margin:0}.loan-compare h3{overflow-wrap:anywhere}@media(max-width:600px){.loan-compare{grid-template-columns:1fr}}

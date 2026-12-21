@@ -3,13 +3,14 @@
 import {SOURCES,DIRECTORY_REVIEWED} from '../knowledge/sources.mjs';
 import {NOTICES} from '../knowledge/notices.mjs';
 import {COLLEGES,CUTOFFS,ROUTES} from '../knowledge/enrichment/study/regional.mjs';
+import {SCHOLARSHIPS,LOANS,GOV_FUNDING,WMS,PORTALS} from '../knowledge/enrichment/study/support.mjs';
 const checkedAt=new Date().toISOString();
 const mode=process.argv.includes('--weekly')?'weekly':'daily';
 const chosen=Object.entries(SOURCES).filter(([,s])=>s.kind==='official'&&(s.cadence==='daily'||mode==='weekly'&&s.cadence==='weekly'));
 // Deduplicate PDF page anchors and route directory URLs. Do not download or republish documents.
 if(mode==='weekly'){
  const urls=new Set(chosen.map(([,s])=>s.url.split('#')[0]));
- for(const [id,url] of [...COLLEGES.map(c=>['regional-'+c.id,c.evidence.url]),...CUTOFFS.map(c=>['regional-cap-'+c.college,c.evidence.url]),...Object.entries(ROUTES).map(([id,r])=>['regional-route-'+id,r.url])]){
+ for(const [id,url] of [...COLLEGES.map(c=>['regional-'+c.id,c.evidence.url]),...CUTOFFS.map(c=>['regional-cap-'+c.college,c.evidence.url]),...Object.entries(ROUTES).map(([id,r])=>['regional-route-'+id,r.url]),...SCHOLARSHIPS.map(x=>['scheme-'+x.id,x.source.url]),...LOANS.map(x=>['loan-'+x.id,x.source.url]),...GOV_FUNDING.map(x=>['government-'+x.id,x.source.url]),...Object.entries(PORTALS).map(([id,x])=>['support-portal-'+id,x.url]),['wms-roster',WMS.roster.url],['wms-intake',WMS.intake.url]]){
   const base=url.split('#')[0];if(urls.has(base))continue;urls.add(base);chosen.push([id,{url:base}]);
  }
 }

@@ -41,6 +41,8 @@ import {SOURCES} from './sources.mjs';
 const viewLabels={
  overview:labels('ओळख','परिचय','Overview'),
  regional:labels('परिसरातील महाविद्यालये व प्रवेश माहिती','क्षेत्रीय कॉलेज और प्रवेश जानकारी','Regional colleges & admission evidence'),
+ scholarships:labels('शिष्यवृत्ती व शुल्क मदत शोधा','छात्रवृत्ति और शुल्क सहायता खोजें','Scholarship & fee-support finder'),
+ fundcompare:labels('शिक्षणासाठी आर्थिक मदतीची तुलना','शिक्षा वित्त सहायता की तुलना','Education funding comparison'),
  study:labels('माझ्यासाठी पर्याय शोधा','मेरे लिए विकल्प खोजें','Find options for me'),
  plan:labels('कृती आराखडा','कार्य योजना','Action plan'),
  step:labels('आजचे पहिले पाऊल','आज का पहला कदम','First step today'),
@@ -63,6 +65,8 @@ export function buildPreviewTree(groups=GROUPS,profiles=PROFILES){
    content(p,'overview'),
    ...(p.group==='study'?[content(p,'study')]:[]),
    ...(p.id==='college'?[content(p,'regional')]:[]),
+   ...(p.id==='scholarship'?[content(p,'scholarships')]:[]),
+   ...(['funding','abroad'].includes(p.id)?[content(p,'fundcompare')]:[]),
    section(p,'plan',['step','prepare','process','docs'].map(v=>content(p,v))),
    section(p,'sources',refs),
    content(p,'help')
