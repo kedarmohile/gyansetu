@@ -455,4 +455,30 @@ function gsP0Triage(){
  } finally {lock.releaseLock();}
 }
 // Delete only the trigger installed by gsP0Install. Existing sheets and records stay untouched.
-function gsP0Stop(){for(const t of ScriptApp.getProjectTriggers())if(t.getHandlerFunction()==='gsP0Triage')ScriptApp.deleteTrigger(t);}
+function gsP0Stop(){for(const t of ScriptApp.getProjectTriggers())if(['gsP0Triage','gsP0AlertExceptions'].includes(t.getHandlerFunction()))ScriptApp.deleteTrigger(t);}
+// Optional, explicitly configured owner-only digest. No questions, names, phone numbers or
+// ticket IDs in email. Stored notification marks prevent resending an ambiguous send.
+function gsP0ConfigureAlerts(){
+ const ui=SpreadsheetApp.getUi();const answer=ui.prompt('GyanSetu exception alerts','Enter the owner email for new human-required cases only.',ui.ButtonSet.OK_CANCEL);
+ if(answer.getSelectedButton()!==ui.Button.OK)return;const email=answer.getResponseText().trim();
+ if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email))throw Error('Invalid owner email');
+ PropertiesService.getScriptProperties().setProperty('GS_OWNER_ALERT_EMAIL',email);
+ if(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='gsP0AlertExceptions'))ScriptApp.newTrigger('gsP0AlertExceptions').timeBased().everyHours(1).create();
+}
+function gsP0AlertExceptions(){
+ const lock=LockService.getScriptLock();if(!lock.tryLock(5000))return;
+ try{
+  const props=PropertiesService.getScriptProperties(),email=props.getProperty('GS_OWNER_ALERT_EMAIL'),id=props.getProperty('GS_SPREADSHEET_ID');if(!email||!id)return;
+  const ss=SpreadsheetApp.openById(id),s=ss.getSheetByName('Pending Briefs');if(!s||s.getLastRow()<2)return;
+  if(JSON.stringify(s.getRange('A1:B1').getDisplayValues()[0])!==JSON.stringify(['Confirmed ticket ID','Status']))throw Error('Schema mismatch');
+  const cases=ss.getSheetByName('Case Updates');if(!cases||cases.getLastRow()<2)return;
+  if(JSON.stringify(cases.getRange('A1:B1').getDisplayValues()[0])!==JSON.stringify(['Ticket ID','Status']))throw Error('Schema mismatch');
+  const current=new Map(cases.getRange(2,1,cases.getLastRow()-1,2).getDisplayValues());
+  const pending=s.getRange(2,1,s.getLastRow()-1,2).getDisplayValues().filter(([ticket,status])=>/^GS-[A-Z0-9-]{4,64}$/.test(ticket)&&status==='HUMAN REQUIRED'&&current.get(ticket)==='HUMAN REQUIRED'&&!props.getProperty('GS_ALERT_'+ticket)).slice(0,50);
+  if(!pending.length)return;
+  const marks={};for(const [ticket] of pending)marks['GS_ALERT_'+ticket]='SENDING';props.setProperties(marks,false);
+  // If a send fails or times out, retain SENDING rather than risk duplicate email.
+  MailApp.sendEmail(email,'GyanSetu: '+pending.length+' new case(s) require your review','New human-required cases are available in your restricted GyanSetu dashboard. No applicant details are included here.\n'+ss.getUrl());
+  for(const [ticket] of pending)marks['GS_ALERT_'+ticket]='SENT';props.setProperties(marks,false);
+ } finally {lock.releaseLock();}
+}
