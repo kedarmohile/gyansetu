@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { probeSheet } from "../oidc-probe.mjs";
 
 // GyanSetu callback bootstrap. The signed dashboard test mode parses and discards
-// events without storing, logging or replying. Never enable it for live traffic.
+// events without storing or logging personal information or replying to users. Never enable it for live traffic.
 const headers = {"Cache-Control":"no-store","Content-Type":"text/plain; charset=utf-8"};
 const reply = (text,status=200) => new Response(text,{status,headers});
 function matches(a,b) {
@@ -12,7 +12,7 @@ function matches(a,b) {
 }
 export function GET(req) {
  const params=new URL(req.url).searchParams;
- if(!params.has("hub.mode")) return reply("GyanSetu webhook bootstrap — message handling disabled");
+ if(!params.has("hub.mode")) return reply("GyanSetu webhook — strict Sheets authentication test v2; live messaging disabled");
  const token=process.env.META_WEBHOOK_VERIFY_TOKEN;
  if(!token) return reply("Temporarily unavailable",503);
  const challenge=params.get("hub.challenge");
@@ -42,14 +42,18 @@ export async function POST(req) {
  let event;
  try {event=JSON.parse(raw.toString("utf8"));} catch {return reply("Bad request",400);}
  if(event?.object!=="whatsapp_business_account"||!Array.isArray(event.entry)||!event.entry.length) return reply("Bad request",400);
- // Only a signed dashboard-test event may trigger a header-only authentication diagnostic.
- if(process.env.GYANSETU_SHEETS_CONFIG && event.entry.some(e=>Array.isArray(e?.changes)&&e.changes.some(c=>c?.field==="messages"))) {
-  const result=await probeSheet(process.env.GYANSETU_SHEETS_CONFIG);
-  console.info("GS_SHEETS_PROBE",result.stage);
-  if(!result.ok)return reply("Authentication check pending",503);
-  return reply("SHEETS_AUTH_OK");
+ // Fail closed: no signed message test receives 200 without a successful Sheets header probe.
+ if(!event.entry.some(e=>Array.isArray(e?.changes)&&e.changes.some(c=>c?.field==="messages"))) {
+  console.info("GS_SHEETS_PROBE","NOT_MESSAGES");
+  return reply("Expected a messages test event",400);
  }
- // Signed dashboard test acknowledged; no message body or sender retained.
- return reply("EVENT_RECEIVED");
+ const config=process.env.GYANSETU_SHEETS_CONFIG;
+ if(!config) {
+  console.info("GS_SHEETS_PROBE","CONFIG_MISSING");
+  return reply("Authentication check pending",503);
+ }
+ const result=await probeSheet(config);
+ console.info("GS_SHEETS_PROBE",result.stage);
+ if(!result.ok)return reply("Authentication check pending",503);
+ return reply("SHEETS_AUTH_OK");
 }
-
