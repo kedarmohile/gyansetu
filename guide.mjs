@@ -428,9 +428,186 @@ function renderView(){
 function languageChange(){
  title();drawTree();renderSearchResults();renderView();
 }
+
+/* Modern, low-friction discovery experience.
+   The catalog and guidance engine remain authoritative; this is a new presentation layer. */
+let selectedGroup=null;
+const discoveryHome=document.getElementById('discovery-home');
+const discoveryPaths=document.getElementById('discovery-pathways');
+const discoveryAnswer=document.getElementById('discovery-answer');
+const groupGrid=document.getElementById('discovery-groups');
+const pathwayGrid=document.getElementById('pathway-cards');
+const voiceStatus=document.getElementById('voice-status');
+const CATEGORY_COPY={
+ mr:{
+  browse:'कशापासून सुरुवात करायची?',sub:'विषय निवडा किंवा वर तुमचा प्रश्न विचारा.',
+  descriptions:['शालेय शाखा, अभ्यासक्रम आणि दहावी/बारावीनंतरचे पर्याय','वेगवेगळे व्यवसाय आणि त्यासाठी लागणारी कौशल्ये','प्रवेश परीक्षा आणि सरकारी नोकरी','महाविद्यालये, शिष्यवृत्ती आणि परदेशी शिक्षण','शेती, कृषी शिक्षण आणि आधुनिक तंत्रज्ञान','व्यवसाय सुरू करणे आणि निर्यात','नोकरी, प्रशिक्षण आणि प्रत्यक्ष कौशल्ये','इंग्रजी, डिजिटल कौशल्ये आणि AI','पालक, शिक्षक आणि प्रौढांसाठी मार्गदर्शन'],
+  pathways:'या विषयातील पर्याय',pathSub:'तुमच्या आवडीचा पर्याय निवडा. पुढची पावले एका ठिकाणी दिसतील.',back:'सर्व विषयांकडे परत',count:'पर्याय',
+  next:'तुमची पुढची पावले',start:'इथून सुरुवात करा',resources:'उपयुक्त अधिकृत दुवे',more:'अधिक साधने आणि तपशील',help:'वैयक्तिक मदत हवी आहे',listen:'मार्गदर्शन ऐका',resolved:'माझा प्रश्न सुटला',current:'प्रवेश, शुल्क आणि पात्रता बदलू शकतात. अर्ज करण्यापूर्वी अधिकृत सूचना तपासा.'
+ },
+ hi:{
+  browse:'कहाँ से शुरू करें?',sub:'कोई विषय चुनें या ऊपर अपना सवाल पूछें.',
+  descriptions:['स्कूल की शाखाएँ, पाठ्यक्रम और 10वीं/12वीं के बाद के विकल्प','अलग-अलग पेशे और आवश्यक कौशल','प्रवेश परीक्षाएँ और सरकारी नौकरियाँ','कॉलेज, छात्रवृत्ति और विदेश में पढ़ाई','खेती, कृषि शिक्षा और आधुनिक तकनीक','व्यवसाय शुरू करना और निर्यात','नौकरी, प्रशिक्षण और व्यावहारिक कौशल','अंग्रेज़ी, डिजिटल कौशल और AI','अभिभावकों, शिक्षकों और वयस्कों के लिए मार्गदर्शन'],
+  pathways:'इस विषय के विकल्प',pathSub:'अपनी रुचि का विकल्प चुनें। अगले कदम एक ही जगह मिलेंगे.',back:'सभी विषयों पर वापस',count:'विकल्प',
+  next:'आपके अगले कदम',start:'यहाँ से शुरू करें',resources:'उपयोगी आधिकारिक लिंक',more:'अधिक टूल और विवरण',help:'मुझे व्यक्तिगत मदद चाहिए',listen:'मार्गदर्शन सुनें',resolved:'मेरा सवाल हल हो गया',current:'प्रवेश, शुल्क और पात्रता बदल सकती है। आवेदन से पहले आधिकारिक सूचना जाँचें।'
+ },
+ en:{
+  browse:'What would you like help with?',sub:'Choose a topic or ask your question above.',
+  descriptions:['School streams, courses and options after class 10 or 12','Explore professions and the skills they require','Entrance examinations and public-sector careers','Colleges, scholarships and overseas study','Farming, agricultural education and modern technology','Starting a business and exploring exports','Jobs, training and practical skills','English, digital skills and AI','Guidance for parents, teachers and adults'],
+  pathways:'Explore this topic',pathSub:'Choose the path that fits you. Your next steps will be together in one place.',back:'Back to all topics',count:'pathways',
+  next:'Your next steps',start:'Start here',resources:'Useful official links',more:'More tools and details',help:'I need personal guidance',listen:'Listen to this guidance',resolved:'My question is resolved',current:'Admissions, fees and eligibility can change. Check the latest official notice before applying.'
+ }
+};
+const categoryDescriptions=()=>CATEGORY_COPY[language];
+const groupCount=id=>PROFILES.filter(p=>p.group===id).length;
+function mountPanel(){if(panel.parentElement!==discoveryAnswer)discoveryAnswer.append(panel);}
+function drawTree(){mountPanel();}
+function markSelection(){}
+function reset(){mountPanel();panel.replaceChildren();}
+function focusPanel(){panel.focus({preventScroll:true});if(mobile.matches)panel.scrollIntoView({block:'start',behavior:'smooth'});}
+function title(){
+ document.documentElement.lang=language;
+ for(const k of ['tag','title','intro','privacy'])document.getElementById(k).textContent=label(k);
+ document.querySelectorAll('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===language)));
+ document.getElementById('search-label').textContent=label('ask');input.placeholder=label('placeholder');
+ document.getElementById('search-button').textContent=label('search');document.getElementById('search-privacy').textContent=label('local');
+ document.getElementById('tree-title').textContent=treeLabel('treeTitle');
+ const c=categoryDescriptions();
+ document.getElementById('browse-title').textContent=c.browse;
+ document.getElementById('browse-subtitle').textContent=c.sub;
+ document.getElementById('back-groups').textContent='← '+c.back;
+ document.getElementById('existing-ticket').textContent=label('status');
+ const mic=document.getElementById('voice-search');
+ if(mic){mic.setAttribute('aria-label',language==='mr'?'प्रश्न बोला':language==='hi'?'अपना सवाल बोलें':'Speak your question');}
+}
+function showHome(keepResults=false){
+ stage='home';selected=null;selectedGroup=null;sourceId=null;reference=null;currentRisk=false;reviewRisk=false;
+ discoveryHome.hidden=false;discoveryPaths.hidden=true;discoveryAnswer.hidden=true;
+ pathwayGrid.replaceChildren();groupGrid.replaceChildren();
+ const c=categoryDescriptions();
+ GROUPS.forEach((g,i)=>{
+  const card=button('',()=>showGroup(g.id),'category-card');
+  const top=h('span',String(i+1).padStart(2,'0'),'category-index');
+  const name=h('strong',g.label[language],'category-name');
+  const desc=h('span',c.descriptions[i],'category-description');
+  const foot=h('span',groupCount(g.id)+' '+c.count,'category-count');
+  card.append(top,name,desc,foot);groupGrid.append(card);
+ });
+ if(!keepResults){searchResults.replaceChildren();searchMode='';matching=[];}
+ resetSupport();studyAnswers={};studyShown=3;regionalCollege=null;regionalCutoffs=false;
+}
+function showGroup(id){
+ const group=GROUPS.find(g=>g.id===id);if(!group)return;
+ selectedGroup=id;selected=null;stage='home';
+ discoveryHome.hidden=true;discoveryPaths.hidden=false;discoveryAnswer.hidden=true;
+ document.getElementById('pathway-title').textContent=group.label[language];
+ document.getElementById('pathway-subtitle').textContent=categoryDescriptions().pathSub;
+ pathwayGrid.replaceChildren();
+ PROFILES.filter(p=>p.group===id).forEach(p=>{
+  const card=button('',()=>selectView(p.id,'overview'),'pathway-card');
+  card.append(h('strong',p.label[language],'pathway-name'),h('span',p.overview[language],'pathway-description'),h('span',language==='mr'?'मार्ग पहा →':language==='hi'?'रास्ता देखें →':'Explore pathway →','pathway-open'));
+  pathwayGrid.append(card);
+ });
+}
+function renderSearchResults(){
+ searchResults.replaceChildren();
+ if(searchMode==='matches'&&matching.length){
+  searchResults.append(h('h3',label('choose')));
+  const list=h('div',undefined,'search-match-list');
+  matching.forEach(id=>{const p=PROFILES.find(x=>x.id===id);const b=button('',()=>selectView(id,'overview'),'search-match');b.append(h('strong',p.label[language]),h('span',p.overview[language]));list.append(b);});
+  searchResults.append(list);
+ }else if(searchMode==='unknown'){
+  searchResults.append(h('p',label('unknown'),'notice'),button(language==='mr'?'सर्व विषय पहा':language==='hi'?'सभी विषय देखें':'Browse all topics',()=>showHome(),'small'));
+ }
+}
+function runSearch(){
+ const query=input.value.trim();if(!query)return;
+ const result=routeQuery(query);searchResults.replaceChildren();input.blur();
+ if(result.mode==='review'){
+  selected=null;currentRisk=result.flags.includes('safety-critical');reviewRisk=true;stage='help';
+  discoveryHome.hidden=true;discoveryPaths.hidden=true;discoveryAnswer.hidden=false;showHelp(true);return;
+ }
+ if(result.mode==='select'){
+  matching=result.matches.map(p=>p.id);
+  if(matching.length===1){selectView(matching[0],'overview');return;}
+  searchMode='matches';renderSearchResults();return;
+ }
+ searchMode='unknown';renderSearchResults();
+}
+function selectView(id,view='overview',src=null){
+ if(!PROFILES.some(p=>p.id===id))return;
+ selected=id;selectedGroup=PROFILES.find(p=>p.id===id).group;stage=view;sourceId=src;currentRisk=false;reviewRisk=false;
+ discoveryHome.hidden=true;discoveryPaths.hidden=true;discoveryAnswer.hidden=false;
+ resetSupport();reference=null;studyAnswers={};studyShown=3;regionalCollege=null;regionalCutoffs=false;
+ renderView();
+}
+function topTitle(text){
+ const back=button('← '+(selectedGroup?GROUPS.find(g=>g.id===selectedGroup).label[language]:categoryDescriptions().back),()=>showGroup(selectedGroup),'back-link');
+ panel.append(back,h('p',treeLabel('preview'),'tag'),h('h2',text));
+}
+function showOverview(){
+ const p=selectedAnswer(),r=selectedRoadmap(),c=categoryDescriptions();
+ panel.append(h('p',p.overview,'lead-copy'));
+ const start=h('section',undefined,'start-card');
+ start.append(h('span',c.start,'eyebrow'),h('p',p.action));
+ panel.append(start);
+ const journey=h('section',undefined,'journey-card');journey.append(h('h3',c.next));
+ for(const [i,value] of [r.prepare,r.process,r.docs].entries()){
+  const item=h('article',undefined,'journey-step');
+  item.append(h('span',String(i+1).padStart(2,'0'),'step-number'),h('p',value));
+  journey.append(item);
+ }
+ panel.append(journey);
+ if(STUDY_IDS.includes(selected))panel.append(viewButton('study','secondary-action',STUDY_UI.title[language]));
+ if(selected==='college')panel.append(viewButton('regional','secondary-action'));
+ if(selected==='scholarship')panel.append(viewButton('scholarships','secondary-action'));
+ if(['funding','abroad'].includes(selected))panel.append(viewButton('fundcompare','secondary-action'));
+ if(p.sources.length||p.notices.length){
+  const details=h('details',undefined,'resource-disclosure'),summary=h('summary',c.resources);
+  details.append(summary);
+  for(const source of p.sources){
+   const item=h('div',undefined,'resource-row');
+   item.append(link(source.name,source.url,'resource-link'));
+   if(source.kind==='external')item.append(h('span',language==='mr'?'बाह्य सेवा':language==='hi'?'बाहरी सेवा':'Independent external service','smallprint'));
+   details.append(item);
+  }
+  for(const n of p.notices){const item=h('div',undefined,'resource-row');item.append(h('strong',n.title[language]),h('span',n.cycle+' · '+label('deadline')+': '+n.deadline,'smallprint'),link(label('official'),n.url,'resource-link'));details.append(item);}
+  panel.append(details);
+ }
+ const tools=h('details',undefined,'resource-disclosure');tools.append(h('summary',c.more));
+ tools.append(h('p',language==='mr'?'तुम्हाला अधिक तपशील हवे असल्यास खालील साधने उघडा.':language==='hi'?'अधिक जानकारी के लिए ये टूल खोलें।':'Open a focused tool only if you need more detail.','smallprint'));
+ for(const [id,view] of [['plan','plan'],['sources','sources']])tools.append(viewButton(view,'secondary-action'));
+ panel.append(tools);
+ const actions=h('div',undefined,'primary-actions');
+ actions.append(viewButton('help','primary',c.help));
+ actions.append(button(c.resolved,()=>{stage='done';renderView()},'quiet-action'));
+ if('speechSynthesis' in window){const listen=button(c.listen,()=>{speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(p.title+'. '+p.overview+'. '+p.action);utterance.lang={mr:'mr-IN',hi:'hi-IN',en:'en-IN'}[language];speechSynthesis.speak(utterance);},'listen-action');actions.append(listen);}
+ panel.append(actions,h('p',c.current,'smallprint'));
+}
+function languageChange(){
+ title();
+ if(stage==='home'){if(selectedGroup)showGroup(selectedGroup);else showHome(true);}
+ else if(selected){discoveryHome.hidden=true;discoveryPaths.hidden=true;discoveryAnswer.hidden=false;renderView();}
+ renderSearchResults();
+}
+const SpeechRecognitionAPI=window.SpeechRecognition||window.webkitSpeechRecognition;
+const voiceButton=document.getElementById('voice-search');
+if(SpeechRecognitionAPI&&voiceButton){
+ voiceButton.hidden=false;
+ voiceButton.addEventListener('click',()=>{
+  const recognition=new SpeechRecognitionAPI();recognition.lang={mr:'mr-IN',hi:'hi-IN',en:'en-IN'}[language];recognition.interimResults=false;recognition.maxAlternatives=1;
+  voiceStatus.textContent=language==='mr'?'ऐकत आहे…':language==='hi'?'सुन रहा है…':'Listening…';
+  recognition.onresult=e=>{input.value=e.results[0][0].transcript;voiceStatus.textContent='';runSearch();};
+  recognition.onerror=()=>{voiceStatus.textContent=language==='mr'?'आवाज समजला नाही. पुन्हा प्रयत्न करा किंवा टाइप करा.':language==='hi'?'आवाज़ समझ नहीं आई। फिर कोशिश करें या टाइप करें।':'Could not recognise speech. Try again or type your question.';};
+  recognition.onend=()=>{if(!input.value.trim()&&!voiceStatus.textContent)voiceStatus.textContent=language==='mr'?'पुन्हा प्रयत्न करा.':language==='hi'?'फिर कोशिश करें।':'Try again.';};
+  try{recognition.start();}catch{voiceStatus.textContent=language==='mr'?'मायक्रोफोन सुरू करता आला नाही.':language==='hi'?'माइक्रोफ़ोन शुरू नहीं हो सका।':'Microphone could not start.';}
+ });
+}
+document.getElementById('back-groups').addEventListener('click',()=>showHome());
+
 document.getElementById('search-form').addEventListener('submit',e=>{e.preventDefault();runSearch()});
 document.getElementById('collapse-all').addEventListener('click',()=>{for(const d of branches.values())d.open=false;});
 document.querySelectorAll('[data-language]').forEach(b=>b.addEventListener('click',()=>{language=b.dataset.language;languageChange()}));
 mobile.addEventListener('change',()=>{mountPanel();document.getElementById('tree-instruction').textContent=treeLabel(mobile.matches?'instructionMobile':'instruction');});
 title();drawTree();showHome();
-const topic=P.get('topic');if(GROUPS.some(g=>g.id===topic)){branches.get('group-'+topic).open=true;}
+const topic=P.get('topic');if(GROUPS.some(g=>g.id===topic))showGroup(topic);
