@@ -1,12 +1,12 @@
 # Integration reference inventory (optional, not installed)
 
-GyanSetu's lightweight browser engine and private Sheet are the current implementation. Do not clone or deploy unrelated systems just to accumulate repositories. Each integration is a future adapter that must pass license, resource, privacy, maintenance, security and acceptance tests. Models and weights have separate licenses; local compute is not magically free.
+GyanSetu's lightweight browser engine and private Sheet are the current implementation; see [Phase 3](PHASE3_SERVERLESS_TICKETING.md). Do not clone or deploy unrelated systems just to accumulate repositories. Each integration is a future adapter that must pass license, resource, privacy, maintenance, security and acceptance tests. Models and weights have separate licenses; local compute is not magically free.
 
 | Project | Role for GyanSetu | Decision |
 |---|---|---|
-| [Zammad](https://github.com/zammad/zammad) | Durable ticketing, numbered cases, owner dashboard, API, human queues | Target helpdesk when private hosting is available; official WhatsApp Cloud API required. |
-| [Chatwoot](https://github.com/chatwoot/chatwoot) | Omnichannel inbox, conversation assignment, reporting and official WhatsApp channel | Alternative for messaging-centric operation; Community edition excludes some advanced features. |
-| [osTicket](https://github.com/osTicket/osTicket) | Conventional tickets and helpdesk agent UI | Lightweight alternative; PHP/database hosting and custom WhatsApp integration needed. |
+| [RLTS Help Desk](https://github.com/noahgh221/rlts-help-desk) (GPL-2.0) | Google Forms, Sheets and Apps Script reference architecture for ticketing and statistics | Selected no-separate-hosting approach. GyanSetu uses its own original formulas and workflows; no upstream code installed. |
+| [Chatwoot](https://github.com/chatwoot/chatwoot) | Omnichannel inbox, conversation assignment, reporting and official WhatsApp channel | Future alternative only if separate hosting becomes acceptable; Community edition excludes some advanced features. |
+| [osTicket](https://github.com/osTicket/osTicket) | Conventional tickets and helpdesk agent UI | Not selected: PHP/database hosting and custom WhatsApp integration needed. |
 | [Rasa](https://github.com/RasaHQ/rasa) | Natural-language routing and controlled conversation state | Optional server-side alternative to deterministic browser engine, subject to edition/version license. |
 | [Ollama](https://github.com/ollama/ollama) | Run approved local model weights | Optional for unresolved-but-routine research; requires compute, no cloud API implied. |
 | [Haystack](https://github.com/deepset-ai/haystack) | Structured retrieval, source checks and controlled RAG | Evaluate if catalog becomes too large for the current search. |

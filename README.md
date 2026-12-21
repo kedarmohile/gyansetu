@@ -76,3 +76,7 @@ Knowledge, Opportunity and Progress. GyanSetu welcomes students, teachers, paren
 - Standard public GitHub Actions can validate the catalog and check official source reachability. They do not access private requests and do not publish unreviewed current facts.
 
 [Optional open-source integration reference inventory](INTEGRATION_REFERENCES.md) — helpdesk alternatives, local AI, translation, retrieval and speech tools; references only, not deployed.
+
+## Phase 3: no-separate-hosting ticketing
+
+[Public progress dashboard](https://kedarmohile.github.io/gyansetu/dashboard.html) | [Operational plan](PHASE3_SERVERLESS_TICKETING.md) | [Anonymized case brief template](ticketing/PROBLEM_TEMPLATE.md) | [Integration inventory](INTEGRATION_REFERENCES.md). The public site never receives individual tickets. The owner opens their restricted Google Sheet using their Google identity.

@@ -1,0 +1,25 @@
+# Phase 3 — Serverless tickets, receipts and privacy boundaries
+
+## Selected architectural reference
+[RLTS Help Desk](https://github.com/noahgh221/rlts-help-desk) is a Google Form + Google Sheet + Google Apps Script ticketing project (GPL-2.0). Its workflow is a useful reference, not a dependency. The current GyanSetu workflow is original and does not copy the upstream code. No standalone ticket server, database, paid hosting, or third-party helpdesk is needed. Google-hosted services are still subject to account quotas and policies.
+
+## Request flow
+1. Public GitHub Pages provides local self-service guidance in three languages. It never writes private case content to GitHub.
+2. Applicant chooses "I still need help"; the browser creates a provisional reference. A private Google Form submission creates a genuine registered ticket ID in the owner-only sheet. The provisional reference alone is not proof of registration.
+3. The private Receipt Queue derives a localized acknowledgement draft from the confirmed ID as the form response arrives. The Receipt Log keeps actual send/failure/opt-out evidence separate from final guidance delivery. Confirm the applicant's inbound WhatsApp message and reference before copying a personalized receipt. Do not send to an unverified or opted-out number. An acknowledgement does not resolve a case.
+4. Routine guidance is prepared privately; only genuine human-decision exceptions are reported to the owner. The owner sends a draft, records actual delivery and records resolution only with evidence.
+
+## WhatsApp: transport boundary
+The mobile WhatsApp Business app alone cannot be triggered by a Google Form to send a personalized outbound message. The no-cost bridge uses the form confirmation and the applicant's own WhatsApp message; an owner-configured Business greeting can acknowledge an incoming conversation but cannot confirm the ticket number. Drafts are not sent automatically.
+
+Later, an installable Google Sheets on-form-submit trigger in [Apps Script](https://developers.google.com/apps-script/guides/triggers/installable) can call the official [WhatsApp Business Platform](https://developers.facebook.com/documentation/business-messaging/whatsapp/overview) only once onboarding, adult opt-in, recipient verification, approved template, deduplication, rate limits, delivery tracking and budget approval are in place. Verify current message pricing before enabling outbound messages. Store credentials only in appropriate private secret storage, not the public repo or sheets. Respect opt-outs. Do not automate WhatsApp Web or bypass Meta permissions. No outbound API is currently activated.
+
+## Public progress dashboard
+Public GitHub Pages may display catalog counts and monthly privacy-safe bands of aggregated outcomes, with a minimum public group size of 20; suppress any resolved count if either resolved or not resolved is below 20. No individual IDs, village/school breakdowns, dates of individual submissions, phone numbers, case descriptions or small-cell data. Publish only an allowlisted aggregate JSON schema, never the spreadsheet, case export, credentials or direct folder link. Do not publish more frequently than monthly. If evidence is unavailable leave the last valid snapshot or collecting state. Tests validate publication format.
+
+## Private owner dashboard and authentication
+The existing restricted Sheet is the owner dashboard (including receipt queue, case updates and pending briefs). Use Google Account sign-in, Google passkeys/security keys, and Google two-step verification/app-generated codes if configured at the account level. SMS OTP is an alternative but passkeys are preferable. Do not build a password database, trust a browser-only role check, put owner files in GitHub, or use ticket references as authentication. Do not change account authentication, recovery or sharing without explicit authorization. See [Google's 2-Step Verification guidance](https://support.google.com/accounts/answer/185839).
+A future branded Apps Script owner-only web app is optional; deploy only with the appropriate authenticated-owner access restriction, with server-side authorization and least privilege. The current Sheet is not a separate custom login app.
+
+## Private pending Markdown briefs
+The operating agent should maintain one anonymized Markdown problem brief per genuine pending ticket, keyed by confirmed internal ID, in the verified owner-only Drive folder (not in public GitHub). Use [the Markdown template](ticketing/PROBLEM_TEMPLATE.md); de-identify the facts before export, never rely on automatic redaction alone. Record the private file link, brief contents, proposed reply, status, and update time in the Pending Briefs tab. Keep rows keyed to stable IDs; update the existing unique row and file instead of duplicating. Report only actual human-required exceptions to the owner; routine pending drafts are available on demand. When no genuine cases exist, no real problem files are generated. Do not send an AI-generated response automatically, or mark any response sent until verified.
