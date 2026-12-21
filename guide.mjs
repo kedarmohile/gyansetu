@@ -60,6 +60,7 @@ function drawTree(){
       const b=button(n.label[language],()=>selectView(n.profileId,'overview'),'tree-leaf profile-choice');
       b.setAttribute('aria-label',n.label[language]);
       b.setAttribute('aria-current',String(n.profileId===selected));
+      b.classList.toggle('match',matching.includes(n.profileId));
       profileSummaries.set(n.profileId,b);
       item.append(b);
       return item;
@@ -143,9 +144,9 @@ function showOverview(){
  topTitle(p.title);
  panel.append(h('p',p.overview));
  const labels={
-  mr:{next:'तुमची पुढची पावले',prepare:'१. तयारी करा',process:'२. पर्याय तपासा',docs:'३. आवश्यक माहिती तयार ठेवा',resources:'उपयुक्त अधिकृत दुवे',help:'वैयक्तिक मदत हवी आहे',resolved:'माझा प्रश्न सुटला',current:'प्रवेश, शुल्क व पात्रतेची माहिती बदलू शकते. अर्ज करण्यापूर्वी अधिकृत संकेतस्थळ तपासा.'},
-  hi:{next:'आपके अगले कदम',prepare:'१. तैयारी करें',process:'२. विकल्प जाँचें',docs:'३. आवश्यक जानकारी तैयार रखें',resources:'उपयोगी आधिकारिक लिंक',help:'मुझे व्यक्तिगत मदद चाहिए',resolved:'मेरा सवाल हल हो गया',current:'प्रवेश, शुल्क और पात्रता बदल सकती है। आवेदन से पहले आधिकारिक वेबसाइट जाँचें।'},
-  en:{next:'Your next steps',prepare:'1. Get prepared',process:'2. Compare your options',docs:'3. Keep the required information ready',resources:'Useful official links',help:'I need personal help',resolved:'My question is resolved',current:'Admissions, fees and eligibility can change. Check the official website before applying.'}
+  mr:{next:'तुमची पुढची पावले',prepare:'१. तयारी करा',process:'२. पर्याय तपासा',docs:'३. आवश्यक माहिती तयार ठेवा',resources:'उपयुक्त दुवे',help:'वैयक्तिक मदत हवी आहे',resolved:'माझा प्रश्न सुटला',current:'प्रवेश, शुल्क व पात्रतेची माहिती बदलू शकते. अर्ज करण्यापूर्वी अधिकृत संकेतस्थळ तपासा.'},
+  hi:{next:'आपके अगले कदम',prepare:'१. तैयारी करें',process:'२. विकल्प जाँचें',docs:'३. आवश्यक जानकारी तैयार रखें',resources:'उपयोगी लिंक',help:'मुझे व्यक्तिगत मदद चाहिए',resolved:'मेरा सवाल हल हो गया',current:'प्रवेश, शुल्क और पात्रता बदल सकती है। आवेदन से पहले आधिकारिक वेबसाइट जाँचें।'},
+  en:{next:'Your next steps',prepare:'1. Get prepared',process:'2. Compare your options',docs:'3. Keep the required information ready',resources:'Useful links',help:'I need personal help',resolved:'My question is resolved',current:'Admissions, fees and eligibility can change. Check the official website before applying.'}
  }[language];
  const journey=h('section',undefined,'journey-card');
  journey.append(h('h3',labels.next));
