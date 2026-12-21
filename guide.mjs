@@ -54,6 +54,16 @@ function drawTree(){
   const opened=new Set([...branches].filter(([,el])=>el.open).map(([id])=>id));
   desktopSlot.append(panel);branches.clear();items.clear();profileSummaries.clear();treeRoot.replaceChildren();
   function node(n){
+    // Pathways are selectable destinations, not expandable administrative folders.
+    if(n.kind==='profile'){
+      const item=h('div',undefined,'leaf-item');
+      const b=button(n.label[language],()=>selectView(n.profileId,'overview'),'tree-leaf profile-choice');
+      b.setAttribute('aria-label',n.label[language]);
+      b.setAttribute('aria-current',String(n.profileId===selected));
+      profileSummaries.set(n.profileId,b);
+      item.append(b);
+      return item;
+    }
     if(n.kind==='content'){
       const item=h('div',undefined,'leaf-item'),b=button(n.label[language],()=>selectView(n.profileId,n.view,n.sourceId),'tree-leaf'),slot=h('div',undefined,'leaf-answer');
       b.setAttribute('aria-label',n.label[language]);b.setAttribute('aria-current',String(n.id===viewId()));b.setAttribute('aria-controls','panel');
@@ -129,12 +139,40 @@ function viewButton(view,klass='',text=null,src=null){return button(text||viewNa
 function helpActions(){return row(button(label('resolved'),()=>{stage='done';renderView()},'small'),viewButton('help','small',label('still')));}
 function topTitle(text){panel.append(h('p',treeLabel('preview'),'tag'),h('h2',text));}
 function showOverview(){
- const p=selectedAnswer();topTitle(p.title);panel.append(h('p',p.overview));
- if(STUDY_IDS.includes(selected))panel.append(h('p',STUDY_UI.intro[language]),viewButton('study','primary',STUDY_UI.title[language]));
+ const p=selectedAnswer(),r=selectedRoadmap();
+ topTitle(p.title);
+ panel.append(h('p',p.overview));
+ const labels={
+  mr:{next:'तुमची पुढची पावले',prepare:'१. तयारी करा',process:'२. पर्याय तपासा',docs:'३. आवश्यक माहिती तयार ठेवा',resources:'उपयुक्त अधिकृत दुवे',help:'वैयक्तिक मदत हवी आहे',resolved:'माझा प्रश्न सुटला',current:'प्रवेश, शुल्क व पात्रतेची माहिती बदलू शकते. अर्ज करण्यापूर्वी अधिकृत संकेतस्थळ तपासा.'},
+  hi:{next:'आपके अगले कदम',prepare:'१. तैयारी करें',process:'२. विकल्प जाँचें',docs:'३. आवश्यक जानकारी तैयार रखें',resources:'उपयोगी आधिकारिक लिंक',help:'मुझे व्यक्तिगत मदद चाहिए',resolved:'मेरा सवाल हल हो गया',current:'प्रवेश, शुल्क और पात्रता बदल सकती है। आवेदन से पहले आधिकारिक वेबसाइट जाँचें।'},
+  en:{next:'Your next steps',prepare:'1. Get prepared',process:'2. Compare your options',docs:'3. Keep the required information ready',resources:'Useful official links',help:'I need personal help',resolved:'My question is resolved',current:'Admissions, fees and eligibility can change. Check the official website before applying.'}
+ }[language];
+ const journey=h('section',undefined,'journey-card');
+ journey.append(h('h3',labels.next));
+ const steps=[['prepare',r.prepare],['process',r.process],['docs',r.docs]];
+ for(const [key,value] of steps){
+  const item=h('article',undefined,'journey-step');
+  item.append(h('h4',labels[key]),h('p',value));
+  journey.append(item);
+ }
+ panel.append(journey);
+ if(STUDY_IDS.includes(selected))panel.append(h('p',STUDY_UI.intro[language],'smallprint'),viewButton('study','stage-link',STUDY_UI.title[language]));
  if(selected==='college')panel.append(viewButton('regional','stage-link'));
  if(selected==='scholarship')panel.append(viewButton('scholarships','stage-link'));
  if(['funding','abroad'].includes(selected))panel.append(viewButton('fundcompare','stage-link'));
- panel.append(row(viewButton('plan',STUDY_IDS.includes(selected)?'':'primary'),viewButton('sources')),helpActions());
+ if(p.sources.length){
+  const resources=h('section',undefined,'journey-resources');
+  resources.append(h('h3',labels.resources));
+  const list=h('div',undefined,'resource-list');
+  for(const source of p.sources){
+   const item=h('div',undefined,'resource-item');
+   item.append(link(source.name,source.url,'resource-link'));
+   if(source.kind==='external')item.append(h('span',language==='mr'?'बाह्य सेवा':language==='hi'?'बाहरी सेवा':'External service','smallprint'));
+   list.append(item);
+  }
+  resources.append(list);panel.append(resources);
+ }
+ panel.append(h('p',labels.current,'smallprint'),row(viewButton('help','primary',labels.help),button(labels.resolved,()=>{stage='done';renderView()},'small')));
 }
 function showStudy(){
  const ui=k=>STUDY_UI[k][language];
