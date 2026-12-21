@@ -35,6 +35,10 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check browser entrypoint syntax
+        run: |
+          node --check guide.mjs
+          node --check dashboard.mjs
       - name: Test knowledge and guidance
         run: node --test guidance-engine.test.mjs knowledge/*.test.mjs knowledge/enrichment/study/*.test.mjs ticketing/metrics-policy.test.mjs
       - name: Check official public sources for availability

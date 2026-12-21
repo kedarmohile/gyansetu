@@ -18,13 +18,12 @@ const TREE_COPY={
   hi:{treeTitle:'अवसरों का रास्ता खोजें',instruction:'+ दबाकर शाखा खोलें। दाईं ओर मार्गदर्शन या स्रोत देखें।',instructionMobile:'+ दबाकर शाखा खोलें। चुने हुए विषय के नीचे जानकारी दिखेगी।',collapse:'सब बंद करें',welcome:'किसी एक विषय से शुरू करें',welcomeText:'+ शाखा खोलें, पाठ्यक्रम या पेशा चुनें। कार्य योजना और दस्तावेज़ की जानकारी यहाँ दिखेगी।',planIntro:'हर चरण अलग से खोलें और एक छोटा कदम पूरा करें।',preview:'मार्गदर्शन का अवलोकन',sourceIntro:'स्रोत का विवरण यहाँ पढ़ें। वर्तमान सूचना मूल आधिकारिक वेबसाइट पर जाँचें।',sourceUse:'इस स्रोत में क्या जाँचें?',openOriginal:'मूल स्रोत खोलें ↗',pdfPreview:'मूल PDF यहाँ देखें',pdfFallback:'PDF न दिखे तो मूल लिंक खोलें।',localDoc:'ज्ञानसेतु का मूल प्रकाशित दस्तावेज़',localDocNote:'मूल दस्तावेज़ अंग्रेज़ी में है; इसे यहाँ पढ़ सकते हैं।',officialNote:'यह आधिकारिक स्रोत का मार्गदर्शक अवलोकन है; मूल दस्तावेज़ की प्रति या वर्तमान पात्रता की गारंटी नहीं।',externalNote:'यह स्वतंत्र वैकल्पिक बाहरी सेवा है। शर्तें स्वतंत्र रूप से जाँचें; निजी जानकारी यहाँ से नहीं भेजी जाती।',checklistNote:'यह तैयारी की सूची है, आधिकारिक या अंतिम दस्तावेज़ सूची नहीं। वर्तमान सूची आधिकारिक वेबसाइट पर देखें।',nextSection:'अगला चरण',readPreview:'अवलोकन देखें',selected:'चुना हुआ रास्ता'},
   en:{treeTitle:'Explore opportunities',instruction:'Tap + to expand a branch. Guidance and document previews appear on the right.',instructionMobile:'Tap + to expand a branch. Previews appear beneath the selected topic.',collapse:'Collapse all',welcome:'Start with any topic',welcomeText:'Open a + branch and choose a pathway. Its action plan, checklists and reference previews will appear here.',planIntro:'Open each stage separately and complete one practical step at a time.',preview:'Guidance preview',sourceIntro:'Preview the purpose of each reference here; check the original official site for current information.',sourceUse:'What to check in this reference',openOriginal:'Open original reference ↗',pdfPreview:'Preview original PDF here',pdfFallback:'If the original PDF cannot be displayed, open the original reference.',localDoc:'GyanSetu published document',localDocNote:'Read the original English project document directly here.',officialNote:'This is a guidance overview of the official reference, not a copy of the original document or a guarantee of current eligibility.',externalNote:'This is an independent optional external service. Verify its terms; we do not send personal data to it.',checklistNote:'This is a preparation checklist, not an official or final list of required documents. Verify the current checklist with the relevant authority.',nextSection:'Next stage',readPreview:'Preview',selected:'Selected pathway'}
 };
-const tree=buildPreviewTree(),treeRoot=document.getElementById('topic-tree'),searchResults=document.getElementById('search-results'),input=document.getElementById('q'),desktopSlot=document.getElementById('desktop-panel-slot'),mobileSlot=document.getElementById('mobile-panel-slot'),mobile=matchMedia('(max-width: 760px)');
+const tree=buildPreviewTree(),searchResults=document.getElementById('search-results'),input=document.getElementById('q'),mobile=matchMedia('(max-width: 760px)');
 let language=['mr','hi','en'].includes(P.get('lang'))?P.get('lang'):'mr',selected=null,stage='home',sourceId=null,reference=null,currentRisk=false,reviewRisk=false,matching=[],searchMode='';
 let studyAnswers={},studyShown=3;
 let scholarshipFilters={stage:'all',type:'all'},scholarshipId=null,loanFilters={where:'all',security:'all'},fundId=null,loanCompare=false,loanCompareIds=[];
 function resetSupport(){scholarshipFilters={stage:'all',type:'all'};scholarshipId=null;loanFilters={where:'all',security:'all'};fundId=null;loanCompare=false;loanCompareIds=[];}
 let regionalFilters={region:'all',field:'all',level:'all'},regionalCollege=null,regionalCutoffs=false;
-const branches=new Map(),items=new Map(),profileSummaries=new Map();
 const label=k=>T[language][k], treeLabel=k=>TREE_COPY[language][k];
 const h=(tag,text,klass)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(klass)e.className=klass;return e;};
 function button(text,fn,klass=''){const e=h('button',text,klass);e.type='button';e.addEventListener('click',fn);return e;}
@@ -36,145 +35,8 @@ function selectedAnswer(){return selected?profileAnswer(selected,language):null;
 function selectedProfile(){return PROFILES.find(p=>p.id===selected);}
 function selectedRoadmap(){const p=selectedProfile();return p?roadmapFor(p,language):null;}
 function viewName(view,source=null){const node=pathForNode(tree,contentId(selected,view,source)).at(-1);return node?.label[language]||label(view);}
-function title(){
-  document.documentElement.lang=language;
-  for(const k of ['tag','title','intro','privacy'])document.getElementById(k).textContent=label(k);
-  document.querySelectorAll('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===language)));
-  document.getElementById('search-label').textContent=label('ask');input.placeholder=label('placeholder');
-  document.getElementById('search-button').textContent=label('search');document.getElementById('search-privacy').textContent=label('local');
-  document.getElementById('tree-title').textContent=treeLabel('treeTitle');document.getElementById('tree-instruction').textContent=treeLabel(mobile.matches?'instructionMobile':'instruction');document.getElementById('collapse-all').textContent=treeLabel('collapse');
-  document.getElementById('existing-ticket').textContent=label('status');
-}
-function mountPanel(){
-  const slot=mobile.matches?(selected&&stage!=='home'?items.get(viewId())?.slot||mobileSlot:mobileSlot):desktopSlot;
-  if(panel.parentElement!==slot)slot.append(panel);
-  panel.classList.toggle('empty-panel',stage==='home');
-}
-function drawTree(){
-  const opened=new Set([...branches].filter(([,el])=>el.open).map(([id])=>id));
-  desktopSlot.append(panel);branches.clear();items.clear();profileSummaries.clear();treeRoot.replaceChildren();
-  function node(n){
-    // Pathways are selectable destinations, not expandable administrative folders.
-    if(n.kind==='profile'){
-      const item=h('div',undefined,'leaf-item');
-      const b=button(n.label[language],()=>selectView(n.profileId,'overview'),'tree-leaf profile-choice');
-      b.setAttribute('aria-label',n.label[language]);
-      b.setAttribute('aria-current',String(n.profileId===selected));
-      b.classList.toggle('match',matching.includes(n.profileId));
-      profileSummaries.set(n.profileId,b);
-      item.append(b);
-      return item;
-    }
-    if(n.kind==='content'){
-      const item=h('div',undefined,'leaf-item'),b=button(n.label[language],()=>selectView(n.profileId,n.view,n.sourceId),'tree-leaf'),slot=h('div',undefined,'leaf-answer');
-      b.setAttribute('aria-label',n.label[language]);b.setAttribute('aria-current',String(n.id===viewId()));b.setAttribute('aria-controls','panel');
-      b.dataset.view=n.view;b.dataset.profile=n.profileId;
-      item.append(b,slot);items.set(n.id,{button:b,slot});return item;
-    }
-    const d=h('details',undefined,'tree-branch'+(n.kind==='profile'?' profile-branch':n.kind==='section'?' preview-section':'')),s=h('summary'),icon=h('span',undefined,'branch-toggle'),name=h('span',n.label[language],'branch-name');
-    icon.setAttribute('aria-hidden','true');s.append(icon,name);
-    if(n.kind==='branch'){const count=h('span',String(pathwayCount(n)),'branch-count');count.setAttribute('aria-hidden','true');s.append(count)}
-    d.append(s);
-    if(n.kind==='profile'){
-      profileSummaries.set(n.profileId,s);s.classList.toggle('match',matching.includes(n.profileId));
-      s.classList.toggle('profile-active',n.profileId===selected);
-      // Native disclosure toggles first. Programmatic openPath changes no preview.
-      s.addEventListener('click',()=>{const opening=!d.open;if(opening)setTimeout(()=>{if(d.open)selectView(n.profileId,'overview')},0)});
-    }
-    if(n.kind==='section'){
-      const slot=h('div',undefined,'leaf-answer');d.append(slot);items.set(n.id,{button:s,slot});
-      s.addEventListener('click',()=>{const opening=!d.open;if(opening)setTimeout(()=>{if(d.open)selectView(n.profileId,n.view)},0)});
-    }
-    const children=h('div',undefined,'branch-children');children.append(...n.children.map(node));d.append(children);
-    d.open=opened.has(n.id);branches.set(n.id,d);return d;
-  }
-  treeRoot.append(...tree.map(node));mountPanel();
-}
-function openPath(id,openLast=true){
- const path=pathForNode(tree,id);
- for(const n of (openLast?path:path.slice(0,-1))){const d=branches.get(n.id);if(d)d.open=true;}
-}
-function markSelection(){
-  for(const [id,el] of items){el.button.setAttribute('aria-current',String(id===viewId()));el.button.classList.toggle('active-preview',id===viewId());}
-  for(const [id,s] of profileSummaries){s.classList.toggle('profile-active',id===selected);s.classList.toggle('match',matching.includes(id));}
-  if(selected)openPath(viewId()||'profile-'+selected);mountPanel();
-}
-function reset(){
-  markSelection();panel.replaceChildren();
-  if(selected){const path=pathForNode(tree,viewId()||'profile-'+selected).map(n=>n.label[language]);if(path.length)panel.append(h('p',path.join(' › '),'breadcrumb'));}
-}
-function focusPanel(){
- if(panel.getBoundingClientRect().height){panel.focus({preventScroll:true});panel.scrollTop=0;if(mobile.matches)panel.scrollIntoView({block:'nearest'});}
-}
-function clearSearch(){matching=[];searchMode='';searchResults.replaceChildren();}
-function showHome(keepResults=false){
-  stage='home';selected=null;sourceId=null;reference=null;currentRisk=false;reviewRisk=false;
-  if(!keepResults){ resetSupport();clearSearch();studyAnswers={};studyShown=3;regionalCollege=null;regionalCutoffs=false;regionalFilters={region:'all',field:'all',level:'all'}; }reset();const icon=h('div','+','welcome-icon');icon.setAttribute('aria-hidden','true');
-  panel.append(icon,h('h2',treeLabel('welcome')),h('p',treeLabel('welcomeText'),'overview-note'));
-}
-function renderSearchResults(){
-  searchResults.replaceChildren();
-  if(searchMode==='matches'){
-    searchResults.append(h('h3',label('choose')),row(...matching.map(id=>{const p=PROFILES.find(x=>x.id===id);return button(p.label[language],()=>selectView(id,'overview'),'small')})));
-  }else if(searchMode==='unknown'){
-    searchResults.append(h('p',label('unknown'),'notice'),button(label('still'),()=>{selected=null;stage='help';showHelp(false);},'small'));
-  }
-}
-function runSearch(){
-  const query=input.value;input.value='';const result=routeQuery(query);showHome();
-  if(result.mode==='review'){currentRisk=result.flags.includes('safety-critical');reviewRisk=true;stage='help';showHelp(true);return;}
-  if(result.mode==='select'){
-    matching=result.matches.map(p=>p.id);
-    if(matching.length===1){selectView(matching[0],'overview');return;}
-    searchMode='matches';for(const id of matching)openPath('profile-'+id,false);markSelection();renderSearchResults();return;
-  }
-  searchMode='unknown';renderSearchResults();
-}
-function selectView(id,view='overview',src=null){
-  if(!PROFILES.some(p=>p.id===id))return;
-  if(!pathForNode(tree,contentId(id,view,src)).length)return;
-  if(selected!==id){resetSupport();reference=null;studyAnswers={};studyShown=3;regionalCollege=null;regionalCutoffs=false;regionalFilters={region:'all',field:'all',level:'all'};}
-  selected=id;stage=view;sourceId=src;currentRisk=false;reviewRisk=false;renderView();
-}
 function viewButton(view,klass='',text=null,src=null){return button(text||viewName(view,src),()=>selectView(selected,view,src),klass);}
 function helpActions(){return row(button(label('resolved'),()=>{stage='done';renderView()},'small'),viewButton('help','small',label('still')));}
-function topTitle(text){panel.append(h('p',treeLabel('preview'),'tag'),h('h2',text));}
-function showOverview(){
- const p=selectedAnswer(),r=selectedRoadmap();
- topTitle(p.title);
- panel.append(h('p',p.overview));
- const labels={
-  mr:{next:'तुमची पुढची पावले',prepare:'१. तयारी करा',process:'२. पर्याय तपासा',docs:'३. आवश्यक माहिती तयार ठेवा',resources:'उपयुक्त दुवे',help:'वैयक्तिक मदत हवी आहे',resolved:'माझा प्रश्न सुटला',current:'प्रवेश, शुल्क व पात्रतेची माहिती बदलू शकते. अर्ज करण्यापूर्वी अधिकृत संकेतस्थळ तपासा.'},
-  hi:{next:'आपके अगले कदम',prepare:'१. तैयारी करें',process:'२. विकल्प जाँचें',docs:'३. आवश्यक जानकारी तैयार रखें',resources:'उपयोगी लिंक',help:'मुझे व्यक्तिगत मदद चाहिए',resolved:'मेरा सवाल हल हो गया',current:'प्रवेश, शुल्क और पात्रता बदल सकती है। आवेदन से पहले आधिकारिक वेबसाइट जाँचें।'},
-  en:{next:'Your next steps',prepare:'1. Get prepared',process:'2. Compare your options',docs:'3. Keep the required information ready',resources:'Useful links',help:'I need personal help',resolved:'My question is resolved',current:'Admissions, fees and eligibility can change. Check the official website before applying.'}
- }[language];
- const journey=h('section',undefined,'journey-card');
- journey.append(h('h3',labels.next));
- const steps=[['prepare',r.prepare],['process',r.process],['docs',r.docs]];
- for(const [key,value] of steps){
-  const item=h('article',undefined,'journey-step');
-  item.append(h('h4',labels[key]),h('p',value));
-  journey.append(item);
- }
- panel.append(journey);
- if(STUDY_IDS.includes(selected))panel.append(h('p',STUDY_UI.intro[language],'smallprint'),viewButton('study','stage-link',STUDY_UI.title[language]));
- if(selected==='college')panel.append(viewButton('regional','stage-link'));
- if(selected==='scholarship')panel.append(viewButton('scholarships','stage-link'));
- if(['funding','abroad'].includes(selected))panel.append(viewButton('fundcompare','stage-link'));
- if(p.sources.length){
-  const resources=h('section',undefined,'journey-resources');
-  resources.append(h('h3',labels.resources));
-  const list=h('div',undefined,'resource-list');
-  for(const source of p.sources){
-   const item=h('div',undefined,'resource-item');
-   item.append(link(source.name,source.url,'resource-link'));
-   if(source.kind==='external')item.append(h('span',language==='mr'?'बाह्य सेवा':language==='hi'?'बाहरी सेवा':'External service','smallprint'));
-   list.append(item);
-  }
-  resources.append(list);panel.append(resources);
- }
- panel.append(h('p',labels.current,'smallprint'),row(viewButton('help','primary',labels.help),button(labels.resolved,()=>{stage='done';renderView()},'small')));
-}
 function showStudy(){
  const ui=k=>STUDY_UI[k][language];
  topTitle(ui('title'));
@@ -405,7 +267,7 @@ function showSource(){
  panel.append(row(viewButton('sources','small')),helpActions());
 }
 function showDone(){
- panel.append(h('h2',label('done')),row(button(label('home'),()=>{const old=selected;showHome();profileSummaries.get(old)?.focus();},'primary')));
+ panel.append(h('h2',label('done')),row(button(label('home'),()=>{showHome();groupGrid.querySelector('button')?.focus();},'primary')));
 }
 function showHelp(risk=false){
  if(risk)reviewRisk=true;reset();
@@ -415,7 +277,7 @@ function showHelp(risk=false){
  if(reviewRisk)panel.append(h('p',label('risk'),'notice'));if(currentRisk)panel.append(h('p',label('safety'),'notice'));
  panel.append(h('p',label('reference')),h('code',reference,'reference'));
  const c=button(label('copy'),async()=>{try{await navigator.clipboard.writeText(message);c.textContent=label('copied');}catch{c.textContent=message;}});
- panel.append(row(c,link(label('form'),FORM,'action primary')),h('p',label('whats'),'smallprint'),link(label('wa'),WA+'?text='+encodeURIComponent(label('ticketmsg')+': '+reference),'action'),row(button(label('home'),()=>{const old=selected;showHome();if(old)profileSummaries.get(old)?.focus();else input.focus();},'small')));focusPanel();
+ panel.append(row(c,link(label('form'),FORM,'action primary')),h('p',label('whats'),'smallprint'),link(label('wa'),WA+'?text='+encodeURIComponent(label('ticketmsg')+': '+reference),'action'),row(button(label('home'),()=>{showHome();input.focus();},'small')));focusPanel();
 }
 function renderView(){
  if(stage==='home'){showHome(true);return}
@@ -424,9 +286,6 @@ function renderView(){
  reset();
  if(stage==='overview')showOverview();else if(stage==='study')showStudy();else if(stage==='regional')showRegional();else if(stage==='scholarships')showScholarships();else if(stage==='fundcompare')showFundingComparison();else if(stage==='plan')showPlan();else if(stage==='step')showStep();else if(['prepare','process','docs'].includes(stage))showRoadmap(stage);else if(stage==='sources')showSources();else if(stage==='source')showSource();else if(stage==='done')showDone();
  focusPanel();
-}
-function languageChange(){
- title();drawTree();renderSearchResults();renderView();
 }
 
 /* Modern, low-friction discovery experience.
@@ -461,8 +320,6 @@ const CATEGORY_COPY={
 const categoryDescriptions=()=>CATEGORY_COPY[language];
 const groupCount=id=>PROFILES.filter(p=>p.group===id).length;
 function mountPanel(){if(panel.parentElement!==discoveryAnswer)discoveryAnswer.append(panel);}
-function drawTree(){mountPanel();}
-function markSelection(){}
 function reset(){mountPanel();panel.replaceChildren();}
 function focusPanel(){panel.focus({preventScroll:true});if(mobile.matches)panel.scrollIntoView({block:'start',behavior:'smooth'});}
 function title(){
@@ -487,11 +344,10 @@ function showHome(keepResults=false){
  const c=categoryDescriptions();
  GROUPS.forEach((g,i)=>{
   const card=button('',()=>showGroup(g.id),'category-card');
-  const top=h('span',String(i+1).padStart(2,'0'),'category-index');
-  const name=h('strong',g.label[language],'category-name');
+    const name=h('strong',g.label[language],'category-name');
   const desc=h('span',c.descriptions[i],'category-description');
   const foot=h('span',groupCount(g.id)+' '+c.count,'category-count');
-  card.append(top,name,desc,foot);groupGrid.append(card);
+  card.append(name,desc,foot);groupGrid.append(card);
  });
  if(!keepResults){searchResults.replaceChildren();searchMode='';matching=[];}
  resetSupport();studyAnswers={};studyShown=3;regionalCollege=null;regionalCutoffs=false;
@@ -517,7 +373,7 @@ function renderSearchResults(){
   matching.forEach(id=>{const p=PROFILES.find(x=>x.id===id);const b=button('',()=>selectView(id,'overview'),'search-match');b.append(h('strong',p.label[language]),h('span',p.overview[language]));list.append(b);});
   searchResults.append(list);
  }else if(searchMode==='unknown'){
-  searchResults.append(h('p',label('unknown'),'notice'),button(language==='mr'?'सर्व विषय पहा':language==='hi'?'सभी विषय देखें':'Browse all topics',()=>showHome(),'small'));
+  searchResults.append(h('p',label('unknown'),'notice'),button(label('still'),()=>{selected=null;selectedGroup=null;stage='help';reference=null;currentRisk=false;reviewRisk=false;discoveryHome.hidden=true;discoveryPaths.hidden=true;discoveryAnswer.hidden=false;showHelp(false);},'small'));
  }
 }
 function runSearch(){
@@ -545,8 +401,9 @@ function selectView(id,view='overview',src=null){
  renderView();
 }
 function topTitle(text){
- const back=button('← '+(selectedGroup?GROUPS.find(g=>g.id===selectedGroup).label[language]:categoryDescriptions().back),()=>showGroup(selectedGroup),'back-link');
+ const back=button('← '+(selectedGroup?GROUPS.find(g=>g.id===selectedGroup).label[language]:categoryDescriptions().back),()=>selectedGroup?showGroup(selectedGroup):showHome(),'back-link');
  panel.append(back,h('p',treeLabel('preview'),'tag'),h('h2',text));
+ if(selected&&stage!=='overview')panel.append(viewButton('overview','small',viewName('overview')));
 }
 function showOverview(){
  const p=selectedAnswer(),r=selectedRoadmap(),c=categoryDescriptions();
@@ -587,7 +444,7 @@ function showOverview(){
 function languageChange(){
  title();
  if(stage==='home'){if(selectedGroup)showGroup(selectedGroup);else showHome(true);}
- else if(selected){discoveryHome.hidden=true;discoveryPaths.hidden=true;discoveryAnswer.hidden=false;renderView();}
+ else if(stage==='help'||selected){discoveryHome.hidden=true;discoveryPaths.hidden=true;discoveryAnswer.hidden=false;renderView();}
  renderSearchResults();
 }
 const SpeechRecognitionAPI=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -607,8 +464,6 @@ if(SpeechRecognitionAPI&&voiceButton){
 document.getElementById('back-groups').addEventListener('click',()=>showHome());
 
 document.getElementById('search-form').addEventListener('submit',e=>{e.preventDefault();runSearch()});
-document.getElementById('collapse-all').addEventListener('click',()=>{for(const d of branches.values())d.open=false;});
 document.querySelectorAll('[data-language]').forEach(b=>b.addEventListener('click',()=>{language=b.dataset.language;languageChange()}));
-mobile.addEventListener('change',()=>{mountPanel();document.getElementById('tree-instruction').textContent=treeLabel(mobile.matches?'instructionMobile':'instruction');});
-title();drawTree();showHome();
+title();mountPanel();showHome();
 const topic=P.get('topic');if(GROUPS.some(g=>g.id===topic))showGroup(topic);
