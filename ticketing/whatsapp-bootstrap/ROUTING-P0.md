@@ -4,7 +4,9 @@ The owner reported a successful Meta `messages` dashboard event test on 22 Dec 2
 
 ## Implemented in this increment
 - `routing.mjs`: pure phone normalization, schema checks, stable ticket-to-intake row join, conservative status translation, Marathi default plus Hindi/English, verified status, new-contact form link, opt-out intent, unavailable-registry fallback.
-- `routing.test.mjs`: synthetic fixtures only; run `node --test routing.test.mjs`.
+- `routing.test.mjs`: synthetic fixtures only.
+- `sheets-reader.mjs`: narrow, read-only Google Sheets `values:batchGet` adapter using an injected short-lived credential; no question or private draft columns are read. It is not wired into the deployed callback. `sheets-reader.test.mjs` uses mocked API responses only.
+- Run `node --test routing.test.mjs sheets-reader.test.mjs` (22 passing synthetic checks).
 - The real spreadsheet headers were inspected without reading applicant rows. The form link is the current public site’s link. The contact column is optional adult contact with consent for follow-up; that is not proof of exclusive phone ownership or authorization to see case details.
 
 ## Deployment gates (not enabled)
