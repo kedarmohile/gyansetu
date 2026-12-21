@@ -1,0 +1,11 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {readRegistry,RANGES} from './sheets-reader.mjs';
+const spreadsheetId='synthetic-sheet-id';
+const payload={spreadsheetId,valueRanges:[{values:[['Timestamp'],['t1'],['t2']]},{values:[['Adult email OR mobile'],['+91 90000 00001']]},{values:[['Preferred reply language']]},{values:[['Ticket ID','Intake row'],['GS-TEST-01','2'],['GS-TEST-02','3']]},{values:[['Status'],['Open'],['Resolved']]}]};
+const fake=(body=payload,status=200)=>async()=>new Response(JSON.stringify(body),{status});
+const cfg={spreadsheetId,getAccessToken:async()=>'synthetic-token'};
+test('narrow columns, one batch, read-only request',async()=>{let calls=0;const rows=await readRegistry({...cfg,fetchImpl:async(url,options)=>{calls++;assert.equal(url.hostname,'sheets.googleapis.com');assert.deepEqual(url.searchParams.getAll('ranges'),RANGES);assert.equal(options.headers.Authorization,'Bearer synthetic-token');assert.equal(options.redirect,'error');assert.equal(options.method,undefined);return fake()();}});assert.equal(calls,1);assert.deepEqual(rows,[{id:'GS-TEST-01',phone:'919000000001',status:'received'}]);});
+test('permission failure not an empty registry',async()=>assert.rejects(readRegistry({...cfg,fetchImpl:fake({},403)}),/registry unavailable/));
+test('wrong spreadsheet rejected',async()=>assert.rejects(readRegistry({...cfg,fetchImpl:fake({...payload,spreadsheetId:'wrong'})}),/registry unavailable/));
+test('malformed schema rejected',async()=>assert.rejects(readRegistry({...cfg,fetchImpl:fake({...payload,valueRanges:payload.valueRanges.slice(0,4)})}),/registry unavailable/));
+test('missing token fails before network',async()=>assert.rejects(readRegistry({...cfg,getAccessToken:async()=>'',fetchImpl:async()=>assert.fail('network')}),/registry unavailable/));
