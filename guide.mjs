@@ -1,8 +1,9 @@
 import {GROUPS,PROFILES,routeQuery,profileAnswer,makeReference} from './knowledge/engine.mjs';
-import {buildPreviewTree,pathForNode,pathwayCount,contentId} from './knowledge/tree.mjs?v=study1';
+import {buildPreviewTree,pathForNode,pathwayCount,contentId} from './knowledge/tree.mjs?v=regional1';
 import {roadmapFor} from './knowledge/roadmaps.mjs';
 import {PROJECT_DOCS} from './knowledge/project-docs.mjs';
 import {STUDY_IDS, UI as STUDY_UI, EVIDENCE, nextQuestion, priorQuestion, setAnswer, clearAnswerFrom, studyResults} from './knowledge/enrichment/study/navigator.mjs';
+import {REGIONS,FIELDS,LEVELS,REGIONAL_UI,ROUTES,findColleges,cutoffsFor,regionalPrefill} from './knowledge/enrichment/study/regional.mjs?v=regional1';
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSe8-yzFHXEVbV2689N3s71jBNtrsKa7MRDZXjL33JkNeVCfKQ/viewform';
 const WA='https://wa.me/12622196714';
 const P=new URLSearchParams(location.search), panel=document.querySelector('#panel');
@@ -19,6 +20,7 @@ const TREE_COPY={
 const tree=buildPreviewTree(),treeRoot=document.getElementById('topic-tree'),searchResults=document.getElementById('search-results'),input=document.getElementById('q'),desktopSlot=document.getElementById('desktop-panel-slot'),mobileSlot=document.getElementById('mobile-panel-slot'),mobile=matchMedia('(max-width: 760px)');
 let language=['mr','hi','en'].includes(P.get('lang'))?P.get('lang'):'mr',selected=null,stage='home',sourceId=null,reference=null,currentRisk=false,reviewRisk=false,matching=[],searchMode='';
 let studyAnswers={},studyShown=3;
+let regionalFilters={region:'all',field:'all',level:'all'},regionalCollege=null,regionalCutoffs=false;
 const branches=new Map(),items=new Map(),profileSummaries=new Map();
 const label=k=>T[language][k], treeLabel=k=>TREE_COPY[language][k];
 const h=(tag,text,klass)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(klass)e.className=klass;return e;};
@@ -93,7 +95,7 @@ function focusPanel(){
 function clearSearch(){matching=[];searchMode='';searchResults.replaceChildren();}
 function showHome(keepResults=false){
   stage='home';selected=null;sourceId=null;reference=null;currentRisk=false;reviewRisk=false;
-  if(!keepResults){ clearSearch();studyAnswers={};studyShown=3; }reset();const icon=h('div','+','welcome-icon');icon.setAttribute('aria-hidden','true');
+  if(!keepResults){ clearSearch();studyAnswers={};studyShown=3;regionalCollege=null;regionalCutoffs=false;regionalFilters={region:'all',field:'all',level:'all'}; }reset();const icon=h('div','+','welcome-icon');icon.setAttribute('aria-hidden','true');
   panel.append(icon,h('h2',treeLabel('welcome')),h('p',treeLabel('welcomeText'),'overview-note'));
 }
 function renderSearchResults(){
@@ -117,7 +119,7 @@ function runSearch(){
 function selectView(id,view='overview',src=null){
   if(!PROFILES.some(p=>p.id===id))return;
   if(!pathForNode(tree,contentId(id,view,src)).length)return;
-  if(selected!==id){reference=null;studyAnswers={};studyShown=3;}
+  if(selected!==id){reference=null;studyAnswers={};studyShown=3;regionalCollege=null;regionalCutoffs=false;regionalFilters={region:'all',field:'all',level:'all'};}
   selected=id;stage=view;sourceId=src;currentRisk=false;reviewRisk=false;renderView();
 }
 function viewButton(view,klass='',text=null,src=null){return button(text||viewName(view,src),()=>selectView(selected,view,src),klass);}
@@ -126,6 +128,7 @@ function topTitle(text){panel.append(h('p',treeLabel('preview'),'tag'),h('h2',te
 function showOverview(){
  const p=selectedAnswer();topTitle(p.title);panel.append(h('p',p.overview));
  if(STUDY_IDS.includes(selected))panel.append(h('p',STUDY_UI.intro[language]),viewButton('study','primary',STUDY_UI.title[language]));
+ if(selected==='college')panel.append(viewButton('regional','stage-link'));
  panel.append(row(viewButton('plan',STUDY_IDS.includes(selected)?'':'primary'),viewButton('sources')),helpActions());
 }
 function showStudy(){
@@ -165,7 +168,50 @@ function showStudy(){
   panel.append(box);
  }
  if(result.cards.length>studyShown)panel.append(button(ui('more'),()=>{studyShown+=3;renderView()},'primary'));
+ if(selected==='college')panel.append(button(REGIONAL_UI.title[language],()=>{regionalFilters=regionalPrefill(studyAnswers);regionalCollege=null;regionalCutoffs=false;selectView(selected,'regional')},'primary'));
  panel.append(controls(),helpActions());
+}
+function showRegional(){
+ const u=k=>REGIONAL_UI[k][language];
+ topTitle(u('title'));
+ const list=findColleges(regionalFilters),college=list.find(c=>c.id===regionalCollege);
+ if(!college){
+  panel.append(h('p',u('intro')),h('p',u('privacy'),'smallprint'));
+  for(const [key,options] of [['region',REGIONS],['field',FIELDS],['level',LEVELS]]){
+   const field=h('select');field.id='regional-'+key;field.setAttribute('aria-label',u(key));
+   const labelEl=h('label',u(key));labelEl.htmlFor=field.id;
+   for(const [id,translation] of Object.entries(options)){const o=h('option',translation[language]);o.value=id;field.append(o)}
+   field.value=regionalFilters[key];
+   field.addEventListener('change',()=>{regionalFilters={...regionalFilters,[key]:field.value};regionalCollege=null;regionalCutoffs=false;renderView();document.getElementById(field.id)?.focus()});
+   panel.append(labelEl,field);
+  }
+  if(!list.length)panel.append(h('p',u('no'),'notice'),viewButton('sources'));
+  else{
+   panel.append(h('h3',u('choose')+' ('+list.length+')'));
+   const results=h('div',undefined,'stage-list');
+   for(const c of list){const b=button(c.name+' — '+c.area,()=>{regionalCollege=c.id;regionalCutoffs=false;renderView()},'stage-link');results.append(b)}
+   panel.append(results);
+  }
+  panel.append(viewButton('study','small'),helpActions());return;
+ }
+ const r=ROUTES[college.route];
+ panel.append(button(u('back'),()=>{regionalCollege=null;regionalCutoffs=false;renderView()},'small'),h('h3',college.name),h('p',college.area+' · '+r.label[language]),h('p',u('old'),'notice'),h('h3',u('courses')));
+ const courseList=h('ul');
+ for(const p of college.programs)courseList.append(h('li',p.name+' — '+FIELDS[p.field][language]));
+ panel.append(courseList,h('p',u('evidence')+': '+college.evidence.cycle+' · '+college.evidence.reviewed,'smallprint'),link(u('source')+' — '+college.evidence.name,college.evidence.url,'action small'),h('p',u('unknown'),'notice'));
+ if(college.phone)panel.append(h('p',u('phone')+': '+college.phone));
+ panel.append(h('h3',u('next')),h('p',r.action[language]),link(u('source'),r.url,'action primary'));
+ const cutoffs=cutoffsFor(college.id);
+ if(cutoffs.length){
+  panel.append(h('h3',u('cutoff')),h('p',u('cutoffNote'),'notice'));
+  if(!regionalCutoffs)panel.append(button(u('reveal'),()=>{regionalCutoffs=true;renderView()},'stage-link'));
+  else for(const item of cutoffs){
+   const card=h('article',undefined,'doc-preview study-card');
+   card.append(h('h3',item.program+' · '+item.seat),h('p',item.percentile.toFixed(2)+' '+u('percentile')+' · '+u('merit')+' '+item.rank+' · '+item.year+' · '+item.round+' · Stage '+item.stage),h('p',u('code')+': '+item.choiceCode,'smallprint'),link(u('source'),item.evidence.url,'action small'));
+   panel.append(card);
+  }
+ }else panel.append(h('p',u('noCut'),'smallprint'));
+ panel.append(viewButton('study','small'),helpActions());
 }
 function showPlan(){
  topTitle(viewName('plan'));panel.append(h('p',treeLabel('planIntro')));
@@ -239,7 +285,7 @@ function renderView(){
  if(stage==='help'){showHelp(reviewRisk);return}
  if(!selectedAnswer()){showHome();return}
  reset();
- if(stage==='overview')showOverview();else if(stage==='study')showStudy();else if(stage==='plan')showPlan();else if(stage==='step')showStep();else if(['prepare','process','docs'].includes(stage))showRoadmap(stage);else if(stage==='sources')showSources();else if(stage==='source')showSource();else if(stage==='done')showDone();
+ if(stage==='overview')showOverview();else if(stage==='study')showStudy();else if(stage==='regional')showRegional();else if(stage==='plan')showPlan();else if(stage==='step')showStep();else if(['prepare','process','docs'].includes(stage))showRoadmap(stage);else if(stage==='sources')showSources();else if(stage==='source')showSource();else if(stage==='done')showDone();
  focusPanel();
 }
 function languageChange(){

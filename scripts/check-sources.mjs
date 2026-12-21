@@ -2,9 +2,17 @@
 // Use exact curated HTTPS destinations. No requests to applicants, form or WhatsApp.
 import {SOURCES,DIRECTORY_REVIEWED} from '../knowledge/sources.mjs';
 import {NOTICES} from '../knowledge/notices.mjs';
+import {COLLEGES,CUTOFFS,ROUTES} from '../knowledge/enrichment/study/regional.mjs';
 const checkedAt=new Date().toISOString();
 const mode=process.argv.includes('--weekly')?'weekly':'daily';
 const chosen=Object.entries(SOURCES).filter(([,s])=>s.kind==='official'&&(s.cadence==='daily'||mode==='weekly'&&s.cadence==='weekly'));
+// Deduplicate PDF page anchors and route directory URLs. Do not download or republish documents.
+if(mode==='weekly'){
+ const urls=new Set(chosen.map(([,s])=>s.url.split('#')[0]));
+ for(const [id,url] of [...COLLEGES.map(c=>['regional-'+c.id,c.evidence.url]),...CUTOFFS.map(c=>['regional-cap-'+c.college,c.evidence.url]),...Object.entries(ROUTES).map(([id,r])=>['regional-route-'+id,r.url])]){
+  const base=url.split('#')[0];if(urls.has(base))continue;urls.add(base);chosen.push([id,{url:base}]);
+ }
+}
 async function check([id,s]){
  if(!s.url.startsWith('https://'))return {id,state:'unsupported'};
  try {
