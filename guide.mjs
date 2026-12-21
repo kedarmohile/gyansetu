@@ -275,9 +275,19 @@ function showHelp(risk=false){
  const name=selectedAnswer()?.title||label('help'),message=reference+' — '+name;
  panel.append(h('h2',label('help')),h('p',label('helpintro')));
  if(reviewRisk)panel.append(h('p',label('risk'),'notice'));if(currentRisk)panel.append(h('p',label('safety'),'notice'));
- panel.append(h('p',label('reference')),h('code',reference,'reference'));
- const c=button(label('copy'),async()=>{try{await navigator.clipboard.writeText(message);c.textContent=label('copied');}catch{c.textContent=message;}});
- panel.append(row(c,link(label('form'),FORM,'action primary')),h('p',label('whats'),'smallprint'),link(label('wa'),WA+'?text='+encodeURIComponent(label('ticketmsg')+': '+reference),'action'),row(button(label('home'),()=>{showHome();input.focus();},'small')));focusPanel();
+ const stepsCopy={
+  mr:{one:'संदर्भ क्रमांक जतन करा',oneNote:'हा क्रमांक अद्याप नोंदलेले तिकीट नाही. तो आणि विषय कॉपी करा.',two:'खाजगी फॉर्म भरा व पाठवा',twoNote:'फॉर्म उघडा, प्रश्नाच्या जागी कॉपी केलेला मजकूर पेस्ट करा, तुमचा प्रश्न लिहा आणि Submit दाबा. फॉर्म पाठविल्याची पुष्टी दिसेपर्यंत थांबा.',three:'WhatsApp वर संदर्भ पाठवा',threeNote:'फॉर्म यशस्वीरीत्या पाठवल्यावरच येथे परत या. WhatsApp उघडा आणि तयार संदेश पाठवा. पुन्हा फॉर्म भरू नका.',copyFail:'कॉपी झाले नाही. वरचा संदर्भ क्रमांक स्वतः लिहून ठेवा.',receipt:'फॉर्म पाठवल्याची किंवा तिकीट नोंदल्याची पुष्टी या पानावर होत नाही.'},
+  hi:{one:'संदर्भ संख्या सुरक्षित रखें',oneNote:'यह अभी दर्ज टिकट नहीं है। संदर्भ और विषय कॉपी करें।',two:'निजी फ़ॉर्म भरें और भेजें',twoNote:'फ़ॉर्म खोलें, कॉपी किया हुआ पाठ सवाल के स्थान पर पेस्ट करें, अपना सवाल लिखें और Submit दबाएँ। फ़ॉर्म भेजे जाने की पुष्टि दिखाई देने तक रुकें।',three:'WhatsApp पर संदर्भ भेजें',threeNote:'फ़ॉर्म सफलतापूर्वक भेजने के बाद ही यहाँ लौटें। WhatsApp खोलकर तैयार संदेश भेजें। दोबारा फ़ॉर्म न भरें।',copyFail:'कॉपी नहीं हुआ। ऊपर की संदर्भ संख्या लिख लें।',receipt:'यह पेज फ़ॉर्म जमा होने या टिकट दर्ज होने की पुष्टि नहीं करता।'},
+  en:{one:'Save your reference number',oneNote:'This is a provisional reference, not a registered ticket. Copy it and your topic.',two:'Complete and submit the private form',twoNote:'Open the form, paste the copied text in the question field, add your question and press Submit. Wait for the form confirmation.',three:'Send the reference on WhatsApp',threeNote:'Return here only after successful form submission. Open WhatsApp and send the prepared message. Do not submit the form again.',copyFail:'Could not copy. Write down the reference shown above.',receipt:'This page cannot verify form submission or ticket registration.'}
+ }[language];
+ const steps=h('ol',undefined,'ticket-steps');
+ function step(title,note,...controls){const li=h('li');li.append(h('h3',title),h('p',note,'smallprint'),...controls);steps.append(li);}
+ const feedback=h('p','','ticket-feedback');feedback.setAttribute('role','status');
+ const c=button(label('copy'),async()=>{try{await navigator.clipboard.writeText(message);feedback.textContent=label('copied');}catch{feedback.textContent=stepsCopy.copyFail;}},'ticket-copy');
+ step(stepsCopy.one,stepsCopy.oneNote,h('code',reference,'reference'),c,feedback);
+ step(stepsCopy.two,stepsCopy.twoNote,link(label('form'),FORM,'action primary'));
+ step(stepsCopy.three,stepsCopy.threeNote,link(label('wa'),WA+'?text='+encodeURIComponent(label('ticketmsg')+': '+reference),'action'),h('p',label('whats'),'smallprint'));
+ panel.append(steps,h('p',stepsCopy.receipt,'smallprint'),row(button(label('home'),()=>{showHome();input.focus();},'small')));focusPanel();
 }
 function renderView(){
  if(stage==='home'){showHome(true);return}

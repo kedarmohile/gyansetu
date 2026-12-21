@@ -208,3 +208,13 @@
 }
 @media(max-width:360px){.discovery-grid{grid-template-columns:1fr}.category-card{min-height:120px}}
 @media(prefers-reduced-motion:reduce){.category-card,.pathway-card{transition:none}.category-card:hover,.pathway-card:hover{transform:none}}
+
+/* Ordered private-request handoff: real ordered list with visible numbers. */
+#panel .ticket-steps{margin:24px 0 16px;padding-left:2.1em;display:grid;gap:18px;list-style:decimal outside}
+#panel .ticket-steps>li{padding:0 0 18px 6px;border-bottom:1px solid var(--line);min-width:0}
+#panel .ticket-steps>li::marker{font-weight:800;color:var(--green);font-size:1.2rem}
+#panel .ticket-steps h3{margin:0 0 7px;font-size:clamp(1rem,2.5vw,1.25rem)}
+#panel .ticket-steps .reference{margin:10px 0;display:block;overflow-wrap:anywhere}
+#panel .ticket-steps .action,#panel .ticket-copy{display:block;width:100%;margin:10px 0;box-sizing:border-box}
+#panel .ticket-feedback{font-size:.875rem;color:var(--green);margin:6px 0}
+#panel .ticket-feedback:empty{display:none}
