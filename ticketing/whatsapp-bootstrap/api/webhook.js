@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { probeSheet } from "../oidc-probe.mjs";
+import { runConfiguredTest } from "../test-runtime.mjs";
 
 // GyanSetu callback bootstrap. The signed dashboard test mode parses and discards
 // events without storing or logging personal information or replying to users. Never enable it for live traffic.
@@ -55,5 +56,10 @@ export async function POST(req) {
  const result=await probeSheet(config);
  console.info("GS_SHEETS_PROBE",result.stage);
  if(!result.ok)return reply("Authentication check pending",503);
+ if(process.env.GS_WHATSAPP_TEST_DELIVERY==="1"){
+  try {const result=await runConfiguredTest(event); console.info("GS_TEST_DELIVERY",result.processed??0,result.accepted??0,result.uncertain??0);}
+  catch {console.info("GS_TEST_DELIVERY","UNAVAILABLE");return reply("Test workflow unavailable",503);}
+ }
  return reply("SHEETS_AUTH_OK");
 }
+
