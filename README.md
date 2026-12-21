@@ -79,4 +79,4 @@ Knowledge, Opportunity and Progress. GyanSetu welcomes students, teachers, paren
 
 ## Phase 3: no-separate-hosting ticketing
 
-[Public progress dashboard](https://kedarmohile.github.io/gyansetu/dashboard.html) | [Operational plan](PHASE3_SERVERLESS_TICKETING.md) | [Anonymized case brief template](ticketing/PROBLEM_TEMPLATE.md) | [Integration inventory](INTEGRATION_REFERENCES.md). The public site never receives individual tickets. The owner opens their restricted Google Sheet using their Google identity.
+[Public progress dashboard](https://kedarmohile.github.io/gyansetu/dashboard.html) | [Operational plan](PHASE3_SERVERLESS_TICKETING.md) | [Coordinator email and WhatsApp alerts](WHATSAPP_COORDINATOR_ALERTS.md) | [Anonymized case brief template](ticketing/PROBLEM_TEMPLATE.md) | [Integration inventory](INTEGRATION_REFERENCES.md). The public site never receives individual tickets. The owner opens their restricted Google Sheet using their Google identity.
