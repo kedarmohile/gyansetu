@@ -1,5 +1,5 @@
 import {GROUPS,PROFILES,routeQuery,profileAnswer,makeReference} from './knowledge/engine.mjs';
-import {buildPreviewTree,pathForNode,pathwayCount,contentId} from './knowledge/tree.mjs';
+import {buildPreviewTree,pathForNode,pathwayCount,contentId} from './knowledge/tree.mjs?v=tree2';
 import {roadmapFor} from './knowledge/roadmaps.mjs';
 import {PROJECT_DOCS} from './knowledge/project-docs.mjs';
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSe8-yzFHXEVbV2689N3s71jBNtrsKa7MRDZXjL33JkNeVCfKQ/viewform';
