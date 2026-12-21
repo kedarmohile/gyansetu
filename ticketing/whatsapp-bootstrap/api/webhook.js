@@ -21,11 +21,12 @@ export function GET(req) {
  return reply(challenge);
 }
 export async function POST(req) {
+ console.info("GS_PATH","CALLBACK_POST_RECEIVED");
  // This is an explicit dashboard-test-only mode; production must use durable intake.
  const secret=process.env.META_APP_SECRET;
- if(process.env.META_WEBHOOK_TEST_MODE!=="1"||!secret) return reply("Message handling disabled",503);
+ if(process.env.META_WEBHOOK_TEST_MODE!=="1"||!secret) {console.info("GS_PATH","CALLBACK_GATE_DISABLED");return reply("Message handling disabled",503);}
  const signature=req.headers.get("x-hub-signature-256");
- if(!signature||!/^sha256=[0-9a-f]{64}$/.test(signature)) return reply("Forbidden",403);
+ if(!signature||!/^sha256=[0-9a-f]{64}$/.test(signature)) {console.info("GS_PATH","CALLBACK_SIGNATURE_MISSING");return reply("Forbidden",403);}
  const reader=req.body?.getReader();
  if(!reader) return reply("Bad request",400);
  const parts=[];let size=0;
@@ -39,7 +40,8 @@ export async function POST(req) {
  } catch {return reply("Bad request",400);}
  const raw=Buffer.concat(parts);
  const expected="sha256="+createHmac("sha256",secret).update(raw).digest("hex");
- if(!matches(signature,expected)) return reply("Forbidden",403);
+ if(!matches(signature,expected)) {console.info("GS_PATH","CALLBACK_SIGNATURE_REJECTED");return reply("Forbidden",403);}
+ console.info("GS_PATH","CALLBACK_SIGNATURE_OK");
  let event;
  try {event=JSON.parse(raw.toString("utf8"));} catch {return reply("Bad request",400);}
  if(event?.object!=="whatsapp_business_account"||!Array.isArray(event.entry)||!event.entry.length) return reply("Bad request",400);
@@ -60,6 +62,7 @@ export async function POST(req) {
   try {const result=await runConfiguredTest(event); console.info("GS_TEST_DELIVERY",result.processed??0,result.accepted??0,result.uncertain??0);}
   catch {console.info("GS_TEST_DELIVERY","UNAVAILABLE");return reply("Test workflow unavailable",503);}
  }
+ console.info("GS_PATH","CALLBACK_COMPLETED");
  return reply("SHEETS_AUTH_OK");
 }
 
