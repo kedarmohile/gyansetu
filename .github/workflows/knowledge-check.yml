@@ -6,6 +6,9 @@ on:
       - 'knowledge/**'
       - 'guide*'
       - 'guidance-engine*'
+      - 'ticketing/**'
+      - 'dashboard*'
+      - 'public-progress.json'
       - 'scripts/check-sources.mjs'
       - '.github/workflows/knowledge-check.yml'
   pull_request:
@@ -13,6 +16,9 @@ on:
       - 'knowledge/**'
       - 'guide*'
       - 'guidance-engine*'
+      - 'ticketing/**'
+      - 'dashboard*'
+      - 'public-progress.json'
       - 'scripts/check-sources.mjs'
       - '.github/workflows/knowledge-check.yml'
   schedule:
@@ -30,7 +36,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test knowledge and guidance
-        run: node --test guidance-engine.test.mjs knowledge/engine.test.mjs
+        run: node --test guidance-engine.test.mjs knowledge/engine.test.mjs ticketing/metrics-policy.test.mjs
       - name: Check official public sources for availability
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |
