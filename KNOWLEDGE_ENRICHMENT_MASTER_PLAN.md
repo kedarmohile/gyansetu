@@ -1,6 +1,6 @@
 # GyanSetu — Knowledge enrichment and integration master plan
 
-**Baseline:** 21 December 2026. **Scope:** 9 channels / 67 existing pathways; the existing deep tree and right-hand preview remain unchanged. **Cost policy:** zero new paid services or subscriptions without owner approval. **Current state:** seeded guidance exists, not a validated decision system. Stage 0 planning active; Channel 1 is next; all other channels queued. This is a project plan, not a claim that data ingestion, funding agreements, model inference, or WhatsApp automation are already operational.
+**Baseline:** 21 December 2026. **Scope:** 9 channels / 67 existing pathways; the existing deep tree and right-hand preview remain unchanged. **Cost policy:** zero new paid services or subscriptions without owner approval. **Current state:** seeded guidance exists, not a validated decision system. Channel 1 pilot implemented; acceptance remains pending; all other channels queued. This is a project plan, not a claim that data ingestion, funding agreements, model inference, or WhatsApp automation are already operational.
 
 ## Goal and working method
 
@@ -10,7 +10,7 @@ Work on **one channel at a time**, in the sequence below. Build each as a small 
 
 | Order | Channel (existing profiles) | Primary source candidates; verify rights, format, scope and access | Concrete outputs / integrations | Status |
 |---|---|---|---|---|
-| 1 | College, scholarships & overseas study (4: college, scholarship, abroad, funding) | AISHE institution directory / Aikosh open dataset; UGC and programme regulators; MahaDBT 2.0; NSP; PM-Vidyalaxmi; university admission pages; WeMakeScholars; lender product terms | Regional college finder, funding and scholarship finder, admission/visa timeline, secured/unsecured loan comparison and budget explainer, official applications and optional WeMakeScholars handoff | **Next: discovery started** |
+| 1 | College, scholarships & overseas study (4: college, scholarship, abroad, funding) | AISHE institution directory / Aikosh open dataset; UGC and programme regulators; MahaDBT 2.0; NSP; PM-Vidyalaxmi; university admission pages; WeMakeScholars; lender product terms | Regional college finder, funding and scholarship finder, admission/visa timeline, secured/unsecured loan comparison and budget explainer, official applications and optional WeMakeScholars handoff | **Active: first interactive pilot; acceptance pending** |
 | 2 | Farming & agriculture (5: bsc-agri, soil, agritech, farming, dairy) | ICAR accredited programmes and KVK directory, MPKV, UAS Dharwad, Soil Health Card, OGD AGMARKNET mandi daily prices, IMD agromet, public extension guides; examine permitted feeds | Local agriculture colleges and careers; soil report interpretation education and lab/KVK referral; crop decision support by region/season; daily market indicators; agri-tech/dairy training. No unverified chemical, veterinary or crop prescriptions. | Queued |
 | 3 | Careers & professions (21: doctor, pilot, engineer, collector-professor, collector, professor, nurse, law, ca, scientist, architecture-design, veterinary, hotel, tourism, adventure-career, merchant-navy, chef, events, cabin-crew, phd, military) | NCS career content and DGE occupation classification; DGCA, DG Shipping, NMC, INC, NCHMCT, ICAI, UGC, AICTE, Council of Architecture, official recruitment/training bodies | Actual duties, alternatives, minimum education, exams/sequence, duration, fees/recognized training, local and national institutes, entry jobs, salary evidence where available, 30/90-day plan, parallel comparison e.g. collector vs professor. Safety-regulated admissions verified through regulators. | Queued |
 | 4 | Exams & government jobs (14: jee, neet, mhtcet, cuet, upsc, mpsc, ssc, defence, bank, railway, police, iit, iim, net) | NTA, official JEE Advanced/CAT, Maharashtra CET Cell, UPSC, MPSC, SSC, IBPS, Railway Recruitment Boards, official service recruitment sites, UGC-NET | Date-stamped notice cache, eligibility rules, application window, syllabus/official sample papers, fee/exemptions and preparation calendar; direct official apply links; expired notices excluded. | Queued |
@@ -23,6 +23,8 @@ Work on **one channel at a time**, in the sequence below. Build each as a small 
 Locations prioritized: Chandgad, Turkewadi and Madawale; search Kolhapur district and Belagavi as adjacent education and employment hubs. Include nearby towns and accessible transport/hostel details only when verified; distinguish Maharashtra and Karnataka admission/domicile requirements. Other users can change location. Never infer ability, finances or aspirations from birthplace.
 
 ## Channel 1 implementation charter — higher education and funding
+
+Current work: [Channel 1 pilot delivery log](knowledge/enrichment/study/README.md).
 
 ### Source inventory discovered, not yet imported
 

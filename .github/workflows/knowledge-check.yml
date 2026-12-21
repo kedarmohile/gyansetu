@@ -36,7 +36,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Test knowledge and guidance
-        run: node --test guidance-engine.test.mjs knowledge/*.test.mjs ticketing/metrics-policy.test.mjs
+        run: node --test guidance-engine.test.mjs knowledge/*.test.mjs knowledge/enrichment/study/*.test.mjs ticketing/metrics-policy.test.mjs
       - name: Check official public sources for availability
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: |

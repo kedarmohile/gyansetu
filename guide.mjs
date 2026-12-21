@@ -1,7 +1,8 @@
 import {GROUPS,PROFILES,routeQuery,profileAnswer,makeReference} from './knowledge/engine.mjs';
-import {buildPreviewTree,pathForNode,pathwayCount,contentId} from './knowledge/tree.mjs?v=tree2';
+import {buildPreviewTree,pathForNode,pathwayCount,contentId} from './knowledge/tree.mjs?v=study1';
 import {roadmapFor} from './knowledge/roadmaps.mjs';
 import {PROJECT_DOCS} from './knowledge/project-docs.mjs';
+import {STUDY_IDS, UI as STUDY_UI, EVIDENCE, nextQuestion, priorQuestion, setAnswer, clearAnswerFrom, studyResults} from './knowledge/enrichment/study/navigator.mjs';
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSe8-yzFHXEVbV2689N3s71jBNtrsKa7MRDZXjL33JkNeVCfKQ/viewform';
 const WA='https://wa.me/12622196714';
 const P=new URLSearchParams(location.search), panel=document.querySelector('#panel');
@@ -17,6 +18,7 @@ const TREE_COPY={
 };
 const tree=buildPreviewTree(),treeRoot=document.getElementById('topic-tree'),searchResults=document.getElementById('search-results'),input=document.getElementById('q'),desktopSlot=document.getElementById('desktop-panel-slot'),mobileSlot=document.getElementById('mobile-panel-slot'),mobile=matchMedia('(max-width: 760px)');
 let language=['mr','hi','en'].includes(P.get('lang'))?P.get('lang'):'mr',selected=null,stage='home',sourceId=null,reference=null,currentRisk=false,reviewRisk=false,matching=[],searchMode='';
+let studyAnswers={},studyShown=3;
 const branches=new Map(),items=new Map(),profileSummaries=new Map();
 const label=k=>T[language][k], treeLabel=k=>TREE_COPY[language][k];
 const h=(tag,text,klass)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(klass)e.className=klass;return e;};
@@ -91,7 +93,7 @@ function focusPanel(){
 function clearSearch(){matching=[];searchMode='';searchResults.replaceChildren();}
 function showHome(keepResults=false){
   stage='home';selected=null;sourceId=null;reference=null;currentRisk=false;reviewRisk=false;
-  if(!keepResults)clearSearch();reset();const icon=h('div','+','welcome-icon');icon.setAttribute('aria-hidden','true');
+  if(!keepResults){ clearSearch();studyAnswers={};studyShown=3; }reset();const icon=h('div','+','welcome-icon');icon.setAttribute('aria-hidden','true');
   panel.append(icon,h('h2',treeLabel('welcome')),h('p',treeLabel('welcomeText'),'overview-note'));
 }
 function renderSearchResults(){
@@ -115,14 +117,55 @@ function runSearch(){
 function selectView(id,view='overview',src=null){
   if(!PROFILES.some(p=>p.id===id))return;
   if(!pathForNode(tree,contentId(id,view,src)).length)return;
-  if(selected!==id)reference=null;
+  if(selected!==id){reference=null;studyAnswers={};studyShown=3;}
   selected=id;stage=view;sourceId=src;currentRisk=false;reviewRisk=false;renderView();
 }
 function viewButton(view,klass='',text=null,src=null){return button(text||viewName(view,src),()=>selectView(selected,view,src),klass);}
 function helpActions(){return row(button(label('resolved'),()=>{stage='done';renderView()},'small'),viewButton('help','small',label('still')));}
 function topTitle(text){panel.append(h('p',treeLabel('preview'),'tag'),h('h2',text));}
 function showOverview(){
- const p=selectedAnswer();topTitle(p.title);panel.append(h('p',p.overview),row(viewButton('plan','primary'),viewButton('sources')),helpActions());
+ const p=selectedAnswer();topTitle(p.title);panel.append(h('p',p.overview));
+ if(STUDY_IDS.includes(selected))panel.append(h('p',STUDY_UI.intro[language]),viewButton('study','primary',STUDY_UI.title[language]));
+ panel.append(row(viewButton('plan',STUDY_IDS.includes(selected)?'':'primary'),viewButton('sources')),helpActions());
+}
+function showStudy(){
+ const ui=k=>STUDY_UI[k][language];
+ topTitle(ui('title'));
+ panel.append(h('p',ui('localData'),'smallprint'));
+ const ask=nextQuestion(selected,studyAnswers);
+ const go=(key,value)=>{const updated=setAnswer(selected,studyAnswers,key,value);if(!updated)return false;studyAnswers=updated;studyShown=3;renderView();return true;};
+ const back=priorQuestion(selected,studyAnswers),controls=()=>row(...(back?[button(ui('back'),()=>{studyAnswers=clearAnswerFrom(selected,studyAnswers,back);studyShown=3;renderView()},'small')]:[]),button(ui('restart'),()=>{studyAnswers={};studyShown=3;renderView()},'small'));
+ if(ask){
+  panel.append(h('h3',ask.label[language]));
+  if(ask.kind==='number'){
+   panel.append(h('p',ui('marksNote'),'smallprint'));
+   const field=h('input');field.type='number';field.min='0';field.max='100';field.step='any';field.inputMode='decimal';field.placeholder='0 – 100';field.setAttribute('aria-label',ui('marks'));
+   const err=h('p','','notice');err.hidden=true;err.setAttribute('role','alert');
+   const submit=()=>{const raw=field.value.trim();if(!raw||!field.validity.valid||!go(ask.id,Number(raw))){err.textContent=ui('invalid');err.hidden=false;field.focus()}};
+   field.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submit()}});
+   panel.append(field,err,row(button(ui('continue'),submit,'primary'),button(ui('skip'),()=>go(ask.id,'skip'))));
+  }else{
+   const choices=h('div',undefined,'stage-list');
+   for(const o of ask.options)choices.append(button(o.label[language],()=>go(ask.id,o.id),'stage-link'));
+   panel.append(choices);
+  }
+  panel.append(controls());return;
+ }
+ const result=studyResults(selected,studyAnswers);
+ if(!result){panel.append(controls(),helpActions());return;}
+ panel.append(h('h3',ui('compare')),h('p',ui('caution'),'notice'));
+ for(const n of result.notes)panel.append(h('p',n[language],'notice'));
+ for(const card of result.cards.slice(0,studyShown)){
+  const box=h('article',undefined,'doc-preview study-card');
+  box.append(h('h3',card.title[language]),h('p',card.detail[language]),h('strong',ui('next')),h('p',card.action[language]));
+  for(const id of card.sources){
+   const e=EVIDENCE[id];box.append(link((e.kind==='external'?ui('external')+': ':'')+e.label,e.url,'action small'),h('p',ui('cycle')+': '+e.cycle+' • '+ui('checked')+': '+e.checked,'smallprint'));
+  }
+  if(card.related&&card.related!==selected){const p=PROFILES.find(p=>p.id===card.related);if(p)box.append(button(p.label[language]+' ›',()=>selectView(card.related,'overview'),'small'))}
+  panel.append(box);
+ }
+ if(result.cards.length>studyShown)panel.append(button(ui('more'),()=>{studyShown+=3;renderView()},'primary'));
+ panel.append(controls(),helpActions());
 }
 function showPlan(){
  topTitle(viewName('plan'));panel.append(h('p',treeLabel('planIntro')));
@@ -196,7 +239,7 @@ function renderView(){
  if(stage==='help'){showHelp(reviewRisk);return}
  if(!selectedAnswer()){showHome();return}
  reset();
- if(stage==='overview')showOverview();else if(stage==='plan')showPlan();else if(stage==='step')showStep();else if(['prepare','process','docs'].includes(stage))showRoadmap(stage);else if(stage==='sources')showSources();else if(stage==='source')showSource();else if(stage==='done')showDone();
+ if(stage==='overview')showOverview();else if(stage==='study')showStudy();else if(stage==='plan')showPlan();else if(stage==='step')showStep();else if(['prepare','process','docs'].includes(stage))showRoadmap(stage);else if(stage==='sources')showSources();else if(stage==='source')showSource();else if(stage==='done')showDone();
  focusPanel();
 }
 function languageChange(){

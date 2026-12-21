@@ -40,6 +40,7 @@ export function leafCount(node){return node.kind==='leaf'?1:node.children.reduce
 import {SOURCES} from './sources.mjs';
 const viewLabels={
  overview:labels('ओळख','परिचय','Overview'),
+ study:labels('माझ्यासाठी पर्याय शोधा','मेरे लिए विकल्प खोजें','Find options for me'),
  plan:labels('कृती आराखडा','कार्य योजना','Action plan'),
  step:labels('आजचे पहिले पाऊल','आज का पहला कदम','First step today'),
  prepare:labels('तयारी व पात्रता','तैयारी और पात्रता','Preparation & eligibility'),
@@ -59,6 +60,7 @@ export function buildPreviewTree(groups=GROUPS,profiles=PROFILES){
   const refs=[...new Set(p.sources)].filter(id=>SOURCES[id]).map(id=>({id:contentId(p.id,'source',id),kind:'content',profileId:p.id,view:'source',sourceId:id,label:labels(SOURCES[id].name,SOURCES[id].name,SOURCES[id].name)}));
   return {...n,kind:'profile',view:'overview',children:[
    content(p,'overview'),
+   ...(p.group==='study'?[content(p,'study')]:[]),
    section(p,'plan',['step','prepare','process','docs'].map(v=>content(p,v))),
    section(p,'sources',refs),
    content(p,'help')
