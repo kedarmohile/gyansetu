@@ -296,7 +296,7 @@ function normalizePhone(value, defaultIndia = false) {
 const statusMap = Object.freeze({
   'new':'received','received':'received','registered':'received','open':'received',
   'in progress':'review','in_progress':'review','under review':'review','pending':'review',
-  'human review':'review','needs human review':'review','waiting for applicant':'waiting',
+  'human review':'review','needs human review':'review','human required':'review','researching':'review','ready not sent':'review','guidance sent':'review','reopened':'review','clarification needed':'waiting','waiting for applicant':'waiting',
   'resolved':'resolved','closed':'closed'
 });
 // Data must come from authenticated, restricted owner storage; never from browser input.
