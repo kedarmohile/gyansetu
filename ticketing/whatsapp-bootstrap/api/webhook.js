@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { probeSheet } from "../oidc-probe.mjs";
 
 // GyanSetu callback bootstrap. The signed dashboard test mode parses and discards
 // events without storing, logging or replying. Never enable it for live traffic.
@@ -41,6 +42,14 @@ export async function POST(req) {
  let event;
  try {event=JSON.parse(raw.toString("utf8"));} catch {return reply("Bad request",400);}
  if(event?.object!=="whatsapp_business_account"||!Array.isArray(event.entry)||!event.entry.length) return reply("Bad request",400);
+ // Only a signed dashboard-test event may trigger a header-only authentication diagnostic.
+ if(process.env.GYANSETU_SHEETS_CONFIG && event.entry.some(e=>Array.isArray(e?.changes)&&e.changes.some(c=>c?.field==="messages"))) {
+  const result=await probeSheet(process.env.GYANSETU_SHEETS_CONFIG);
+  console.info("GS_SHEETS_PROBE",result.stage);
+  if(!result.ok)return reply("Authentication check pending",503);
+  return reply("SHEETS_AUTH_OK");
+ }
  // Signed dashboard test acknowledged; no message body or sender retained.
  return reply("EVENT_RECEIVED");
 }
+
