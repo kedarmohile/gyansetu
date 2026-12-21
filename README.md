@@ -12,7 +12,7 @@
 
 **Powered by Shantiniketan Education Society.** A free initiative for community progress, under the leadership of **Shri Shivaji Subhedar (President)** and **Kedar Mohile (Vice President)**.
 
-[Visit the official GyanSetu website](https://kedarmohile.github.io/gyansetu/)
+[Visit the official GyanSetu website](https://kedarmohile.github.io/gyansetu/) · **[Start interactive self-service guidance](https://kedarmohile.github.io/gyansetu/guide.html)**
 
 ## [💬 WhatsApp वर मार्गदर्शन मागा / WhatsApp पर सवाल पूछें / Ask for guidance on WhatsApp](https://wa.me/12622196714)
 
@@ -35,9 +35,9 @@ WhatsApp चॅट सुरू झाली आहे. सध्या उत�
 
 ## कसे चालेल?
 
-1. [WhatsApp चॅट उघडा](https://wa.me/12622196714) आणि तुमचा प्रश्न किंवा उद्दिष्ट लिहा किंवा व्हॉइस मेसेज पाठवा.
-2. आम्हाला तुमची परिस्थिती समजून घेण्यासाठी एक-दोन प्रश्न विचारू द्या.
-3. तुम्हाला एक व्यावहारिक पुढचे पाऊल सुचवण्याचा प्रयत्न करू. अधिक माहिती हवी असेल तर त्याच चॅटमध्ये पुढचा प्रश्न विचारा.
+1. [स्वतः मार्गदर्शन सुरू करा](https://kedarmohile.github.io/gyansetu/guide.html?lang=mr) आणि प्रश्न लिहा किंवा विषय निवडा.
+2. एक व्यावहारिक पाऊल आणि आवश्यक अधिकृत माहिती तपासा.
+3. प्रश्न सुटला नाही तर खाजगी फॉर्ममध्ये संदर्भ क्रमांकासह विनंती नोंदवा. नंतर त्याच संदर्भासह [WhatsApp चॅट उघडा](https://wa.me/12622196714).
 4. WhatsApp वापरता येत नसेल तर [खाजगी मार्गदर्शन फॉर्म](https://docs.google.com/forms/d/e/1FAIpQLSe8-yzFHXEVbV2689N3s71jBNtrsKa7MRDZXjL33JkNeVCfKQ/viewform) वापरा. ईमेल आवश्यक नाही. प्रौढ व्यक्तीचा संपर्क क्रमांक ऐच्छिक आहे.
 
 ### सुरक्षितता / Privacy
@@ -63,3 +63,16 @@ Knowledge, Opportunity and Progress. GyanSetu welcomes students, teachers, paren
 - [Opportunity and guidance playbook](OPPORTUNITY_PLAYBOOK.md): broad coverage, interactive conversation design, verification and exception-only review.
 - [GenAI Lab learning path](GENAI_LAB.md): suggested beginner through advanced projects.
 - [Prototype guidance router](guidance-engine.mjs) and [synthetic tests](guidance-engine.test.mjs): service-neutral routing and draft checks. Not connected to live user conversations or external AI services.
+
+
+## Phase 2 — self-service guidance and knowledge cache
+
+**[Open interactive guidance in Marathi, Hindi or English](https://kedarmohile.github.io/gyansetu/guide.html).** This browser-only guide resolves routine known questions before a person registers a private request. The local keyword search never sends typed queries to a server. The published catalog includes 67 focused pathways and 9 groups, with concise next steps and source links. Current vacancies, fees, eligibility, admissions and deadlines must be verified against the applicable official notice; the guide never promises an application or award.
+
+- [Knowledge catalog](knowledge/catalog.mjs), [source registry](knowledge/sources.mjs), and [dated notice cache](knowledge/notices.mjs).
+- [Decision engine](knowledge/engine.mjs) and [test suite](knowledge/engine.test.mjs).
+- [Operating model and verification rules](PHASE2_OPERATIONS.md).
+- Private Google Forms/Sheets captures unresolved requests and owner-only escalation tracking. A browser-generated reference is provisional until the person successfully submits the private form; WhatsApp replies and delivery remain manual until an authorized API is connected.
+- Standard public GitHub Actions can validate the catalog and check official source reachability. They do not access private requests and do not publish unreviewed current facts.
+
+[Optional open-source integration reference inventory](INTEGRATION_REFERENCES.md) — helpdesk alternatives, local AI, translation, retrieval and speech tools; references only, not deployed.
