@@ -35,3 +35,42 @@ export function pathForProfile(tree,profileId){
   return walk(tree)||[];
 }
 export function leafCount(node){return node.kind==='leaf'?1:node.children.reduce((total,child)=>total+leafCount(child),0)}
+
+// Expand each original pathway into its own navigable preview tree.
+import {SOURCES} from './sources.mjs';
+const viewLabels={
+ overview:labels('ओळख','परिचय','Overview'),
+ plan:labels('कृती आराखडा','कार्य योजना','Action plan'),
+ step:labels('आजचे पहिले पाऊल','आज का पहला कदम','First step today'),
+ prepare:labels('तयारी व पात्रता','तैयारी और पात्रता','Preparation & eligibility'),
+ process:labels('पुढील प्रक्रिया','आगे की प्रक्रिया','Application / practical route'),
+ docs:labels('कागदपत्रे व तपासणी यादी','दस्तावेज़ और जाँच सूची','Documents & checklist'),
+ sources:labels('अधिकृत माहिती व संदर्भ','आधिकारिक जानकारी और स्रोत','Official documents & references'),
+ help:labels('वैयक्तिक मदत','व्यक्तिगत सहायता','Request personalized help')
+};
+export const contentId=(profileId,view,sourceId=null)=>'content-'+profileId+'-'+view+(sourceId?'-'+sourceId:'');
+const content=(p,view)=>({id:contentId(p.id,view),kind:'content',profileId:p.id,view,label:viewLabels[view]});
+const section=(p,view,children)=>({id:contentId(p.id,view),kind:'section',profileId:p.id,view,label:viewLabels[view],children});
+export function buildPreviewTree(groups=GROUPS,profiles=PROFILES){
+ const base=buildTree(groups,profiles),byId=new Map(profiles.map(p=>[p.id,p]));
+ return base.map(function expand(n){
+  if(n.kind!=='leaf')return {...n,children:n.children.map(expand)};
+  const p=byId.get(n.profileId);
+  const refs=[...new Set(p.sources)].filter(id=>SOURCES[id]).map(id=>({id:contentId(p.id,'source',id),kind:'content',profileId:p.id,view:'source',sourceId:id,label:labels(SOURCES[id].name,SOURCES[id].name,SOURCES[id].name)}));
+  return {...n,kind:'profile',view:'overview',children:[
+   content(p,'overview'),
+   section(p,'plan',['step','prepare','process','docs'].map(v=>content(p,v))),
+   section(p,'sources',refs),
+   content(p,'help')
+  ]};
+ });
+}
+export function pathForNode(tree,nodeId){
+ function walk(nodes,path=[]){for(const node of nodes){const next=[...path,node];if(node.id===nodeId)return next;if(node.children){const match=walk(node.children,next);if(match)return match}}return null}
+ return walk(tree)||[];
+}
+export function pathwayCount(node){
+ if(node.kind==='profile')return 1;
+ if(node.kind==='content'||node.kind==='section')return 0;
+ return (node.children||[]).reduce((n,x)=>n+pathwayCount(x),0);
+}

@@ -1,5 +1,7 @@
 import {GROUPS,PROFILES,routeQuery,profileAnswer,makeReference} from './knowledge/engine.mjs';
-import {buildTree,pathForProfile,leafCount} from './knowledge/tree.mjs';
+import {buildPreviewTree,pathForNode,pathwayCount,contentId} from './knowledge/tree.mjs';
+import {roadmapFor} from './knowledge/roadmaps.mjs';
+import {PROJECT_DOCS} from './knowledge/project-docs.mjs';
 const FORM='https://docs.google.com/forms/d/e/1FAIpQLSe8-yzFHXEVbV2689N3s71jBNtrsKa7MRDZXjL33JkNeVCfKQ/viewform';
 const WA='https://wa.me/12622196714';
 const P=new URLSearchParams(location.search), panel=document.querySelector('#panel');
@@ -9,129 +11,200 @@ const T={
  en:{tag:'Knowledge, Opportunity and Progress.',title:'What would you like guidance on?',intro:'Choose a topic or type your question. Take one practical step at a time.',ask:'Your question (no private information)',placeholder:'For example, how can I become a pilot?',search:'Find options',categories:'Choose a topic',privacy:'Students under 18 should contact us with a parent, guardian or teacher. Do not share ID documents, full addresses, banking details or money. Search runs locally on your device. External links are independent.',back:'Back',home:'Another topic',choose:'Which topic did you mean?',unknown:'Try describing the topic differently or choose a category, for example doctor, soil testing or exports.',overview:'Understand the pathway',next:'What should I do next?',sources:'Official information / current notices',step:'Your next step today',reviewed:'General guidance reviewed',current:'Application dates, vacancies, fees and eligibility change. Verify the latest official notice; this is not a live update service.',related:'Explore other options',resolved:'My question is resolved',still:'I still need help',done:'Good! You can take the next step or explore another topic.',help:'More personalized guidance',helpintro:'If your question remains unanswered, register a private request. Your reference is created below, but a ticket is registered only after the form is successfully submitted.',copy:'Copy reference and topic',copied:'Copied. Paste it in the question field of the form.',form:'Register request in the private form',wa:'After submitting the form, send the reference on WhatsApp',whats:'WhatsApp replies are manually reviewed for now. WhatsApp messages alone do not automatically create tickets.',reference:'Reference number:',safety:'For urgent or safety-related concerns, seek local qualified or emergency help. Do not send sensitive information here.',risk:'This question needs special care. Do not enter private details.',notice:'Cached official notice (verify the current notice again)',deadline:'Published closing date',verified:'Checked',ticketmsg:'My GyanSetu reference',skip:'All topics',status:'Already submitted? Send the same reference on WhatsApp.',official:'Official links',external:'Optional external service',local:'Search stays on your device; the question you type is neither saved nor sent.',retry:'Try another question'}
 };
 const TREE_COPY={
-  mr:{treeTitle:'संधींचा मार्ग शोधा',instruction:'+ दाबून शाखा उघडा. विषय निवडल्यानंतर तुमचा मार्ग दिसेल.',collapse:'सर्व बंद करा',welcome:'एका विषयापासून सुरुवात करा',welcomeText:'डावीकडील + शाखा उघडा किंवा प्रश्न शोधा. तुम्ही निवडलेला विषय आणि इतर पर्याय दिसत राहतील.',searchHelp:'अजून मदत हवी आहे',breadcrumb:'तुमचा मार्ग'},
-  hi:{treeTitle:'अवसरों का रास्ता खोजें',instruction:'+ दबाकर शाखा खोलें। विषय चुनने पर आपका रास्ता दिखेगा।',collapse:'सब बंद करें',welcome:'किसी एक विषय से शुरू करें',welcomeText:'बाईं ओर + शाखा खोलें या अपना सवाल खोजें। चुना हुआ विषय और दूसरे विकल्प दिखाई देते रहेंगे।',searchHelp:'और मदद चाहिए',breadcrumb:'आपका रास्ता'},
-  en:{treeTitle:'Explore opportunities',instruction:'Tap + to open a branch. Choose a pathway to see the next step.',collapse:'Collapse all',welcome:'Start with any topic',welcomeText:'Open a + branch or search for a question. Your chosen pathway and the other options stay available while you explore.',searchHelp:'I still need help',breadcrumb:'Your pathway'}
+  mr:{treeTitle:'संधींचा मार्ग शोधा',instruction:'+ दाबून शाखा उघडा. उजवीकडे मार्गदर्शन किंवा संदर्भ पहा.',instructionMobile:'+ दाबून शाखा उघडा. निवडलेल्या विषयाखाली माहिती दिसेल.',collapse:'सर्व बंद करा',welcome:'एका विषयापासून सुरुवात करा',welcomeText:'+ शाखा उघडा, अभ्यासक्रम किंवा व्यवसाय निवडा. कृती आराखडा आणि कागदपत्रांची माहिती इथे दिसेल.',planIntro:'प्रत्येक टप्पा स्वतंत्रपणे उघडा आणि एक छोटे पाऊल पूर्ण करा.',preview:'मार्गदर्शनाचा आढावा',sourceIntro:'संदर्भांची माहिती इथे वाचा. अद्ययावत सूचना मूळ अधिकृत संकेतस्थळावर तपासा.',sourceUse:'या संदर्भात काय तपासावे?',openOriginal:'मूळ संदर्भ उघडा ↗',pdfPreview:'मूळ PDF इथे पहा',pdfFallback:'PDF न दिसल्यास मूळ दुवा उघडा.',localDoc:'ज्ञानसेतूचे मूळ प्रकाशित दस्तऐवज',localDocNote:'मूळ दस्तऐवज इंग्रजीत आहे; हा दस्तऐवज इथे वाचता येतो.',officialNote:'हा अधिकृत संदर्भाचा मार्गदर्शक आढावा आहे; मूळ अधिकृत दस्तऐवजाची प्रत किंवा सध्याच्या पात्रतेची हमी नाही.',externalNote:'ही स्वतंत्र ऐच्छिक बाह्य सेवा आहे. अटी स्वतंत्रपणे तपासा; वैयक्तिक माहिती पाठवली जात नाही.',checklistNote:'ही तयारीची यादी आहे, अधिकृत किंवा अंतिम कागदपत्रांची यादी नाही. सध्याची यादी अधिकृत संकेतस्थळावर तपासा.',nextSection:'पुढील टप्पा',readPreview:'आढावा पहा',selected:'निवडलेला मार्ग'},
+  hi:{treeTitle:'अवसरों का रास्ता खोजें',instruction:'+ दबाकर शाखा खोलें। दाईं ओर मार्गदर्शन या स्रोत देखें।',instructionMobile:'+ दबाकर शाखा खोलें। चुने हुए विषय के नीचे जानकारी दिखेगी।',collapse:'सब बंद करें',welcome:'किसी एक विषय से शुरू करें',welcomeText:'+ शाखा खोलें, पाठ्यक्रम या पेशा चुनें। कार्य योजना और दस्तावेज़ की जानकारी यहाँ दिखेगी।',planIntro:'हर चरण अलग से खोलें और एक छोटा कदम पूरा करें।',preview:'मार्गदर्शन का अवलोकन',sourceIntro:'स्रोत का विवरण यहाँ पढ़ें। वर्तमान सूचना मूल आधिकारिक वेबसाइट पर जाँचें।',sourceUse:'इस स्रोत में क्या जाँचें?',openOriginal:'मूल स्रोत खोलें ↗',pdfPreview:'मूल PDF यहाँ देखें',pdfFallback:'PDF न दिखे तो मूल लिंक खोलें।',localDoc:'ज्ञानसेतु का मूल प्रकाशित दस्तावेज़',localDocNote:'मूल दस्तावेज़ अंग्रेज़ी में है; इसे यहाँ पढ़ सकते हैं।',officialNote:'यह आधिकारिक स्रोत का मार्गदर्शक अवलोकन है; मूल दस्तावेज़ की प्रति या वर्तमान पात्रता की गारंटी नहीं।',externalNote:'यह स्वतंत्र वैकल्पिक बाहरी सेवा है। शर्तें स्वतंत्र रूप से जाँचें; निजी जानकारी यहाँ से नहीं भेजी जाती।',checklistNote:'यह तैयारी की सूची है, आधिकारिक या अंतिम दस्तावेज़ सूची नहीं। वर्तमान सूची आधिकारिक वेबसाइट पर देखें।',nextSection:'अगला चरण',readPreview:'अवलोकन देखें',selected:'चुना हुआ रास्ता'},
+  en:{treeTitle:'Explore opportunities',instruction:'Tap + to expand a branch. Guidance and document previews appear on the right.',instructionMobile:'Tap + to expand a branch. Previews appear beneath the selected topic.',collapse:'Collapse all',welcome:'Start with any topic',welcomeText:'Open a + branch and choose a pathway. Its action plan, checklists and reference previews will appear here.',planIntro:'Open each stage separately and complete one practical step at a time.',preview:'Guidance preview',sourceIntro:'Preview the purpose of each reference here; check the original official site for current information.',sourceUse:'What to check in this reference',openOriginal:'Open original reference ↗',pdfPreview:'Preview original PDF here',pdfFallback:'If the original PDF cannot be displayed, open the original reference.',localDoc:'GyanSetu published document',localDocNote:'Read the original English project document directly here.',officialNote:'This is a guidance overview of the official reference, not a copy of the original document or a guarantee of current eligibility.',externalNote:'This is an independent optional external service. Verify its terms; we do not send personal data to it.',checklistNote:'This is a preparation checklist, not an official or final list of required documents. Verify the current checklist with the relevant authority.',nextSection:'Next stage',readPreview:'Preview',selected:'Selected pathway'}
 };
-const tree=buildTree(),treeRoot=document.getElementById('topic-tree'),searchResults=document.getElementById('search-results'),input=document.getElementById('q'),desktopSlot=document.getElementById('desktop-panel-slot'),mobileSlot=document.getElementById('mobile-panel-slot'),mobile=matchMedia('(max-width: 760px)');
-let language=['mr','hi','en'].includes(P.get('lang'))?P.get('lang'):'mr',selected=null,stage='home',reference=null,currentRisk=false,reviewRisk=false,matching=[],searchMode='';
-const branches=new Map(),leaves=new Map();
+const tree=buildPreviewTree(),treeRoot=document.getElementById('topic-tree'),searchResults=document.getElementById('search-results'),input=document.getElementById('q'),desktopSlot=document.getElementById('desktop-panel-slot'),mobileSlot=document.getElementById('mobile-panel-slot'),mobile=matchMedia('(max-width: 760px)');
+let language=['mr','hi','en'].includes(P.get('lang'))?P.get('lang'):'mr',selected=null,stage='home',sourceId=null,reference=null,currentRisk=false,reviewRisk=false,matching=[],searchMode='';
+const branches=new Map(),items=new Map(),profileSummaries=new Map();
 const label=k=>T[language][k], treeLabel=k=>TREE_COPY[language][k];
 const h=(tag,text,klass)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(klass)e.className=klass;return e;};
 function button(text,fn,klass=''){const e=h('button',text,klass);e.type='button';e.addEventListener('click',fn);return e;}
 function link(text,url,klass='action'){const a=h('a',text,klass);a.href=url;if(url.startsWith('https://')){a.target='_blank';a.rel='noopener noreferrer';}return a;}
 function row(...children){const el=h('div',undefined,'row');el.append(...children);return el;}
+function viewId(){return selected?contentId(selected,stage==='done'?'step':stage,stage==='source'?sourceId:null):null;}
+function activeNode(){return pathForNode(tree,viewId()).at(-1);}
 function selectedAnswer(){return selected?profileAnswer(selected,language):null;}
+function selectedProfile(){return PROFILES.find(p=>p.id===selected);}
+function selectedRoadmap(){const p=selectedProfile();return p?roadmapFor(p,language):null;}
+function viewName(view,source=null){const node=pathForNode(tree,contentId(selected,view,source)).at(-1);return node?.label[language]||label(view);}
 function title(){
   document.documentElement.lang=language;
   for(const k of ['tag','title','intro','privacy'])document.getElementById(k).textContent=label(k);
   document.querySelectorAll('[data-language]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.language===language)));
   document.getElementById('search-label').textContent=label('ask');input.placeholder=label('placeholder');
   document.getElementById('search-button').textContent=label('search');document.getElementById('search-privacy').textContent=label('local');
-  document.getElementById('tree-title').textContent=treeLabel('treeTitle');document.getElementById('tree-instruction').textContent=treeLabel('instruction');document.getElementById('collapse-all').textContent=treeLabel('collapse');
+  document.getElementById('tree-title').textContent=treeLabel('treeTitle');document.getElementById('tree-instruction').textContent=treeLabel(mobile.matches?'instructionMobile':'instruction');document.getElementById('collapse-all').textContent=treeLabel('collapse');
   document.getElementById('existing-ticket').textContent=label('status');
 }
 function mountPanel(){
-  const slot=mobile.matches?(selected&&stage!=='home'?leaves.get(selected)?.slot||mobileSlot:mobileSlot):desktopSlot;
+  const slot=mobile.matches?(selected&&stage!=='home'?items.get(viewId())?.slot||mobileSlot:mobileSlot):desktopSlot;
   if(panel.parentElement!==slot)slot.append(panel);
   panel.classList.toggle('empty-panel',stage==='home');
 }
 function drawTree(){
   const opened=new Set([...branches].filter(([,el])=>el.open).map(([id])=>id));
-  desktopSlot.append(panel);
-  branches.clear();leaves.clear();treeRoot.replaceChildren();
+  desktopSlot.append(panel);branches.clear();items.clear();profileSummaries.clear();treeRoot.replaceChildren();
   function node(n){
-    if(n.kind==='leaf'){
-      const item=h('div',undefined,'leaf-item'),b=button(n.label[language],()=>select(n.profileId),'tree-leaf'),slot=h('div',undefined,'leaf-answer');
-      b.dataset.profile=n.profileId;b.setAttribute('aria-current',String(n.profileId===selected));b.setAttribute('aria-controls','panel');if(matching.includes(n.profileId))b.classList.add('match');
-      item.append(b,slot);leaves.set(n.profileId,{button:b,slot});return item;
+    if(n.kind==='content'){
+      const item=h('div',undefined,'leaf-item'),b=button(n.label[language],()=>selectView(n.profileId,n.view,n.sourceId),'tree-leaf'),slot=h('div',undefined,'leaf-answer');
+      b.setAttribute('aria-label',n.label[language]);b.setAttribute('aria-current',String(n.id===viewId()));b.setAttribute('aria-controls','panel');
+      b.dataset.view=n.view;b.dataset.profile=n.profileId;
+      item.append(b,slot);items.set(n.id,{button:b,slot});return item;
     }
-    const d=h('details',undefined,'tree-branch'),s=h('summary'),icon=h('span',undefined,'branch-toggle'),name=h('span',n.label[language],'branch-name'),count=h('span',String(leafCount(n)),'branch-count');
-    icon.setAttribute('aria-hidden','true');count.setAttribute('aria-hidden','true');s.append(icon,name,count);d.append(s);
+    const d=h('details',undefined,'tree-branch'+(n.kind==='profile'?' profile-branch':n.kind==='section'?' preview-section':'')),s=h('summary'),icon=h('span',undefined,'branch-toggle'),name=h('span',n.label[language],'branch-name');
+    icon.setAttribute('aria-hidden','true');s.append(icon,name);
+    if(n.kind==='branch'){const count=h('span',String(pathwayCount(n)),'branch-count');count.setAttribute('aria-hidden','true');s.append(count)}
+    d.append(s);
+    if(n.kind==='profile'){
+      profileSummaries.set(n.profileId,s);s.classList.toggle('match',matching.includes(n.profileId));
+      s.classList.toggle('profile-active',n.profileId===selected);
+      // Native disclosure toggles first. Programmatic openPath changes no preview.
+      s.addEventListener('click',()=>{const opening=!d.open;if(opening)setTimeout(()=>{if(d.open)selectView(n.profileId,'overview')},0)});
+    }
+    if(n.kind==='section'){
+      const slot=h('div',undefined,'leaf-answer');d.append(slot);items.set(n.id,{button:s,slot});
+      s.addEventListener('click',()=>{const opening=!d.open;if(opening)setTimeout(()=>{if(d.open)selectView(n.profileId,n.view)},0)});
+    }
     const children=h('div',undefined,'branch-children');children.append(...n.children.map(node));d.append(children);
     d.open=opened.has(n.id);branches.set(n.id,d);return d;
   }
   treeRoot.append(...tree.map(node));mountPanel();
 }
-function openPath(id){for(const n of pathForProfile(tree,id)){if(n.kind==='branch'){const d=branches.get(n.id);if(d)d.open=true;}}}
+function openPath(id,openLast=true){
+ const path=pathForNode(tree,id);
+ for(const n of (openLast?path:path.slice(0,-1))){const d=branches.get(n.id);if(d)d.open=true;}
+}
 function markSelection(){
-  for(const [id,el] of leaves){el.button.setAttribute('aria-current',String(id===selected));el.button.classList.toggle('match',matching.includes(id));}
-  if(selected)openPath(selected);mountPanel();
+  for(const [id,el] of items){el.button.setAttribute('aria-current',String(id===viewId()));el.button.classList.toggle('active-preview',id===viewId());}
+  for(const [id,s] of profileSummaries){s.classList.toggle('profile-active',id===selected);s.classList.toggle('match',matching.includes(id));}
+  if(selected)openPath(viewId()||'profile-'+selected);mountPanel();
 }
 function reset(){
-  mountPanel();panel.replaceChildren();
-  if(selected){const names=pathForProfile(tree,selected).map(n=>n.label[language]);if(names.length)panel.append(h('p',names.join(' › '),'breadcrumb'));}
+  markSelection();panel.replaceChildren();
+  if(selected){const path=pathForNode(tree,viewId()||'profile-'+selected).map(n=>n.label[language]);if(path.length)panel.append(h('p',path.join(' › '),'breadcrumb'));}
 }
-function focusPanel(){if(panel.getBoundingClientRect().height){panel.focus({preventScroll:true});panel.scrollIntoView({block:'nearest'});}}
+function focusPanel(){
+ if(panel.getBoundingClientRect().height){panel.focus({preventScroll:true});panel.scrollTop=0;if(mobile.matches)panel.scrollIntoView({block:'nearest'});}
+}
 function clearSearch(){matching=[];searchMode='';searchResults.replaceChildren();}
 function showHome(keepResults=false){
-  stage='home';selected=null;reference=null;currentRisk=false;reviewRisk=false;
-  if(!keepResults)clearSearch();markSelection();reset();
-  const icon=h('div','+','welcome-icon');icon.setAttribute('aria-hidden','true');
+  stage='home';selected=null;sourceId=null;reference=null;currentRisk=false;reviewRisk=false;
+  if(!keepResults)clearSearch();reset();const icon=h('div','+','welcome-icon');icon.setAttribute('aria-hidden','true');
   panel.append(icon,h('h2',treeLabel('welcome')),h('p',treeLabel('welcomeText'),'overview-note'));
 }
 function renderSearchResults(){
   searchResults.replaceChildren();
   if(searchMode==='matches'){
-    searchResults.append(h('h3',label('choose')),row(...matching.map(id=>{const p=PROFILES.find(x=>x.id===id);return button(p.label[language],()=>select(id),'small')})));
+    searchResults.append(h('h3',label('choose')),row(...matching.map(id=>{const p=PROFILES.find(x=>x.id===id);return button(p.label[language],()=>selectView(id,'overview'),'small')})));
   }else if(searchMode==='unknown'){
-    searchResults.append(h('p',label('unknown'),'notice'),button(label('still'),()=>{selected=null;showHelp(false);},'small'));
+    searchResults.append(h('p',label('unknown'),'notice'),button(label('still'),()=>{selected=null;stage='help';showHelp(false);},'small'));
   }
 }
 function runSearch(){
-  const query=input.value;input.value='';
-  const result=routeQuery(query);showHome();
-  if(result.mode==='review'){currentRisk=result.flags.includes('safety-critical');reviewRisk=true;showHelp(true);return;}
+  const query=input.value;input.value='';const result=routeQuery(query);showHome();
+  if(result.mode==='review'){currentRisk=result.flags.includes('safety-critical');reviewRisk=true;stage='help';showHelp(true);return;}
   if(result.mode==='select'){
     matching=result.matches.map(p=>p.id);
-    if(matching.length===1){select(matching[0]);return;}
-    searchMode='matches';for(const id of matching)openPath(id);markSelection();renderSearchResults();return;
+    if(matching.length===1){selectView(matching[0],'overview');return;}
+    searchMode='matches';for(const id of matching)openPath('profile-'+id,false);markSelection();renderSearchResults();return;
   }
   searchMode='unknown';renderSearchResults();
 }
-function select(id){
+function selectView(id,view='overview',src=null){
   if(!PROFILES.some(p=>p.id===id))return;
-  selected=id;reference=null;currentRisk=false;reviewRisk=false;stage='overview';markSelection();showOverview();
+  if(!pathForNode(tree,contentId(id,view,src)).length)return;
+  if(selected!==id)reference=null;
+  selected=id;stage=view;sourceId=src;currentRisk=false;reviewRisk=false;renderView();
 }
+function viewButton(view,klass='',text=null,src=null){return button(text||viewName(view,src),()=>selectView(selected,view,src),klass);}
+function helpActions(){return row(button(label('resolved'),()=>{stage='done';renderView()},'small'),viewButton('help','small',label('still')));}
+function topTitle(text){panel.append(h('p',treeLabel('preview'),'tag'),h('h2',text));}
 function showOverview(){
-  stage='overview';reset();const p=selectedAnswer();if(!p){showHome();return;}
-  panel.append(h('h2',p.title),h('p',p.overview),row(button(label('next'),showStep,'primary'),button(label('sources'),showSources)),row(button(label('related'),focusBranch,'small')));focusPanel();
+ const p=selectedAnswer();topTitle(p.title);panel.append(h('p',p.overview),row(viewButton('plan','primary'),viewButton('sources')),helpActions());
 }
-function focusBranch(){
-  const path=pathForProfile(tree,selected),branch=path.length>1?branches.get(path.at(-2).id):null;
-  if(branch){branch.open=true;branch.querySelector('summary')?.focus({preventScroll:true});branch.scrollIntoView({block:'nearest'});}
+function showPlan(){
+ topTitle(viewName('plan'));panel.append(h('p',treeLabel('planIntro')));
+ const list=h('div',undefined,'stage-list');
+ for(const [i,view] of ['step','prepare','process','docs'].entries()){const b=viewButton(view,'stage-link',String(i+1)+'. '+viewName(view));list.append(b);}
+ panel.append(list,helpActions());
 }
 function showStep(){
-  stage='step';reset();const p=selectedAnswer();if(!p){showHome();return;}
-  panel.append(h('h2',p.title),h('p',label('step'),'tag'),h('p',p.action),h('p',label('reviewed')+': '+p.reviewed,'smallprint'),row(button(label('sources'),showSources,'primary'),button(label('resolved'),showDone),button(label('still'),()=>showHelp(false))),row(button(label('back'),showOverview,'small')));focusPanel();
+ const p=selectedAnswer();topTitle(viewName('step'));panel.append(h('p',p.action),h('p',label('reviewed')+': '+p.reviewed,'smallprint'),row(viewButton('prepare','primary',treeLabel('nextSection')+': '+viewName('prepare')),viewButton('sources')),helpActions());
+}
+function showRoadmap(view){
+ const r=selectedRoadmap(),next={prepare:'process',process:'docs',docs:'sources'}[view];topTitle(viewName(view));panel.append(h('p',r[view]));
+ if(view==='docs')panel.append(h('p',treeLabel('checklistNote'),'notice'));
+ panel.append(row(viewButton(next,'primary',treeLabel('nextSection')+': '+viewName(next))),helpActions());
 }
 function showSources(){
-  stage='sources';reset();const p=selectedAnswer();if(!p){showHome();return;}
-  panel.append(h('h2',p.title),h('p',label('current'),'notice'));
-  if(p.notices.length){const box=h('div',undefined,'notice');box.append(h('strong',label('notice')));for(const n of p.notices){box.append(h('p',n.title[language]+' • '+n.cycle),h('p',label('deadline')+': '+n.deadline+' | '+label('verified')+': '+n.checked,'smallprint'),link(label('official'),n.url,'action'));}panel.append(box);}
-  const src=h('div',undefined,'sources');for(const s of p.sources)src.append(link(s.name+(s.kind==='external'?' — '+label('external'):''),s.url,'action'));
-  panel.append(src,row(button(label('resolved'),showDone,'primary'),button(label('still'),()=>showHelp(false)),button(label('back'),showOverview,'small')));focusPanel();
+ const p=selectedAnswer();topTitle(viewName('sources'));panel.append(h('p',treeLabel('sourceIntro')),h('p',label('current'),'notice'));
+ if(p.notices.length){const box=h('div',undefined,'notice');box.append(h('strong',label('notice')));for(const n of p.notices){box.append(h('p',n.title[language]+' • '+n.cycle),h('p',label('deadline')+': '+n.deadline+' | '+label('verified')+': '+n.checked,'smallprint'),link(label('official'),n.url,'action'));}panel.append(box);}
+ const src=h('div',undefined,'stage-list');for(const s of p.sources)src.append(viewButton('source','stage-link',s.name+(s.kind==='external'?' — '+label('external'):''),s.id));
+ panel.append(src,helpActions());
+}
+function plainInline(str){return str.replace(/\*\*/g,'').replace(/`/g,'');}
+function renderMarkdown(markdown){
+ const doc=h('article',undefined,'doc-preview'),lines=markdown.split(/\r?\n/);let i=0;
+ while(i<lines.length){
+  const l=lines[i].trim();if(!l){i++;continue;}
+  if(/^#{1,4}\s/.test(l)){const level=Math.min(5,l.match(/^#+/)[0].length+2);doc.append(h('h'+level,plainInline(l.replace(/^#+\s+/,''))));i++;continue;}
+  if(l.startsWith('|')){
+   const wrap=h('div',undefined,'doc-table-wrap'),table=h('table');let first=true;
+   while(i<lines.length&&lines[i].trim().startsWith('|')){
+    const cells=lines[i].trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim());
+    if(!cells.every(c=>/^:?-{3,}:?$/.test(c))){const tr=h('tr');for(const c of cells)tr.append(h(first?'th':'td',plainInline(c)));table.append(tr);first=false;}i++;
+   }
+   wrap.append(table);doc.append(wrap);continue;
+  }
+  if(/^[-*]\s/.test(l)){const ul=h('ul');while(i<lines.length&&/^[-*]\s/.test(lines[i].trim())){ul.append(h('li',plainInline(lines[i].trim().slice(2))));i++;}doc.append(ul);continue;}
+  doc.append(h('p',plainInline(l)));i++;
+ }
+ return doc;
+}
+function showSource(){
+ const p=selectedAnswer(),s=p.sources.find(x=>x.id===sourceId);
+ if(!s){stage='sources';renderView();return;}
+ topTitle(s.name);
+ const local=PROJECT_DOCS[s.id];
+ if(local){panel.append(h('p',treeLabel('localDoc'),'tag'),h('p',treeLabel('localDocNote'),'smallprint'),renderMarkdown(local.markdown),link(treeLabel('openOriginal'),'https://github.com/kedarmohile/gyansetu/blob/main/'+local.source,'action primary'));}
+ else {
+  panel.append(h('p',s.kind==='external'?treeLabel('externalNote'):treeLabel('officialNote'),'notice'),h('h3',treeLabel('sourceUse')),h('p',selectedRoadmap().sourceFocus));
+  // Official PDFs load only on explicit request, never during normal browsing.
+  const pdf=s.kind==='official'&&s.url.startsWith('https://')&&new URL(s.url).pathname.toLowerCase().endsWith('.pdf');
+  if(pdf){const frameSlot=h('div',undefined,'official-pdf-slot'),preview=button(treeLabel('pdfPreview'),()=>{if(!frameSlot.firstChild){const frame=h('iframe');frame.src=s.url;frame.title=s.name;frame.loading='lazy';frame.referrerPolicy='no-referrer';frame.setAttribute('sandbox','allow-same-origin');frameSlot.append(frame,h('p',treeLabel('pdfFallback'),'smallprint'));preview.disabled=true;}},'primary');panel.append(preview,frameSlot);}
+  panel.append(link(treeLabel('openOriginal'),s.url,'action spaced'+(pdf?'':' primary')));
+ }
+ panel.append(row(viewButton('sources','small')),helpActions());
 }
 function showDone(){
-  stage='done';reset();panel.append(h('h2',label('done')),row(button(label('home'),()=>{const old=selected;showHome();leaves.get(old)?.button.focus();},'primary')));focusPanel();
+ panel.append(h('h2',label('done')),row(button(label('home'),()=>{const old=selected;showHome();profileSummaries.get(old)?.focus();},'primary')));
 }
 function showHelp(risk=false){
-  stage='help';if(risk)reviewRisk=true;reset();
-  if(!reference)reference=makeReference(crypto.getRandomValues(new Uint8Array(6)));
-  const name=selectedAnswer()?.title||label('help'),message=reference+' — '+name;
-  panel.append(h('h2',label('help')),h('p',label('helpintro')));
-  if(reviewRisk)panel.append(h('p',label('risk'),'notice'));if(currentRisk)panel.append(h('p',label('safety'),'notice'));
-  panel.append(h('p',label('reference')),h('code',reference,'reference'));
-  const c=button(label('copy'),async()=>{try{await navigator.clipboard.writeText(message);c.textContent=label('copied');}catch{c.textContent=message;}});
-  panel.append(row(c,link(label('form'),FORM,'action primary')),h('p',label('whats'),'smallprint'),link(label('wa'),WA+'?text='+encodeURIComponent(label('ticketmsg')+': '+reference),'action'),row(button(label('home'),()=>{const old=selected;showHome();if(old)leaves.get(old)?.button.focus();else input.focus();},'small')));focusPanel();
+ if(risk)reviewRisk=true;reset();
+ if(!reference)reference=makeReference(crypto.getRandomValues(new Uint8Array(6)));
+ const name=selectedAnswer()?.title||label('help'),message=reference+' — '+name;
+ panel.append(h('h2',label('help')),h('p',label('helpintro')));
+ if(reviewRisk)panel.append(h('p',label('risk'),'notice'));if(currentRisk)panel.append(h('p',label('safety'),'notice'));
+ panel.append(h('p',label('reference')),h('code',reference,'reference'));
+ const c=button(label('copy'),async()=>{try{await navigator.clipboard.writeText(message);c.textContent=label('copied');}catch{c.textContent=message;}});
+ panel.append(row(c,link(label('form'),FORM,'action primary')),h('p',label('whats'),'smallprint'),link(label('wa'),WA+'?text='+encodeURIComponent(label('ticketmsg')+': '+reference),'action'),row(button(label('home'),()=>{const old=selected;showHome();if(old)profileSummaries.get(old)?.focus();else input.focus();},'small')));focusPanel();
+}
+function renderView(){
+ if(stage==='home'){showHome(true);return}
+ if(stage==='help'){showHelp(reviewRisk);return}
+ if(!selectedAnswer()){showHome();return}
+ reset();
+ if(stage==='overview')showOverview();else if(stage==='plan')showPlan();else if(stage==='step')showStep();else if(['prepare','process','docs'].includes(stage))showRoadmap(stage);else if(stage==='sources')showSources();else if(stage==='source')showSource();else if(stage==='done')showDone();
+ focusPanel();
 }
 function languageChange(){
-  title();drawTree();renderSearchResults();markSelection();
-  if(stage==='overview')showOverview();else if(stage==='step')showStep();else if(stage==='sources')showSources();else if(stage==='help')showHelp(reviewRisk);else if(stage==='done')showDone();else{reset();const icon=h('div','+','welcome-icon');icon.setAttribute('aria-hidden','true');panel.append(icon,h('h2',treeLabel('welcome')),h('p',treeLabel('welcomeText'),'overview-note'));}
+ title();drawTree();renderSearchResults();renderView();
 }
 document.getElementById('search-form').addEventListener('submit',e=>{e.preventDefault();runSearch()});
 document.getElementById('collapse-all').addEventListener('click',()=>{for(const d of branches.values())d.open=false;});
 document.querySelectorAll('[data-language]').forEach(b=>b.addEventListener('click',()=>{language=b.dataset.language;languageChange()}));
-mobile.addEventListener('change',mountPanel);
+mobile.addEventListener('change',()=>{mountPanel();document.getElementById('tree-instruction').textContent=treeLabel(mobile.matches?'instructionMobile':'instruction');});
 title();drawTree();showHome();
 const topic=P.get('topic');if(GROUPS.some(g=>g.id===topic)){branches.get('group-'+topic).open=true;}
