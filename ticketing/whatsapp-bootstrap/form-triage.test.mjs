@@ -1,0 +1,14 @@
+import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';import {execFileSync} from 'node:child_process';
+execFileSync(process.execPath,['build-form-triage.mjs'],{cwd:new URL('.',import.meta.url)});
+const code=readFileSync(new URL('GyanSetuFormTriage.gs',import.meta.url),'utf8');
+const cases=['Ticket ID','Status','Resolution route','Escalation reason','Next step / private draft','Updated (UTC)','Delivery status','Follow-up due'];
+const briefs=['Confirmed ticket ID','Status','Reply language','Problem brief (.md)','Private file link','Prepared (UTC)','Reply draft (paste-ready)','Review state'];
+function fake(){const data={
+ 'Form Responses 1':[['ts','','','','Your question','Adult email OR mobile','Preferred reply language'],['t','','','','English','','Marathi'],['t','','','','pay for me','','English'],['t','','','','TEST ONLY','','English'],['t','','','','IIT deadline','','Marathi']],
+ 'Tickets':[['Ticket ID','Intake row'],['GS-TEST-01','2'],['GS-TEST-02','3'],['GS-TEST-03','4'],['GS-TEST-04','5']],
+ 'Case Updates':[cases], 'Pending Briefs':[briefs]};
+ const sheet=rows=>({getLastRow:()=>rows.length,appendRow:r=>rows.push([...r]),getRange:(r,c,n=1,w=1)=>{if(typeof r==='string'){const m=r.match(/^([A-Z])(\d+)(?::([A-Z])(\d+))?$/);c=m[1].charCodeAt(0)-64;r=Number(m[2]);w=m[3]?m[3].charCodeAt(0)-64-c+1:1;n=m[4]?Number(m[4])-r+1:1;}const vals=Array.from({length:n},(_,i)=>Array.from({length:w},(_,j)=>String(rows[r+i-1]?.[c+j-1]??'')));return {getDisplayValues:()=>vals,getDisplayValue:()=>vals[0][0]};}});
+ const ctx=vm.createContext({SpreadsheetApp:{openById:()=>({getSheetByName:n=>data[n]?sheet(data[n]):null}),flush:()=>{}},PropertiesService:{getScriptProperties:()=>({getProperty:()=> 'fixture'})},LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock:()=>{}})}});vm.runInContext(code,ctx);return {ctx,data,run:()=>vm.runInContext('gsP0Triage()',ctx)};}
+test('owner triage creates routine drafts and only human exception brief; TEST ONLY excluded',()=>{const f=fake();f.run();const rows=f.data['Case Updates'];assert.equal(rows.length,4);assert.equal(rows[1][1],'READY NOT SENT');assert.equal(rows[2][1],'HUMAN REQUIRED');assert.equal(rows[3][1],'RESEARCHING');assert.equal(f.data['Pending Briefs'].length,2);assert.equal(rows[1][6],'NOT SENT');assert.doesNotMatch(f.data['Pending Briefs'][1][3],/pay for me/);});
+test('second run idempotent and existing owner updates preserved',()=>{const f=fake();f.run();f.data['Case Updates'][1][1]='RESOLVED';f.run();assert.equal(f.data['Case Updates'].length,4);assert.equal(f.data['Case Updates'][1][1],'RESOLVED');assert.equal(f.data['Pending Briefs'].length,2);});
+test('schema drift aborts before writing',()=>{const f=fake();f.data['Case Updates'][0][0]='wrong';assert.throws(f.run,/Schema mismatch/);assert.equal(f.data['Pending Briefs'].length,1);});
