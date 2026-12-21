@@ -547,6 +547,7 @@ function topTitle(text){
 }
 function showOverview(){
  const p=selectedAnswer(),r=selectedRoadmap(),c=categoryDescriptions();
+ topTitle(p.title);
  panel.append(h('p',p.overview,'lead-copy'));
  const start=h('section',undefined,'start-card');
  start.append(h('span',c.start,'eyebrow'),h('p',p.action));
@@ -574,10 +575,6 @@ function showOverview(){
   for(const n of p.notices){const item=h('div',undefined,'resource-row');item.append(h('strong',n.title[language]),h('span',n.cycle+' · '+label('deadline')+': '+n.deadline,'smallprint'),link(label('official'),n.url,'resource-link'));details.append(item);}
   panel.append(details);
  }
- const tools=h('details',undefined,'resource-disclosure');tools.append(h('summary',c.more));
- tools.append(h('p',language==='mr'?'तुम्हाला अधिक तपशील हवे असल्यास खालील साधने उघडा.':language==='hi'?'अधिक जानकारी के लिए ये टूल खोलें।':'Open a focused tool only if you need more detail.','smallprint'));
- for(const [id,view] of [['plan','plan'],['sources','sources']])tools.append(viewButton(view,'secondary-action'));
- panel.append(tools);
  const actions=h('div',undefined,'primary-actions');
  actions.append(viewButton('help','primary',c.help));
  actions.append(button(c.resolved,()=>{stage='done';renderView()},'quiet-action'));
@@ -594,6 +591,7 @@ const SpeechRecognitionAPI=window.SpeechRecognition||window.webkitSpeechRecognit
 const voiceButton=document.getElementById('voice-search');
 if(SpeechRecognitionAPI&&voiceButton){
  voiceButton.hidden=false;
+ voiceStatus.textContent=language==='mr'?'आवाज ओळख तुमच्या ब्राउझर/डिव्हाइसवर अवलंबून आहे.':language==='hi'?'आवाज़ पहचान आपके ब्राउज़र/डिवाइस पर निर्भर है।':'Speech recognition is handled by your browser/device; availability and processing depend on it.';
  voiceButton.addEventListener('click',()=>{
   const recognition=new SpeechRecognitionAPI();recognition.lang={mr:'mr-IN',hi:'hi-IN',en:'en-IN'}[language];recognition.interimResults=false;recognition.maxAlternatives=1;
   voiceStatus.textContent=language==='mr'?'ऐकत आहे…':language==='hi'?'सुन रहा है…':'Listening…';
