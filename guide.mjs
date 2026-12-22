@@ -1,5 +1,5 @@
 import {GROUPS,PROFILES,routeQuery,profileAnswer} from './knowledge/engine.mjs';
-import {buildPreviewTree,pathForNode,pathwayCount,contentId} from './knowledge/tree.mjs?v=support1';
+import {buildPreviewTree,pathForNode,pathwayCount,contentId,buildTree} from './knowledge/tree.mjs?v=taxonomy1';
 import {roadmapFor} from './knowledge/roadmaps.mjs';
 import {PROJECT_DOCS} from './knowledge/project-docs.mjs';
 import {STUDY_IDS, UI as STUDY_UI, EVIDENCE, nextQuestion, priorQuestion, setAnswer, clearAnswerFrom, studyResults} from './knowledge/enrichment/study/navigator.mjs';
@@ -364,11 +364,20 @@ function showGroup(id){
  document.getElementById('pathway-title').textContent=group.label[language];
  document.getElementById('pathway-subtitle').textContent=categoryDescriptions().pathSub;
  pathwayGrid.replaceChildren();
- PROFILES.filter(p=>p.group===id).forEach(p=>{
+ const groupNode=buildTree().find(n=>n.id==='group-'+id);
+ const makeCard=p=>{
   const card=button('',()=>selectView(p.id,'overview'),'pathway-card');
   card.append(h('strong',p.label[language],'pathway-name'),h('span',p.overview[language],'pathway-description'),h('span',language==='mr'?'मार्ग पहा →':language==='hi'?'रास्ता देखें →':'Explore pathway →','pathway-open'));
-  pathwayGrid.append(card);
- });
+  return card;
+ };
+ for(const n of groupNode?.children??[]){
+  if(n.kind==='leaf'){pathwayGrid.append(makeCard(PROFILES.find(p=>p.id===n.profileId)));continue;}
+  const section=h('details',undefined,'resource-disclosure');section.style.gridColumn='1/-1';
+  const summary=h('summary',n.label[language]+' · '+n.children.length);section.append(summary);
+  const cards=h('div',undefined,'pathway-grid');
+  for(const child of n.children)cards.append(makeCard(PROFILES.find(p=>p.id===child.profileId)));
+  section.append(cards);pathwayGrid.append(section);
+ }
 }
 function renderSearchResults(){
  searchResults.replaceChildren();
@@ -424,6 +433,7 @@ function showOverview(){
   journey.append(item);
  }
  panel.append(journey);
+ if(['streams','study','careers'].includes(selectedProfile()?.group)||selected==='bsc-agri')panel.append(link(language==='mr'?'संपूर्ण शिक्षण खर्च मोजा':language==='hi'?'पढ़ाई का पूरा खर्च निकालें':'Estimate total study cost','fees.html?lang='+language,'action secondary-action'));
  if(STUDY_IDS.includes(selected))panel.append(viewButton('study','secondary-action',STUDY_UI.title[language]));
  if(selected==='college')panel.append(viewButton('regional','secondary-action'));
  if(selected==='scholarship')panel.append(viewButton('scholarships','secondary-action'));
