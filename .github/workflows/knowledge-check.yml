@@ -5,6 +5,8 @@ on:
     paths:
       - 'knowledge/**'
       - 'guide*'
+      - '*.html'
+      - 'assets/**'
       - 'fee*'
       - 'guidance-engine*'
       - 'ticketing/**'
@@ -16,6 +18,8 @@ on:
     paths:
       - 'knowledge/**'
       - 'guide*'
+      - '*.html'
+      - 'assets/**'
       - 'fee*'
       - 'guidance-engine*'
       - 'ticketing/**'
