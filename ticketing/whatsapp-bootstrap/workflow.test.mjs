@@ -3,7 +3,7 @@ import {planGuidance,planInbound,planReceipt,exceptionBrief} from './workflow.mj
 import {PROFILES} from '../../knowledge/engine.mjs';
 const syntheticId='GS-TEST-01';const registry=[{id:syntheticId,phone:'919000000001',status:'review'}];
 for(const [question,expected] of [['collector vs professor','collector-professor'],['BSc agriculture','bsc-agri'],['IIT','iit'],['IIM','iim'],['PhD','phd'],['English','english']])test('known pathway '+question,()=>{const p=planGuidance({question});assert.equal(p.profileId,expected);assert.equal(p.state,'READY NOT SENT');assert.equal(p.escalate,false);assert.match(p.reply,/पुढील पाऊल/);});
-test('catalog coverage',()=>{assert.equal(PROFILES.length,67);for(const p of PROFILES)for(const lang of ['mr','hi','en']){const x=planGuidance({question:p.label[lang],language:lang});assert.ok(x.reply);assert.notEqual(x.state,'HUMAN REQUIRED',p.id+' '+lang);}});
+test('catalog coverage',()=>{assert.ok(PROFILES.length>=69,'catalog must retain at least the current 69 pathways');assert.equal(new Set(PROFILES.map(p=>p.id)).size,PROFILES.length,'profile IDs must be unique');for(const p of PROFILES)for(const lang of ['mr','hi','en']){const x=planGuidance({question:p.label[lang],language:lang});assert.ok(x.reply);assert.notEqual(x.state,'HUMAN REQUIRED',p.id+' '+lang);}});
 test('unknown auto clarifies',()=>assert.equal(planGuidance({question:'unknown qqq'}).state,'CLARIFICATION NEEDED'));
 test('unverified live claims research, not escalation',()=>{const p=planGuidance({question:'IIT deadline'});assert.equal(p.state,'RESEARCHING');assert.equal(p.escalate,false);});
 test('persistent unresolved research escalates',()=>assert.equal(planGuidance({question:'IIT deadline',researched:true,clarifications:2}).escalate,true));
