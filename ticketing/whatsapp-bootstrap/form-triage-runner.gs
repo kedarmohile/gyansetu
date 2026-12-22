@@ -53,16 +53,29 @@ function gsP0ConfigureAlerts(){
  PropertiesService.getScriptProperties().setProperty('GS_OWNER_ALERT_EMAIL',email);
  if(!ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='gsP0AlertExceptions'))ScriptApp.newTrigger('gsP0AlertExceptions').timeBased().everyHours(1).create();
 }
+// Select uniquely registered unresolved cases whose private brief is ready.
+// Exclusions are owner-maintained test ticket IDs; do not infer from applicant text.
+function gsP0PendingAlerts_(briefRows,caseRows,excluded,alreadyMarked){
+ const cases=new Map(),counts=new Map();
+ for(const [ticket,status] of caseRows){cases.set(ticket,cases.has(ticket)?null:status);}
+ for(const [ticket] of briefRows){counts.set(ticket,(counts.get(ticket)||0)+1);}
+ return briefRows.filter(([ticket,status,language,brief,link])=>
+  /^GS-[A-Z0-9-]{4,64}$/.test(ticket)&&counts.get(ticket)===1&&
+  status==='HUMAN REQUIRED'&&cases.get(ticket)==='HUMAN REQUIRED'&&
+  Boolean(brief)&&Boolean(link)&&!excluded.has(ticket)&&!alreadyMarked(ticket)
+ ).slice(0,50);
+}
 function gsP0AlertExceptions(){
  const lock=LockService.getScriptLock();if(!lock.tryLock(5000))return;
  try{
   const props=PropertiesService.getScriptProperties(),email=props.getProperty('GS_OWNER_ALERT_EMAIL'),id=props.getProperty('GS_SPREADSHEET_ID');if(!email||!id)return;
   const ss=SpreadsheetApp.openById(id),s=ss.getSheetByName('Pending Briefs');if(!s||s.getLastRow()<2)return;
-  if(JSON.stringify(s.getRange('A1:B1').getDisplayValues()[0])!==JSON.stringify(['Confirmed ticket ID','Status']))throw Error('Schema mismatch');
+  if(JSON.stringify(s.getRange('A1:E1').getDisplayValues()[0])!==JSON.stringify(['Confirmed ticket ID','Status','Reply language','Problem brief (.md)','Private file link']))throw Error('Schema mismatch');
   const cases=ss.getSheetByName('Case Updates');if(!cases||cases.getLastRow()<2)return;
   if(JSON.stringify(cases.getRange('A1:B1').getDisplayValues()[0])!==JSON.stringify(['Ticket ID','Status']))throw Error('Schema mismatch');
-  const current=new Map(cases.getRange(2,1,cases.getLastRow()-1,2).getDisplayValues());
-  const pending=s.getRange(2,1,s.getLastRow()-1,2).getDisplayValues().filter(([ticket,status])=>/^GS-[A-Z0-9-]{4,64}$/.test(ticket)&&status==='HUMAN REQUIRED'&&current.get(ticket)==='HUMAN REQUIRED'&&!props.getProperty('GS_ALERT_'+ticket)).slice(0,50);
+  if(s.getLastRow()>10000||cases.getLastRow()>10000)throw Error('Capacity review required');
+  const excluded=new Set((props.getProperty('GS_TEST_TICKET_IDS')||'').split(',').map(x=>x.trim()).filter(Boolean));
+  const pending=gsP0PendingAlerts_(s.getRange(2,1,s.getLastRow()-1,5).getDisplayValues(),cases.getRange(2,1,cases.getLastRow()-1,2).getDisplayValues(),excluded,ticket=>Boolean(props.getProperty('GS_ALERT_'+ticket)));
   if(!pending.length)return;
   const marks={};for(const [ticket] of pending)marks['GS_ALERT_'+ticket]='SENDING';props.setProperties(marks,false);
   // If a send fails or times out, retain SENDING rather than risk duplicate email.
