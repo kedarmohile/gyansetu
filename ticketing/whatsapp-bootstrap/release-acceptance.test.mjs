@@ -83,3 +83,14 @@ test('new education pathways point to the actual state admissions authorities',(
  const plan=planGuidance({question});assert.equal(plan.state,'READY NOT SENT');assert(plan.reply.includes(source));
  }
 });
+
+test('owner alert selects only unique unresolved cases with completed private briefs',()=>{
+ const script=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('./form-triage-runner.gs',import.meta.url),'utf8'),script);
+ const select=vm.runInContext('gsP0PendingAlerts_',script);
+ const row=(id,link='private-link',state='HUMAN REQUIRED')=>[id,state,'mr','brief',link];
+ const cases=['GS-READY','GS-NOLINK','GS-TEST','GS-SENT','GS-DUPL','GS-CONFLICT','GS-CLOSED'].map(id=>[id,id==='GS-CLOSED'?'RESOLVED':'HUMAN REQUIRED']);
+ cases.push(['GS-CONFLICT','RESOLVED']);
+ const briefs=[row('GS-READY'),row('GS-NOLINK',''),row('GS-TEST'),row('GS-SENT'),row('GS-DUPL'),row('GS-DUPL'),row('GS-CONFLICT'),row('GS-CLOSED')];
+ assert.deepEqual(Array.from(select(briefs,cases,new Set(['GS-TEST']),id=>id==='GS-SENT'),r=>r[0]),['GS-READY']);
+});
