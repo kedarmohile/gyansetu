@@ -1,6 +1,9 @@
 // Source registry: public information only. "identified" means a directory,
 // never verification of a specific current notice or application deadline.
 export const SOURCES = {
+ fyjc:{name:'Maharashtra Std. 11 centralized admission portal',url:'https://mahafyjcadmissions.in/',kind:'official',cadence:'daily'},
+ dte:{name:'Maharashtra Directorate of Technical Education admissions directory',url:'https://dte.maharashtra.gov.in/sitemap-e/',kind:'official',cadence:'daily'},
+ dvet:{name:'Maharashtra official ITI admissions',url:'https://admission.dvet.gov.in/',kind:'official',cadence:'daily'},
  nta:{name:'National Testing Agency',url:'https://nta.ac.in/',kind:'official',cadence:'daily'},
  cet:{name:'Maharashtra State CET Cell',url:'https://cetcell.mahacet.org/',kind:'official',cadence:'daily'},
  upsc:{name:'UPSC examination notifications',url:'https://www.upsc.gov.in/exam-notification/',kind:'official',cadence:'daily'},
