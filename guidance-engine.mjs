@@ -34,7 +34,7 @@ export function classify(text){
 export function riskFlags(text){
   const t=norm(text), flags=[];
   if(has(t,['pay for me','send money','sponsor me','guarantee loan','give me money','फी भरून द्या','पैसे पाठवा','पैसे द्या','पैसे भेजो','कर्ज मंजूर करून द्या'])) flags.push('funding-commitment');
-  if(has(t,['speak to human','talk to a person','human help','मानवी मदत','माणसाशी बोल','कुणाशी बोल','संपर्क करा'])) flags.push('human-request');
+  if(has(t,['speak to human','speak to a human','talk to a human','talk to human','speak to a person','talk to a person','human assistance','human help','मानवी मदत','माणसाशी बोल','कुणाशी बोल','इंसान से बात','किसी व्यक्ति से बात','संपर्क करा'])) flags.push('human-request');
   if(has(t,['pesticide dose','mix pesticide','chemical dosage','कीटकनाशकाचे प्रमाण','औषधाचे प्रमाण','poison','electric shock','injured','emergency','आत्महत्या','विषबाधा','अपघात'])) flags.push('safety-critical');
   if(has(t,['aadhaar number','bank account number','passport number','otp','password','आधार नंबर','बँक खाते क्रमांक','ओटीपी'])) flags.push('sensitive-data');
   return flags;
