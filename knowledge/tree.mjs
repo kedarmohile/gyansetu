@@ -3,12 +3,46 @@ import {GROUPS,PROFILES} from './catalog.mjs';
 const labels=(mr,hi,en)=>({mr,hi,en});
 const sub=(id,label,profiles)=>({id,label,profiles});
 export const SUBGROUPS={
+  streams:[
+    sub('school-transition',labels('दहावी व बारावीनंतर','10वीं और 12वीं के बाद','After class 10 & 12'),['after10','after12','fyjc-admission','polytechnic']),
+    sub('subject-streams',labels('शालेय शाखा व विषय','स्कूल की शाखाएँ और विषय','School streams & subjects'),['science','commerce','arts'])
+  ],
+  study:[
+    sub('college-admission',labels('महाविद्यालय व प्रवेश','कॉलेज और प्रवेश','Colleges & admission'),['college']),
+    sub('scholarship-funding',labels('शिष्यवृत्ती व आर्थिक मदत','छात्रवृत्ति और आर्थिक सहायता','Scholarships & funding'),['scholarship','funding']),
+    sub('international-study',labels('परदेशात शिक्षण','विदेश में पढ़ाई','Study abroad'),['abroad'])
+  ],
+  farm:[
+    sub('agri-education',labels('कृषी शिक्षण व तंत्रज्ञान','कृषि शिक्षा और तकनीक','Agricultural education & technology'),['bsc-agri','agritech']),
+    sub('crop-soil',labels('शेती व माती','खेती और मिट्टी','Crops & soil'),['farming','soil']),
+    sub('livestock',labels('दुग्धव्यवसाय व पशुपालन','डेयरी और पशुपालन','Dairy & livestock'),['dairy'])
+  ],
+  business:[
+    sub('start-grow',labels('व्यवसाय सुरू करा व वाढवा','व्यवसाय शुरू करें और बढ़ाएँ','Start & grow a business'),['business','business-setup','food']),
+    sub('innovation',labels('नवकल्पना व स्टार्टअप','नवाचार और स्टार्टअप','Innovation & startups'),['startup','tech-startup']),
+    sub('export',labels('निर्यात व बाजारपेठ','निर्यात और बाजार','Exports & markets'),['export'])
+  ],
+  work:[
+    sub('training',labels('कौशल्य प्रशिक्षण','कौशल प्रशिक्षण','Trade & skills training'),['iti','machinery']),
+    sub('employment',labels('नोकरी, बायोडाटा व मुलाखत','नौकरी, रिज्यूमे और इंटरव्यू','Jobs, résumé & interviews'),['jobs','resume','interview'])
+  ],
+  digital:[
+    sub('language',labels('इंग्रजी शिकूया','अंग्रेजी सीखें','Learn English'),['english']),
+    sub('computing',labels('डिजिटल कौशल्य व कृत्रिम बुद्धिमत्ता','डिजिटल कौशल और कृत्रिम बुद्धिमत्ता','Digital skills & AI'),['digital','genai'])
+  ],
+  community:[
+    sub('family-school',labels('पालक व शिक्षक','अभिभावक और शिक्षक','Parents & teachers'),['parent','teacher']),
+    sub('adult-learning',labels('प्रौढांचे शिक्षण व करिअर बदल','वयस्क शिक्षा और करियर बदलाव','Adult learning & career change'),['adult','career-change'])
+  ],
   careers:[
-    sub('health',labels('आरोग्य व जीवनविज्ञान','स्वास्थ्य और जीवन विज्ञान','Health & life sciences'),['doctor','nurse','veterinary','scientist']),
-    sub('engineering-research',labels('अभियांत्रिकी, रचना व संशोधन','इंजीनियरिंग, डिज़ाइन और शोध','Engineering, design & research'),['engineer','architecture-design','professor','phd']),
-    sub('government-law',labels('शासन, कायदा व संरक्षण','शासन, कानून और रक्षा','Government, law & defence'),['collector-professor','collector','law','military']),
+    sub('health',labels('आरोग्य व जीवनविज्ञान','स्वास्थ्य और जीवन विज्ञान','Health & life sciences'),['doctor','nurse','veterinary']),
+    sub('engineering-research',labels('अभियांत्रिकी व रचना','इंजीनियरिंग और डिज़ाइन','Engineering & design'),['engineer','architecture-design']),
+    sub('academic-research',labels('अध्यापन व संशोधन','अध्यापन और शोध','Academic & research careers'),['professor','scientist','phd']),
+    sub('career-compare',labels('करिअर तुलना','करियर तुलना','Compare careers'),['collector-professor']),
+    sub('government-law',labels('शासन, कायदा व संरक्षण','शासन, कानून और रक्षा','Government, law & defence'),['collector','law','military']),
     sub('transport',labels('विमानसेवा व सागरी क्षेत्र','विमानन और समुद्री क्षेत्र','Aviation & maritime'),['pilot','cabin-crew','merchant-navy']),
-    sub('hospitality-business',labels('व्यवसाय, आदरातिथ्य व पर्यटन','व्यवसाय, आतिथ्य और पर्यटन','Business, hospitality & tourism'),['ca','hotel','tourism','adventure-career','chef','events'])
+    sub('finance-accounting',labels('अर्थ व लेखाशास्त्र','वित्त और लेखांकन','Finance & accounting'),['ca']),
+    sub('hospitality-business',labels('व्यवसाय, आदरातिथ्य व पर्यटन','व्यवसाय, आतिथ्य और पर्यटन','Business, hospitality & tourism'),['hotel','tourism','adventure-career','chef','events'])
   ],
   exams:[
     sub('admissions',labels('प्रवेश परीक्षा','प्रवेश परीक्षाएँ','Entrance exams'),['jee','neet','mhtcet','cuet','iit','iim']),
