@@ -23,8 +23,9 @@ export function estimate(input){
   const reserve=Math.ceil(base*v.buffer/100), gross=base+reserve;
   // Only confirmed first-year aid is deducted; no promised renewals.
   const award=i===0?Math.min(v.award,gross):0;
-  return {year:i+1,base,reserve,gross,award,net:gross-award,deposit:i===0?v.deposit:0};
+  const net=gross-award,deposit=i===0?v.deposit:0;
+  return {year:i+1,base,reserve,gross,award,net,deposit,cashBeforeAid:gross+deposit,cashAfterAid:net+deposit};
  });
  const first=years[0],total=years.reduce((a,y)=>a+y.net,0),gross=years.reduce((a,y)=>a+y.gross,0);
- return {rows,once,years,first,total,gross,firstCash:first.gross+v.deposit,courseCash:gross+v.deposit,firstNetCash:first.net+v.deposit,deposit:v.deposit};
+ return {rows,once,years,first,total,gross,firstCash:first.cashBeforeAid,courseCash:gross+v.deposit,firstNetCash:first.cashAfterAid,courseCashAfterAid:total+v.deposit,deposit:v.deposit};
 }
