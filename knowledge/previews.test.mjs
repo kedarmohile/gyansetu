@@ -40,3 +40,17 @@ test('future pathways inherit a complete plan without special hand-coded branchi
  assert.ok(pathForNode(future,contentId(p.id,'docs')).length>=4);
  assert.ok(roadmapFor(p,'en').prepare);
 });
+
+test('Channel 1 has localized sequential admission and scholarship roadmaps',()=>{
+ for(const id of ['after10','after12','fyjc-admission','polytechnic','scholarship']){
+  const profile=PROFILES.find(p=>p.id===id);assert.ok(profile);
+  for(const lang of ['en','mr','hi']){
+   const r=roadmapFor(profile,lang);
+   assert.match(r.process,lang==='mr'?/१\..*२\..*३\..*४\./:/1\..*2\..*3\..*4\./);
+   assert.ok(r.docs.length>55);
+  }
+ }
+ assert.match(roadmapFor(PROFILES.find(p=>p.id==='fyjc-admission'),'en').process,/FYJC/);
+ assert.match(roadmapFor(PROFILES.find(p=>p.id==='polytechnic'),'en').process,/CAP/);
+ assert.match(roadmapFor(PROFILES.find(p=>p.id==='scholarship'),'en').prepare,/MahaDBT/);
+});
