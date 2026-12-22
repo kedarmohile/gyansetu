@@ -73,3 +73,13 @@ test('exception brief excludes raw input; ordinary questions are not escalated',
  const risk=planGuidance({question:'Please pay my fee PRIVATE-FIXTURE'});assert(risk.escalate);
  const brief=exceptionBrief({ticketId:'GS-SYNTHETIC',plan:risk});assert.match(brief,/HUMAN REQUIRED/);assert(!brief.includes('PRIVATE-FIXTURE'));
 });
+test('plain-language human request reaches exception queue in three languages',()=>{
+ for(const question of ['I want to speak to a human','talk to a human','माणसाशी बोलायचे आहे','इंसान से बात करनी है']){
+  const plan=planGuidance({question});assert.equal(plan.state,'HUMAN REQUIRED');assert(plan.reasons.includes('human-request'));
+ }
+});
+test('new education pathways point to the actual state admissions authorities',()=>{
+ for(const [question,source] of [['class 11 admission','mahafyjcadmissions.in'],['दहावीनंतर डिप्लोमा','dte.maharashtra.gov.in']]){
+ const plan=planGuidance({question});assert.equal(plan.state,'READY NOT SENT');assert(plan.reply.includes(source));
+ }
+});
