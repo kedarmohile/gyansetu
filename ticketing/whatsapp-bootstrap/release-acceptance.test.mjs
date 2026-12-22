@@ -94,3 +94,17 @@ test('owner alert selects only unique unresolved cases with completed private br
  const briefs=[row('GS-READY'),row('GS-NOLINK',''),row('GS-TEST'),row('GS-SENT'),row('GS-DUPL'),row('GS-DUPL'),row('GS-CONFLICT'),row('GS-CLOSED')];
  assert.deepEqual(Array.from(select(briefs,cases,new Set(['GS-TEST']),id=>id==='GS-SENT'),r=>r[0]),['GS-READY']);
 });
+
+test('language-menu opt-in uses durable selection, never guesses greeting language',async()=>{
+ const f=fixture(),enabled={config:{...config,languageMenuEnabled:true}};
+ await f.run(event([msg('lang1','hi')]),[],enabled);assert.match(f.sent[0],/1 — मराठी/);
+ await f.run(event([msg('lang2','3')]),[],enabled);assert.match(f.sent[1],/Welcome to GyanSetu/);
+ await f.run(event([msg('lang3','नमस्कार')]),[],enabled);assert.match(f.sent[2],/Welcome to GyanSetu/);
+ await f.run(event([msg('lang4','language')]),[],enabled);assert.match(f.sent[3],/Choose your language/);
+ await f.run(event([msg('lang5','१')]),[],enabled);assert.match(f.sent[4],/नमस्कार/);
+});
+test('opt-out still suppresses menu and language change',async()=>{
+ const f=fixture(),enabled={config:{...config,languageMenuEnabled:true}};
+ await f.run(event([msg('stop','STOP')]),[],enabled);await f.run(event([msg('m','hi')]),[],enabled);
+ assert.equal(f.sent.length,0);assert.equal(f.rows[1][4],'SUPPRESSED');
+});
