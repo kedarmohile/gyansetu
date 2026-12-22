@@ -75,3 +75,21 @@ test('unsupported media gets truthful guidance without audio download or transcr
  const f=fixture();await f.run(event([msg('choose','3'),msg('voice','',sender,now,'audio')]));
  assert.match(f.sent[1].text.body,/transcription is not enabled/);
 });
+
+
+test('public guidance works for unregistered users and during registry outage',async()=>{
+ const f=fixture();
+ await f.run(event([msg('choose','3',other),msg('greeting','Good morning!',other),msg('agri','BSc agriculture',other)]),{getRegistry:async()=>{throw Error('synthetic outage')}});
+ assert.match(f.sent[0].text.body,/Welcome to GyanSetu/);
+ assert.ok(f.sent[1].text.body.includes(FORM_URL));
+ assert.match(f.sent[2].text.body,/Next step:/);
+ assert.ok(f.sent.every(p=>p.to===other));
+});
+test('unknown greeting never invents a career category and language change stays explicit',async()=>{
+ const f=fixture();
+ await f.run(event([msg('first','Namaskar',other),msg('mr','1',other),msg('unknown','Good evening!',other),msg('change','LANGUAGE',other),msg('en','3',other)]));
+ assert.match(f.sent[0].text.body,/1 — मराठी/);
+ assert.match(f.sent[2].text.body,/नमस्कार/);
+ assert.match(f.sent[3].text.body,/3 — English/);
+ assert.match(f.sent[4].text.body,/Welcome to GyanSetu/);
+});
