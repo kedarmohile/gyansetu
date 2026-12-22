@@ -7,3 +7,11 @@ test('every catalog leaf has localized breadcrumb and matching category',()=>{fo
 test('specific popular pathways have distinct branches',()=>{assert.equal(pathForProfile(tree,'merchant-navy')[1].id,'sub-careers-transport');assert.equal(pathForProfile(tree,'military')[1].id,'sub-careers-government-law');assert.equal(pathForProfile(tree,'doctor')[1].id,'sub-careers-health');assert.equal(pathForProfile(tree,'jee')[1].id,'sub-exams-admissions')});
 test('new catalog entry remains visible without manually maintained tree mapping',()=>{const fresh={...PROFILES[0],id:'future-profile',group:'careers'};const extended=buildTree(GROUPS,[...PROFILES,fresh]);assert.equal(pathForProfile(extended,fresh.id).length,2);assert.equal(extended.reduce((n,x)=>n+leafCount(x),0),PROFILES.length+1)});
 test('invalid profile has no path; branch counts match catalog',()=>{assert.deepEqual(pathForProfile(tree,'not-a-profile'),[]);for(const g of tree)assert.equal(leafCount(g),PROFILES.filter(p=>'group-'+p.group===g.id).length)});
+test('major channels have clear subcategories and public recruitment stays separate from academic or admission paths',()=>{
+ for(const p of PROFILES)assert.equal(pathForProfile(tree,p.id).length,3,p.id);
+ assert.equal(pathForProfile(tree,'professor')[1].id,'sub-careers-academic-research');
+ assert.equal(pathForProfile(tree,'collector-professor')[1].id,'sub-careers-career-compare');
+ assert.equal(pathForProfile(tree,'mpsc')[1].id,'sub-exams-public-jobs');
+ assert.equal(pathForProfile(tree,'neet')[1].id,'sub-exams-admissions');
+ assert.equal(pathForProfile(tree,'scholarship')[1].id,'sub-study-scholarship-funding');
+});
