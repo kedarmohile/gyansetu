@@ -31,6 +31,24 @@ const b=(await import(pathToFileURL(resolve(target,'content-b.mjs')))).default;
 const records=new Map([...a,...b].map(r=>[r.id,r]));
 for(const p of PROFILES){const r=records.get(p.id);assert.ok(r,p.id);assert.equal(r.phases.length,6,p.id);for(const phase of r.phases)for(const l of ['mr','hi','en'])assert.ok(phase.title[l]&&phase.body[l],p.id+':'+l)}
 for(const r of [...a,...b])if(!paths.includes(r.id))paths.push(r.id);
+const {PHASE_ACTIONS}=await import(pathToFileURL(resolve(target,'phase-actions.mjs')));
+assert.equal(Object.keys(PHASE_ACTIONS).length,7);
+let actionCount=0;
+for(const [id,phases] of Object.entries(PHASE_ACTIONS)){
+ assert.ok(records.has(id),id);
+ assert.equal(phases.length,6,id);
+ for(const step of phases){
+  assert.ok(step.steps.length>=2,id+' tasks');
+  for(const l of ['en','mr','hi']){
+   assert.ok(step.when[l]&&step.done[l],id+' timing/outcome');
+   for(const task of step.steps)assert.ok(task[l]?.trim().length>20,id+' task '+l);
+  }
+  for(const link of step.links)assert.ok(safeUrl(link.url),id+' source');
+  for(const route of step.routes)assert.ok(records.has(route),id+' next route '+route);
+  actionCount+=step.steps.length;
+ }
+}
+console.log('Action checklist coverage:',Object.keys(PHASE_ACTIONS).length,'pathways, 42 phases,',actionCount,'actions');
 const {EDUCATION_EVIDENCE}=await import(pathToFileURL(resolve(target,'enrichment-education.mjs')));
 const {LIVELIHOOD_EVIDENCE}=await import(pathToFileURL(resolve(target,'enrichment-livelihood.mjs')));
 const {LIVELIHOOD_GAP}=await import(pathToFileURL(resolve(target,'livelihood-gap.mjs')));
@@ -56,6 +74,7 @@ for (const route of paths) {
  await import(pathToFileURL(resolve(target,'journey.mjs')).href+'?smoke='+count);
  const assertPage=()=>{assert.equal(ids.app.querySelectorAll('h1').length,1,route);assert.ok(ids.app.querySelectorAll('a').length>0,route);assert.ok(ids.app.querySelectorAll('p').length>0,route);if(profileIds.has(route)){const sections=ids.app.querySelectorAll('section');assert.ok(sections.some(n=>n.id==='evidence'),route+' evidence');assert.ok(sections.some(n=>n.id==='preparation-budget'),route+' budget');}if(route&&route!=='nonexistent'){assert.ok(ids.app.querySelectorAll('details').length>=3,route);assert.ok(ids.app.querySelectorAll('h2').length>=3,route)}};
  assertPage();
+ if(PHASE_ACTIONS[route])assert.equal(ids.app.querySelectorAll('div').filter(e=>e.className==='phase-checklist').length,6,route+' concrete phases');
  for(const button of langs){button.events.click();assertPage();assert.equal(document.documentElement.lang,button.dataset.lang);interactions++;}
  for(const select of ids.app.querySelectorAll('select'))if(select.events.change){select.value=select.children.at(-1).value;select.events.change();interactions++}
  count++;
