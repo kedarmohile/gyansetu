@@ -32,7 +32,7 @@ const records=new Map([...a,...b].map(r=>[r.id,r]));
 for(const p of PROFILES){const r=records.get(p.id);assert.ok(r,p.id);assert.equal(r.phases.length,6,p.id);for(const phase of r.phases)for(const l of ['mr','hi','en'])assert.ok(phase.title[l]&&phase.body[l],p.id+':'+l)}
 for(const r of [...a,...b])if(!paths.includes(r.id))paths.push(r.id);
 const {PHASE_ACTIONS}=await import(pathToFileURL(resolve(target,'phase-actions.mjs')));
-assert.equal(Object.keys(PHASE_ACTIONS).length,7);
+assert.equal(Object.keys(PHASE_ACTIONS).length,17);
 let actionCount=0;
 for(const [id,phases] of Object.entries(PHASE_ACTIONS)){
  assert.ok(records.has(id),id);
@@ -48,7 +48,7 @@ for(const [id,phases] of Object.entries(PHASE_ACTIONS)){
   actionCount+=step.steps.length;
  }
 }
-console.log('Action checklist coverage:',Object.keys(PHASE_ACTIONS).length,'pathways, 42 phases,',actionCount,'actions');
+console.log('Action checklist coverage:',Object.keys(PHASE_ACTIONS).length,'pathways,',Object.keys(PHASE_ACTIONS).length*6,'phases,',actionCount,'actions');
 const {EDUCATION_EVIDENCE}=await import(pathToFileURL(resolve(target,'enrichment-education.mjs')));
 const {LIVELIHOOD_EVIDENCE}=await import(pathToFileURL(resolve(target,'enrichment-livelihood.mjs')));
 const {LIVELIHOOD_GAP}=await import(pathToFileURL(resolve(target,'livelihood-gap.mjs')));

@@ -12,7 +12,7 @@ import {EDUCATION_EVIDENCE} from './enrichment-education.mjs?v=20261223-2';
 import {LIVELIHOOD_EVIDENCE} from './enrichment-livelihood.mjs?v=20261223-2';
 import {LIVELIHOOD_GAP} from './livelihood-gap.mjs?v=20261223-2';
 import {EDUCATION_GAP} from './education-gap.mjs?v=20261223-2';
-import {PHASE_ACTIONS,PHASE_ACTION_LABELS as PA} from './phase-actions.mjs?v=20261223-4';
+import {PHASE_ACTIONS,PHASE_ACTION_LABELS as PA} from './phase-actions.mjs?v=20261223-5';
 import contentA from './content-a.mjs';
 import contentB from './content-b.mjs';
 import {tr,local,getLang,hrefFor,safeUrl,calculateCosts,validCost,walk,findById,search} from './journey-core.mjs';
@@ -225,7 +225,7 @@ function routeEvidence(id,profile,record){
 }
 function branchNav(n){return n.children||[]}
 function render(){
- document.documentElement.dataset.journeyRelease='20261223-4';document.documentElement.lang=lang;document.getElementById('skip').textContent=t('skip');document.getElementById('all-paths').textContent=t('home');document.getElementById('all-paths').href=hrefFor(null,lang);document.getElementById('old-guide').textContent=t('guide');document.getElementById('old-guide').href='../guide.html?lang='+lang;document.querySelectorAll('#languages button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
+ document.documentElement.dataset.journeyRelease='20261223-5';document.documentElement.lang=lang;document.getElementById('skip').textContent=t('skip');document.getElementById('all-paths').textContent=t('home');document.getElementById('all-paths').href=hrefFor(null,lang);document.getElementById('old-guide').textContent=t('guide');document.getElementById('old-guide').href='../guide.html?lang='+lang;document.querySelectorAll('#languages button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
  const id=params.get('path'),found=id?findById(tree,id):null;app.replaceChildren();
  const footer=document.getElementById('footer');footer.replaceChildren(h('p',t('foot')),a(t('home'),hrefFor(null,lang)),a(t('guide'),'../guide.html?lang='+lang));
  if(!found){delete app.dataset.journeyGroup;document.title=t('title')+' · GyanSetu';add(app,add(h('div',null,'hero'),h('h1',t('title')),h('p',t('intro'))));if(id)add(app,h('p',t('missing'),'notice warning'));searchBox(app);branchCards(app,tree);return}
