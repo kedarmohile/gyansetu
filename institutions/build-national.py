@@ -30,7 +30,7 @@ def records(path, kind):
             if kind=="school":
                 if r["source"]!="UDISE" or r["duplicate_status"]: continue
                 code=clean(r["udise_code"]);name=clean(r["school_name"]);state=clean(r["igod_state_name"]);district=clean(r["igod_district_name"])
-                if not re.fullmatch(r"[0-9A-Za-z]{5,20}",code): raise ValueError("Unexpected UDISE code")
+                if not code or len(code)>64 or not code.isprintable(): raise ValueError("Missing or invalid UDISE record identifier")
                 pin=clean(r["pincode"])
                 grade=[clean(r["class_frm"]),clean(r["class_to"])]
                 extra=[pin if re.fullmatch(r"[1-9][0-9]{5}",pin) else "", "-".join(grade) if all(x.isdigit() for x in grade) and grade!=["0","0"] else ""]
