@@ -2,6 +2,7 @@
 <nav class="row"><a href="../journeys/">GyanSetu Journeys</a><a href="../fees.html">Education cost calculator</a></nav>
 <h1 id="title">India institution directory</h1><label>Language / भाषा<select id="language"><option value="en">English</option><option value="mr">मराठी</option><option value="hi">हिन्दी</option></select></label>
 <p id="note" class="note"></p><p id="status" role="status" aria-live="polite"></p>
+<section aria-labelledby="pin-title"><h2 id="pin-title">Find your district by PIN</h2><p id="pin-note"></p><label><span id="pin-label">Six-digit PIN</span><input id="pin" inputmode="numeric" autocomplete="off" maxlength="6" type="text"></label><button type="button" id="pin-find">Find district</button><p id="pin-status" role="status" aria-live="polite"></p><div id="pin-results"></div><a id="pin-source" href="https://github.com/IndiaPost/pin">India Post public directory</a></section>
 <label><span id="kind-label">Institution type</span><select id="kind"><option value="college">Colleges</option><option value="school">Schools</option></select></label>
 <label><span id="state-label">State / administering body</span><select id="state"></select></label>
 <label><span id="district-label">District / administrative region</span><select id="district"></select></label>
@@ -9,4 +10,4 @@
 <label><span id="search-label">Search loaded district (name, code, PIN)</span><input id="query" type="search"></label>
 <p id="count" aria-live="polite"></p><ol id="records"></ol>
 <p id="coverage"></p><p><a id="official" href="https://dashboard.aishe.gov.in/hedirectory/#/institutionDirectory">Official directory</a></p>
-</main><script type="module" src="./directory-ui.mjs"></script></body></html>
+</main><script type="module" src="./directory-ui.mjs?v=20261224-1"></script></body></html>
