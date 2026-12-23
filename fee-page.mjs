@@ -1,4 +1,4 @@
-import {renderFeeEvidence} from './institutions/fee-evidence-ui.mjs';
+import {renderFeeEvidence} from './institutions/fee-evidence-ui.mjs?v=20261223-8';
 import {renderCostFactors} from './institutions/cost-factors-ui.mjs';
 import {DEFAULTS,PRESETS,LIVING,estimate} from './fee-estimator.mjs';
 const words={
