@@ -8,3 +8,22 @@
 
 /* Keep scrollable tables inside the grid at narrow widths. */
 .route-layout>div,.route-layout>.side{min-width:0}.route-layout .section{overflow-wrap:anywhere}.actions{margin-bottom:16px}
+/* Compact mobile targets and predictable flex sizing for translated content. */
+.table-scroll:focus-visible{outline:3px solid #976800;outline-offset:2px}
+.section-nav a{min-height:44px}
+@media(max-width:600px){#languages{min-width:0;flex-wrap:wrap}.filter-row>div,.cost-totals div>*{min-width:0}.cost-totals div>span{overflow-wrap:anywhere}.phase-actions button{flex:1 1 130px}.table-scroll th,.table-scroll td{min-width:78px}.table-scroll th:first-child{min-width:112px}}
+/* Channel identity: restrained, high-contrast accents; actions retain brand green. */
+[data-journey-group="streams"]{--accent:#174b73;--tint:#eaf2fa}
+[data-journey-group="careers"]{--accent:#60467b;--tint:#f1ecf7}
+[data-journey-group="exams"]{--accent:#315273;--tint:#edf2f8}
+[data-journey-group="study"]{--accent:#276b67;--tint:#e8f4f2}
+[data-journey-group="farm"]{--accent:#376237;--tint:#edf4e7}
+[data-journey-group="business"]{--accent:#83571d;--tint:#faf1df}
+[data-journey-group="work"]{--accent:#41546c;--tint:#edf1f6}
+[data-journey-group="digital"]{--accent:#51458c;--tint:#efedfa}
+[data-journey-group="community"]{--accent:#814458;--tint:#faedf1}
+.group-card[data-journey-group]{border-top:4px solid var(--accent);min-width:0}.group-card[data-journey-group]>h2 a,.group-card[data-journey-group]>h3 a,.hero-visual h1{color:var(--accent,var(--deep))}.group-card:has(.journey-photo){background:linear-gradient(180deg,var(--tint),white 55%)}
+.hero-visual{max-width:none;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(240px,1fr);gap:24px;align-items:center}.hero-copy{min-width:0}
+.journey-photo{margin:0 0 10px;min-width:0}.journey-photo-image{background-color:var(--tint,#edf5ed);background-position:center;background-size:cover;aspect-ratio:3.6/1;border-radius:10px}.journey-photo figcaption{font-size:.72rem;color:var(--muted);margin-top:4px}.hero-visual .journey-photo-image{aspect-ratio:3/1}.hero-visual .journey-photo{margin:0}
+[data-journey-group] .phase-num{background:var(--accent,var(--deep))}[data-journey-group] .section-title{color:var(--accent,var(--deep))}.section#evidence{border-top:3px solid #315273}.section#preparation-budget{border-top:3px solid #83571d}
+@media(max-width:650px){.hero-visual{grid-template-columns:1fr;gap:12px}.hero-visual .journey-photo-image{aspect-ratio:3.6/1}.journey-visual{min-width:0}}

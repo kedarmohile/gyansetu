@@ -7,9 +7,11 @@ import {PORTALS,STAGES,TYPES,DESTINATIONS,SECURITY,findScholarships,findLoans,GO
 import {findColleges,REGIONS} from '../knowledge/enrichment/study/regional.mjs';
 import {budgetFor,COST_ROWS,BUDGET_LABELS} from './budget.mjs';
 import {CATALOG_FALLBACK} from './catalog-fallback.mjs';
-import {preparationBudget,PREPARATION_TEXT} from './path-economics.mjs';
-import {EDUCATION_EVIDENCE} from './enrichment-education.mjs';
-import {LIVELIHOOD_EVIDENCE} from './enrichment-livelihood.mjs';
+import {preparationBudget,PREPARATION_TEXT} from './path-economics.mjs?v=20261223-2';
+import {EDUCATION_EVIDENCE} from './enrichment-education.mjs?v=20261223-2';
+import {LIVELIHOOD_EVIDENCE} from './enrichment-livelihood.mjs?v=20261223-2';
+import {LIVELIHOOD_GAP} from './livelihood-gap.mjs?v=20261223-2';
+import {EDUCATION_GAP} from './education-gap.mjs?v=20261223-2';
 import contentA from './content-a.mjs';
 import contentB from './content-b.mjs';
 import {tr,local,getLang,hrefFor,safeUrl,calculateCosts,validCost,walk,findById,search} from './journey-core.mjs';
@@ -68,10 +70,14 @@ function displaySources(body,src){const list=h('ul',null,'source-list');for(cons
 function labeled(body,key,value){const v=L(value);if(v)add(body,h('h3',L(SUPPORT_UI[key]||T[key]||key)),h('p',v))}
 function sourceOf(r){return r?.source?[r.source]:[]}
 
+const groupNames=new Set(['streams','careers','exams','study','farm','business','work','digital','community']);
+function journeyGroup(n,profile,parents=[]){const g=profile?.group||parents[0]?.id?.replace(/^group-/,'')||n.id.replace(/^group-/,'');return groupNames.has(g)?g:'careers'}
+function journeyPhoto(group){const fig=h('figure',null,'journey-photo'),pic=h('div',null,'journey-photo-image');pic.dataset.photo=group;pic.setAttribute('role','img');pic.setAttribute('aria-label',L(tr('Illustrative scene of education, work or community life in rural India','ग्रामीण भारतातील शिक्षण, काम किंवा समाजजीवनाचे प्रातिनिधिक दृश्य','ग्रामीण भारत में शिक्षा, काम या सामुदायिक जीवन का उदाहरणात्मक दृश्य')));add(fig,pic,h('figcaption',L(tr('Illustrative image','प्रातिनिधिक चित्र','उदाहरणात्मक चित्र'))));return fig}
 function branchCards(container,children){
  const grid=h('div',null,'group-grid');
  for(const n of children){
   const card=h('article',null,'group-card');
+  const g=journeyGroup(n,profiles.get(n.profileId));card.dataset.journeyGroup=g;if(groupNames.has(n.id.replace(/^group-/,''))&&n.id.startsWith('group-'))card.append(journeyPhoto(g));
   add(card,add(h(children.length>1?'h2':'h3'),routeLink(n)));
   if(n.children){const ul=h('ul');for(const c of n.children)add(ul,add(h('li'),routeLink(c)));card.append(ul)}
   else {const p=profiles.get(n.profileId),r=content.get(n.profileId);const desc=L(r?.overview||p?.overview);if(desc)add(card,h('p',desc,'muted'))}
@@ -179,17 +185,17 @@ const evidenceLabels={
  outcome:tr('Career outcomes and pathways','करिअर संधी व पुढील मार्ग','करियर के परिणाम और आगे के रास्ते')
 };
 const evidenceMissing=tr('No route-specific verified reference is published here yet. Use the official directory below.','या मार्गासाठी स्वतंत्र पडताळलेला संदर्भ अद्याप येथे प्रकाशित नाही. खालील अधिकृत दुवे वापरा.','इस मार्ग के लिए अलग सत्यापित संदर्भ अभी यहाँ प्रकाशित नहीं है। नीचे आधिकारिक लिंक देखें।');
-const generalEvidenceNote=tr('Published examples describe individual experiences, not guaranteed results. Check official dates, eligibility and current fees before committing.','प्रकाशित उदाहरणे वैयक्तिक अनुभव आहेत, परिणामांची हमी नाही. निर्णयापूर्वी अधिकृत तारखा, पात्रता व चालू शुल्क तपासा.','प्रकाशित उदाहरण व्यक्तिगत अनुभव हैं, परिणामों की गारंटी नहीं। निर्णय से पहले आधिकारिक तारीखें, पात्रता और वर्तमान शुल्क जाँचें।');
+const generalEvidenceNote=tr('Published examples describe individual experiences or programme outcomes, not guaranteed results. Check official dates, eligibility and current fees before committing.','प्रकाशित उदाहरणे वैयक्तिक अनुभव किंवा कार्यक्रमांचे परिणाम दर्शवतात; परिणामांची हमी नाही. निर्णयापूर्वी अधिकृत तारखा, पात्रता व चालू शुल्क तपासा.','प्रकाशित उदाहरण व्यक्तिगत अनुभव या कार्यक्रम के परिणाम हैं, न कि परिणामों की गारंटी। निर्णय से पहले आधिकारिक तारीखें, पात्रता और वर्तमान शुल्क जाँचें।');
 function preparationSection(id,group){
  const b=preparationBudget(id,group),P=PREPARATION_TEXT,box=h('section',null,'section');box.id='preparation-budget';
  add(box,h('h2',L(P.title),'section-title'),h('p',L(b.span),'notice'));
- const table=h('table'),thead=h('thead'),hr=h('tr');add(hr,h('th',L(tr('Expense','खर्च','खर्च'))),...P.columns.map(c=>h('th',L(c),'numeric')));thead.append(hr);table.append(thead);
+ const table=h('table'),thead=h('thead'),hr=h('tr');add(hr,h('th',L(tr('Expense','खर्च','खर्च'))),...P.columns.map(c=>h('th',L(c),'numeric')));for(const th of hr.children)th.scope='col';thead.append(hr);table.append(thead);
  const tb=h('tbody');
  for(const [label,values] of [...b.items,[P.reserve,b.reserve],[P.total,b.total]]){const row=h('tr'),th=h('th',L(label));th.scope='row';row.append(th);values.forEach(v=>row.append(h('td',money(v),'numeric')));tb.append(row)}
- table.append(tb);add(box,add(h('div',null,'table-scroll'),table),h('p',L(P.note),'smallprint'));return box;
+ table.append(tb);const scroll=add(h('div',null,'table-scroll'),table);scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label',L(P.title));add(box,scroll,h('p',L(P.note),'smallprint'));return box;
 }
 function routeEvidence(id,profile,record){
- const records=[...(EDUCATION_EVIDENCE[id]||[]),...(LIVELIHOOD_EVIDENCE[id]||[])];
+ const records=[...(EDUCATION_EVIDENCE[id]||[]),...(LIVELIHOOD_EVIDENCE[id]||[]),...(LIVELIHOOD_GAP[id]||[]),...(EDUCATION_GAP[id]||[])];
  const box=h('section',null,'section');box.id='evidence';add(box,h('h2',L(evidenceTitle),'section-title'),h('p',L(generalEvidenceNote),'smallprint'));
  for(const kind of ['case','scheme','cost','outcome']){
   const matches=records.filter(r=>r.kind===kind&&safeUrl(r.url));
@@ -202,13 +208,13 @@ function routeEvidence(id,profile,record){
 }
 function branchNav(n){return n.children||[]}
 function render(){
- document.documentElement.lang=lang;document.getElementById('skip').textContent=t('skip');document.getElementById('all-paths').textContent=t('home');document.getElementById('all-paths').href=hrefFor(null,lang);document.getElementById('old-guide').textContent=t('guide');document.getElementById('old-guide').href='../guide.html?lang='+lang;document.querySelectorAll('#languages button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
+ document.documentElement.dataset.journeyRelease='20261223-2';document.documentElement.lang=lang;document.getElementById('skip').textContent=t('skip');document.getElementById('all-paths').textContent=t('home');document.getElementById('all-paths').href=hrefFor(null,lang);document.getElementById('old-guide').textContent=t('guide');document.getElementById('old-guide').href='../guide.html?lang='+lang;document.querySelectorAll('#languages button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
  const id=params.get('path'),found=id?findById(tree,id):null;app.replaceChildren();
  const footer=document.getElementById('footer');footer.replaceChildren(h('p',t('foot')),a(t('home'),hrefFor(null,lang)),a(t('guide'),'../guide.html?lang='+lang));
- if(!found){document.title=t('title')+' · GyanSetu';add(app,add(h('div',null,'hero'),h('h1',t('title')),h('p',t('intro'))));if(id)add(app,h('p',t('missing'),'notice warning'));searchBox(app);branchCards(app,tree);return}
+ if(!found){delete app.dataset.journeyGroup;document.title=t('title')+' · GyanSetu';add(app,add(h('div',null,'hero'),h('h1',t('title')),h('p',t('intro'))));if(id)add(app,h('p',t('missing'),'notice warning'));searchBox(app);branchCards(app,tree);return}
  const {node,parents}=found,profileId=node.profileId,record=content.get(profileId||node.id),profile=profiles.get(profileId),title=L(record?.title||node.label);
  document.title=title+' · GyanSetu';const crumbs=h('nav',null,'breadcrumbs');crumbs.setAttribute('aria-label',t('home'));add(crumbs,a(t('home'),hrefFor(null,lang)));for(const p of parents)add(crumbs,h('span','›'),routeLink(p));add(crumbs,h('span','›'),h('span',title));
- const hero=add(h('div',null,'hero'),h('h1',title),h('p',L(record?.overview||profile?.overview)||t('browseIntro')));add(app,crumbs,hero);
+ const group=journeyGroup(node,profile,parents);app.dataset.journeyGroup=group;const hero=add(h('div',null,'hero hero-visual'),add(h('div',null,'hero-copy'),h('h1',title),h('p',L(record?.overview||profile?.overview)||t('browseIntro'))),journeyPhoto(group));add(app,crumbs,hero);
  const ids=memberIds(node),src=[...new Map([...sourceUnion(ids),...(record?.sources||[])].filter(s=>safeUrl(s.url)).map(s=>[s.url,s])).values()],b=profileId?budgetFor(['computer-science','civil-engineering','mechanical-engineering','electronics-engineering','ai-data-science'].includes(profileId)?'engineer':profileId):null;
  const education=profileId?Boolean(b||record?.cost||degree.has(profileId)||junior.has(profileId)||diploma.has(profileId)||pg.has(profileId)):['streams','study','careers','exams','work'].includes(node.id.split('-')[1]);
  const college=profileId?fields[profileId]:['streams','study'].includes(node.id.split('-')[1])?'all':null;

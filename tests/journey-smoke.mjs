@@ -33,12 +33,14 @@ for(const p of PROFILES){const r=records.get(p.id);assert.ok(r,p.id);assert.equa
 for(const r of [...a,...b])if(!paths.includes(r.id))paths.push(r.id);
 const {EDUCATION_EVIDENCE}=await import(pathToFileURL(resolve(target,'enrichment-education.mjs')));
 const {LIVELIHOOD_EVIDENCE}=await import(pathToFileURL(resolve(target,'enrichment-livelihood.mjs')));
+const {LIVELIHOOD_GAP}=await import(pathToFileURL(resolve(target,'livelihood-gap.mjs')));
+const {EDUCATION_GAP}=await import(pathToFileURL(resolve(target,'education-gap.mjs')));
 const {preparationBudget}=await import(pathToFileURL(resolve(target,'path-economics.mjs')));
 const profileIds=new Set([...PROFILES.map(p=>p.id),...[...a,...b].filter(p=>!p.id.startsWith('group-')).map(p=>p.id)]);
 assert.equal(profileIds.size,74);
 const coverage={case:0,scheme:0,cost:0,outcome:0};
 for(const id of profileIds){
- const items=[...(EDUCATION_EVIDENCE[id]||[]),...(LIVELIHOOD_EVIDENCE[id]||[])];
+ const items=[...(EDUCATION_EVIDENCE[id]||[]),...(LIVELIHOOD_EVIDENCE[id]||[]),...(LIVELIHOOD_GAP[id]||[]),...(EDUCATION_GAP[id]||[])];
  assert.ok(items.length,id+' source evidence');
  for(const r of items){assert.ok(Object.hasOwn(coverage,r.kind));assert.ok(safeUrl(r.url),id+' URL');for(const l of ['en','mr','hi'])assert.ok(r.title[l]?.trim()&&r.body[l]?.trim(),id+' '+l)}
  for(const k of Object.keys(coverage))if(items.some(r=>r.kind===k))coverage[k]++;
@@ -46,6 +48,7 @@ for(const id of profileIds){
  assert.ok(budget.total.every((n,i)=>Number.isFinite(n)&&n>=0&&(!i||n>=budget.total[i-1])));
  for(let i=0;i<3;i++)assert.equal(budget.total[i],budget.items.reduce((sum,entry)=>sum+entry[1][i],0)+budget.reserve[i]);
 }
+for(const k of Object.keys(coverage))assert.equal(coverage[k],74,k+' coverage');
 console.log('Evidence references by kind:',coverage,'budget coverage:',profileIds.size);
 let count=0;let interactions=0;
 for (const route of paths) {

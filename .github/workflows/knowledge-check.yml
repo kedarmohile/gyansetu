@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'knowledge/**'
+      - 'journeys/**'
+      - 'tests/journey-smoke.mjs'
+      - 'tests/journey-mobile.mjs'
       - 'guide*'
       - '*.html'
       - 'assets/**'
@@ -17,6 +20,9 @@ on:
   pull_request:
     paths:
       - 'knowledge/**'
+      - 'journeys/**'
+      - 'tests/journey-smoke.mjs'
+      - 'tests/journey-mobile.mjs'
       - 'guide*'
       - '*.html'
       - 'assets/**'
@@ -50,6 +56,8 @@ jobs:
           node --check guide.mjs
           node --check dashboard.mjs
           node --check fee-page.mjs
+      - name: Validate every multilingual journey
+        run: node tests/journey-smoke.mjs
       - name: Test knowledge and guidance
         run: node --test guidance-engine.test.mjs fee-estimator.test.mjs knowledge/*.test.mjs knowledge/enrichment/study/*.test.mjs ticketing/metrics-policy.test.mjs
       - name: Test WhatsApp and private ticketing (synthetic fixtures only)
@@ -65,3 +73,21 @@ jobs:
           else
             node scripts/check-sources.mjs
           fi
+
+  mobile-journeys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned mobile browser test tooling
+        run: |
+          npm install --no-save --package-lock=false playwright@1.62.1
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y fonts-noto-core
+      - name: Exercise 74 pathways at four mobile widths in three languages
+        run: node tests/journey-mobile.mjs
