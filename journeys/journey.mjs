@@ -1,3 +1,4 @@
+import {directorySources,SOURCE_REGIONS} from '../institutions/sources.mjs';
 import {GROUPS,PROFILES} from '../knowledge/catalog.mjs';
 import {buildTree} from '../knowledge/tree.mjs';
 import {roadmapFor} from '../knowledge/roadmaps.mjs';
@@ -148,6 +149,14 @@ function funding(dest){
  function render(){results.replaceChildren();const items=findLoans({where:where.select.value,security:security.select.value});if(!items.length)results.append(h('p',t('noMatch')));for(const l of items){const {d,body}=rec(l.name);add(body,h('p',L(l.summary)),h('p',L(l.condition)),h('p',L(l.check),'notice'));displaySources(body,sourceOf(l));results.append(d)}}where.select.addEventListener('change',render);security.select.addEventListener('change',render);render();
  const {d,body}=rec(L(WMS.title));add(body,h('p',L(WMS.detail)),h('p',L(WMS.action)));displaySources(body,[WMS.contact,WMS.intake]);box.append(d);return box
 }
+function institutionDirectory(){
+ const box=h('section',null,'section');box.id='institution-directory';
+ const title=tr('Find and verify schools and colleges','शाळा व महाविद्यालये शोधा आणि पडताळा','स्कूल और कॉलेज खोजें तथा सत्यापित करें');
+ const f=filter(tr('Select state','राज्य निवडा','राज्य चुनें'),SOURCE_REGIONS,'all'),results=h('div',null,'cards-small');
+ add(box,h('h2',L(title),'section-title'),h('p',L(tr('Search the official nationwide directories first, then confirm programme approval, admissions and fees. These are live official portals, not a copied complete local database.','प्रथम अधिकृत देशव्यापी निर्देशिका शोधा, नंतर अभ्यासक्रम मान्यता, प्रवेश व शुल्क पडताळा. हे अधिकृत पोर्टल आहेत, संपूर्ण स्थानिक डेटाबेस नाही.','पहले आधिकारिक देशव्यापी निर्देशिकाएँ खोजें, फिर पाठ्यक्रम मंजूरी, प्रवेश और फीस जाँचें। ये आधिकारिक पोर्टल हैं, पूरी स्थानीय डेटाबेस प्रति नहीं।'))),f.wrap,results);
+ function draw(){results.replaceChildren();for(const s of directorySources(f.select.value)){const card=h('div',null,'notice');add(card,h('strong',s.name),h('p',L(s.purpose)),ext(L(tr('Open official portal','अधिकृत पोर्टल उघडा','आधिकारिक पोर्टल खोलें')),s.url));results.append(card)}}
+ f.select.addEventListener('change',draw);draw();return box
+}
 function regional(field){
  const box=section('regional','regional'),r=filter(T.region,REGIONS,'all'),results=h('div',null,'cards-small');
  add(box,h('p',t('regionalNote')),r.wrap,results);
@@ -243,6 +252,7 @@ function render(){
  else {const related=parents.at(-1)?.children?.filter(x=>x!==node)||[];if(related.length){const links=section('related','related'),ul=h('ul',null,'subtree-list');for(const n of related)add(ul,add(h('li'),routeLink(n)));add(links,ul);side.append(links)}}
  if(education){add(main,costSection(record,b),scholarships(stageFor(profileId)),funding(profileId==='abroad'?'abroad':profileId?'india':'all'))}
  if(profileId)add(main,preparationSection(profileId,profile?.group),routeEvidence(profileId,profile,record));
+ if(education)add(main,institutionDirectory());
  if(college)add(main,regional(college));
  add(main,successCases(profile?.group||node.id.split('-')[1]));add(side,currentSection(ids,src),officials(src),helpCard());app.append(layout)
 }
