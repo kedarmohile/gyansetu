@@ -42,10 +42,15 @@ class FeeImportTest(unittest.TestCase):
         def aligned(code, course='CS-Computer Science'):
             return (code+'  Demo College').ljust(70)+course.ljust(40)+' 1 1 0 1000 100 1100'
         rows='\n\n'.join(aligned(code) for code in ('E901','E902','E903'))
-        rows+='\n\n'+' '*70+'CI-Computer Science (AI &\n'+aligned('E904','')+'\n'+' '*70+'Machine Learning)'+'\n\nTotal 4 4 0\nPage 1 of 1\f'
+        rows+='\n'+' '*70+'CI-Computer Science (AI &\n'+aligned('E904','')+'\n'+' '*70+'Machine Learning)'+'\n\nTotal 4 4 0\nPage 1 of 1\f'
         records=comedk.parse_matrix(HEADER+rows, **{**CONFIG,'expected_pages':1,'expected_seats':(4,4,0)})
         self.assertEqual(records[-1]['program'],'Computer Science (AI & Machine Learning)')
         self.assertEqual(records[-1]['institution'],'Demo College')
+        # Name column can wrap around the same centered anchor independently of course text.
+        more='\n\n'.join(aligned(code) for code in ('E901','E902','E903'))+'\n'
+        more+='      Very Long College Name'.ljust(70)+'\n'+'E904'.ljust(70)+'CS-Computer Science'.ljust(40)+' 1 1 0 1000 100 1100\n      City Campus\n\nTotal 4 4 0\nPage 1 of 1\f'
+        records=comedk.parse_matrix(HEADER+more, **{**CONFIG,'expected_pages':1,'expected_seats':(4,4,0)})
+        self.assertEqual(records[-1]['institution'],'Very Long College Name City Campus')
     def test_reject_invalid(self):
         for text in [
             fixture().replace("1,20,000", "1,21,000"),
@@ -78,3 +83,4 @@ class FeeImportTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
