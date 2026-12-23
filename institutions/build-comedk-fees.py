@@ -14,6 +14,7 @@ import pathlib
 import re
 import subprocess
 from urllib.parse import urlsplit
+from collections import Counter
 
 SOURCE = "https://mail.comedk.org/uploads/Engineering-Final-Seat-Availability%20%26%20Fee-before-start-of-Round-1.%20Notified-on-14.07.2026.pdf"
 GUIDE = "https://comedk.org/uploads/Counselling_Process_Quick_Guide_2026_-_Version_1_0.pdf"
@@ -51,16 +52,17 @@ def is_header(line):
     return bool(tokens) and tokens <= {"college", "code", "name", "course", "total", "seats", "gm", "kkr", "tuition", "other", "fee", "₹"}
 
 
-def parse_row(lines, *, page, date, year, source):
+def parse_row(lines, *, page, date, year, source, course_column=None):
     """Accept flat extracted rows or layout rows with wrapped cells.
 
     Numeric columns can be on the first or last line. The double-space aligned
     course cell in layout mode lets us separate simultaneous college/course wraps.
     Ambiguous course-code boundaries are rejected.
     """
-    first = CODE.match(lines[0])
-    if not first:
-        raise ValueError(f"Page {page}: missing college code")
+    anchors=[(i,CODE.match(line)) for i,line in enumerate(lines) if CODE.match(line)]
+    if len(anchors)!=1:
+        raise ValueError(f"Page {page}: expected one college code")
+    code_index,first=anchors[0]
     code = first.group(1)
     numeric = []
     pieces = []
@@ -70,7 +72,7 @@ def parse_row(lines, *, page, date, year, source):
             numeric.append(tail.groups())
             line = line[:tail.start()]
         # Preserve columns by blanking college code in place.
-        if i == 0:
+        if i == code_index:
             line = " " * first.end() + line[first.end():]
         pieces.append(line.rstrip())
     if len(numeric) != 1:
@@ -90,6 +92,11 @@ def parse_row(lines, *, page, date, year, source):
     # In fixed-column pdftotext output choose the beginning of the visually
     # separated course column rather than a hyphen inside the college name.
     aligned = [(i, m) for i, m in candidates if re.search(r"\s{2,}$", pieces[i][:m.start()])]
+    # Actual PDF has a stable course column across each page; use that to disambiguate AI/ML hyphens inside titles or college names.
+    if course_column is not None:
+        fixed=[(i,m) for i,line in enumerate(pieces) for m in COURSE.finditer(line) if abs(m.start()-course_column)<=1]
+        if len(fixed)==1:
+            aligned=fixed
     if len(aligned) == 1:
         i, m = aligned[0]
         col = m.start()
@@ -104,7 +111,7 @@ def parse_row(lines, *, page, date, year, source):
         flat = normal(" ".join(pieces))
         matches = list(COURSE.finditer(flat))
         if len(matches) != 1:
-            raise ValueError(f"Page {page} {code}: ambiguous college/course split")
+            raise ValueError(f"Page {page} {code}: ambiguous college/course split ({pieces!r}, expected course column {course_column})")
         match = matches[0]
         college_text = normal(flat[:match.start()])
         course_text = flat[match.start():]
@@ -157,11 +164,17 @@ def parse_matrix(text, *, year="2026-27", notice="2026-07-14", source=SOURCE,
             raise ValueError(f"Page {page_num}: notification date mismatch")
         if not re.search(r"Engineering\s*-\s*Final\s+Seat\s+Availability.*?Round\s+1", page, re.I | re.S):
             raise ValueError(f"Page {page_num}: not the final engineering Round 1 matrix")
+        # Column positions repeat across many actual rows. Synthetic/plain text may not have a column.
+        positions=Counter(m.start() for line in page.splitlines() if CODE.match(line) for m in COURSE.finditer(line) if m.start()>=30 and line[m.start()-2:m.start()].isspace())
+        course_column=None
+        if positions and positions.most_common(1)[0][1]>=3:
+            course_column=positions.most_common(1)[0][0]
         row = []
+        prefix = []
         def flush():
             if not row:
                 return
-            rec = parse_row(row, page=page_num, date=date, year=year, source=source)
+            rec = parse_row(row, page=page_num, date=date, year=year, source=source, course_column=course_column)
             key = (rec["code"], rec["courseCode"])
             if key in seen:
                 raise ValueError(f"Duplicate college/course key: {key}")
@@ -170,9 +183,16 @@ def parse_matrix(text, *, year="2026-27", notice="2026-07-14", source=SOURCE,
             row.clear()
         in_notes = False
         have_row = False
-        for raw in page.splitlines():
+        raw_lines=page.splitlines()
+        for line_index, raw in enumerate(raw_lines):
             line = raw.strip()
-            if not line or FOOT.search(line):
+            if FOOT.search(line):
+                continue
+            if not line:
+                if course_column is not None:
+                    flush()
+                    if prefix:
+                        raise ValueError(f'Page {page_num}: orphaned wrapped row')
                 continue
             if in_notes:
                 continue  # no data rows are permitted following the grand total
@@ -180,8 +200,20 @@ def parse_matrix(text, *, year="2026-27", notice="2026-07-14", source=SOURCE,
                 if totals is not None:
                     raise ValueError("Matrix rows after grand total")
                 flush()
+                row.extend(prefix)
+                prefix.clear()
                 row.append(raw)
                 have_row = True
+                continue
+            # The institution is also vertically centered: if the next code
+            # line has an empty name cell, its preceding name line belongs to it.
+            next_line=raw_lines[line_index+1] if line_index+1<len(raw_lines) else ''
+            next_code=CODE.match(next_line)
+            next_blank_name=(course_column is not None and next_code and
+                not next_line[next_code.end():course_column-1].strip() and raw[:course_column-1].strip())
+            if course_column is not None and (next_blank_name or any(abs(m.start()-course_column)<=1 for m in COURSE.finditer(raw))):
+                flush()
+                prefix.append(raw)
                 continue
             grand = GRAND.fullmatch(line)
             if grand:
@@ -195,14 +227,26 @@ def parse_matrix(text, *, year="2026-27", notice="2026-07-14", source=SOURCE,
                 if (DATE.search(line) or COL_HEADER.fullmatch(line)
                     or is_header(line) or re.match(r"^Engineering\s*-", line, re.I)):
                     continue
+                if course_column is not None:
+                    prefix.append(raw)
+                    continue
                 raise ValueError(f"Page {page_num}: unexpected pre-row content")
             if row:
                 row.append(raw)
+            elif course_column is not None:
+                prefix.append(raw)
             else:
                 raise ValueError(f"Page {page_num}: unexpected text")
         flush()
         if not have_row:
             raise ValueError(f"Page {page_num}: no matrix data")
+    names = {}
+    programmes = {}
+    for record in records:
+        for mapping,key,value in ((names,record["code"],record["institution"]),(programmes,record["courseCode"],record["program"])):
+            if key in mapping and mapping[key]!=value:
+                raise ValueError(f"Conflicting extracted name for {key}: {mapping[key]!r} vs {value!r}")
+            mapping[key]=value
     if not records:
         raise ValueError("No matrix data")
     actual = tuple(sum(r[k] for r in records) for k in ("seats", "gmSeats", "kkrSeats"))
@@ -255,3 +299,4 @@ if __name__ == "__main__":
     print(json.dumps(build_snapshot(args.input, args.output, source=args.source,
           year=args.year, notice=args.notice, expected_pages=args.pages,
           expected_seats=tuple(args.seat_totals)), indent=2))
+
