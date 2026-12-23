@@ -10,11 +10,12 @@ import {findColleges,REGIONS} from '../knowledge/enrichment/study/regional.mjs';
 import {budgetFor,COST_ROWS,BUDGET_LABELS} from './budget.mjs';
 import {CATALOG_FALLBACK} from './catalog-fallback.mjs';
 import {preparationBudget,PREPARATION_TEXT} from './path-economics.mjs?v=20261223-2';
-import {EDUCATION_EVIDENCE} from './enrichment-education.mjs?v=20261223-2';
+import {EDUCATION_EVIDENCE} from './enrichment-education.mjs?v=20261224-1';
 import {LIVELIHOOD_EVIDENCE} from './enrichment-livelihood.mjs?v=20261223-2';
 import {LIVELIHOOD_GAP} from './livelihood-gap.mjs?v=20261223-2';
 import {EDUCATION_GAP} from './education-gap.mjs?v=20261223-2';
 import {PHASE_ACTIONS,PHASE_ACTION_LABELS as PA} from './phase-actions.mjs?v=20261223-7';
+import {renderExamScholarship} from './exam-scholarship.mjs?v=20261224-1';
 import contentA from './content-a.mjs';
 import contentB from './content-b.mjs';
 import {tr,local,getLang,hrefFor,safeUrl,calculateCosts,validCost,walk,findById,search} from './journey-core.mjs';
@@ -257,6 +258,7 @@ function render(){
  else {const related=parents.at(-1)?.children?.filter(x=>x!==node)||[];if(related.length){const links=section('related','related'),ul=h('ul',null,'subtree-list');for(const n of related)add(ul,add(h('li'),routeLink(n)));add(links,ul);side.append(links)}}
  if(education){add(main,costSection(record,b),scholarships(stageFor(profileId)),funding(profileId==='abroad'?'abroad':profileId?'india':'all'))}
  if(profileId)add(main,preparationSection(profileId,profile?.group),routeEvidence(profileId,profile,record));
+ if(profileId)add(main,renderExamScholarship({profileId,stage:stageFor(profileId),education,lang,h,add,ext,rec}));
  if(education)add(main,institutionDirectory());
  if(college)add(main,regional(college));
  add(main,successCases(profile?.group||node.id.split('-')[1]));add(side,currentSection(ids,src),officials(src),helpCard());app.append(layout)
