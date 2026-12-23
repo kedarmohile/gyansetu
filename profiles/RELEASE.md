@@ -28,3 +28,7 @@ Local checks: node --test profiles/profile.test.mjs. These checks prove catalog 
 - Anonymous Data API read was rejected with HTTP 401 and returned zero rows. Database metadata confirms owner-only SELECT, INSERT, UPDATE and DELETE policies; the anonymous role has no grants. Security advisor returned zero findings. Functional two-account tests are still required.
 - Bundled @supabase/supabase-js 2.121.0 using esbuild 0.28.2; lockfile committed, reproducible SHA-256 c47020c1715f0a0c38bab29115781934da7d265b47a0573e2957686623ef6ec8; npm audit reports zero known vulnerabilities for the installed dependency set. Six profile tests pass. Added draft privacy/deletion disclosures and third-party notices.
 - Prepared Mumbai URL and publishable key in disabled config only. No privileged keys or Google client secret committed. Keep noindex and the draft release gate until an approved adult account completes Google consent, save/reload/delete/signout, and a second account demonstrates isolation; confirm exact callback allowlist and public OAuth publishing before enabling public access.
+
+## Automated release evidence
+
+Run `npm ci`, `npm test`, `npm run build` and `npm audit --audit-level=high` in `profiles/`. The profile-validation workflow repeats these checks and rejects drift in the committed browser bundle. Passing these checks does not establish real user sign-in or cross-account isolation; keep activation gated until the live checks above pass.
