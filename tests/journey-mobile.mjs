@@ -1,0 +1,107 @@
+// Local browser regression only. Run from the site root with Chromium + Playwright installed:
+// node tests/journey-mobile.mjs
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile,stat} from 'node:fs/promises';
+import {resolve,extname,sep,dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)('playwright');
+import {PROFILES} from '../knowledge/catalog.mjs';
+import a from '../journeys/content-a.mjs';
+import b from '../journeys/content-b.mjs';
+
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml'};
+const server=createServer(async (req,res)=>{
+ try {
+   const path=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));
+   if(req.url==='/favicon.ico'){res.writeHead(204).end();return}
+   if(path!==root&&!path.startsWith(root+sep)){res.writeHead(403).end();return}
+   let p=path;if((await stat(p)).isDirectory())p=resolve(p,'index.html');
+   const data=await readFile(p);
+   res.writeHead(200,{'Content-Type':types[extname(p)]||'application/octet-stream','Cache-Control':'no-store'}).end(data);
+ }catch{res.writeHead(404).end()}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const origin='http://127.0.0.1:'+server.address().port;
+const ids=[...new Set([...PROFILES.map(p=>p.id),...[...a,...b].filter(p=>!p.id.startsWith('group-')).map(p=>p.id)])];
+assert.equal(ids.length,74);
+const widths=[320,375,390,768],langs=['en','mr','hi'];
+const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--disable-dev-shm-usage']});
+const failures=[],counts={profiles:0,layouts:0,interactions:0,tables:0,scrollable:0,runtimeErrors:0};
+async function check(page,id,lang,width,stage){
+ await page.setViewportSize({width,height:850});
+ const info=await page.evaluate(()=>{
+  const d=document.documentElement, width=d.clientWidth;
+  const tables=[...document.querySelectorAll('.table-scroll')];
+  const visible=[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden'});
+  const overflow=visible.filter(e=>!e.closest('.table-scroll,.skip,.visually-hidden')&&e.tagName!=='LEGEND').filter(e=>{const r=e.getBoundingClientRect();return r.left< -1.1||r.right>width+1.1}).slice(0,5).map(e=>({tag:e.tagName,id:e.id,cls:String(e.className).slice(0,60),right:Math.round(e.getBoundingClientRect().right),left:Math.round(e.getBoundingClientRect().left)}));
+  const tableBad=tables.filter(e=>{const r=e.getBoundingClientRect();return r.right>width+1.1||r.left< -1.1||!['auto','scroll'].includes(getComputedStyle(e).overflowX)}).length;
+  const controls=[...document.querySelectorAll('button,input,select,summary')].filter(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0}).filter(e=>e.getBoundingClientRect().height<41).map(e=>e.tagName+':'+Math.round(e.getBoundingClientRect().height)).slice(0,6);
+  return {width,scroll:d.scrollWidth,bodyScroll:document.body.scrollWidth,overflow,tableBad,controls,tables:tables.length,scrollable:tables.filter(t=>t.scrollWidth>t.clientWidth+1).length,h1:document.querySelectorAll('h1').length,lang:d.lang,evidence:!!document.querySelector('#evidence'),budget:!!document.querySelector('#preparation-budget')};
+ });
+ counts.layouts++;counts.tables+=info.tables;counts.scrollable+=info.scrollable;
+ const issues=[];
+ if(info.width!==width||info.scroll>width+1||info.bodyScroll>width+1||info.overflow.length)issues.push('horizontal overflow');
+ if(info.tableBad)issues.push('table container');
+ if(info.controls.length)issues.push('small touch controls');
+ if(info.h1!==1||info.lang!==lang||!info.evidence||!info.budget)issues.push('missing expected content');
+ if(issues.length)failures.push({id,lang,width,stage,issues,...info});
+}
+let cursor=0;
+async function worker(){
+ const context=await browser.newContext({viewport:{width:390,height:850},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ await context.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+ const page=await context.newPage();
+ let active='';page.on('pageerror',e=>{counts.runtimeErrors++;failures.push({id:active,error:e.message})});
+ page.on('response',r=>{if(r.url().startsWith(origin+'/')&&!r.ok()&&r.status()!==304)failures.push({id:active,url:r.url(),status:r.status()})});
+ try{
+  for(;;){
+   const index=cursor++;if(index>=ids.length)break;
+   const id=ids[index];active=id;
+   await page.goto(origin+'/journeys/index.html?path='+encodeURIComponent(id)+'&lang=en',{waitUntil:'domcontentloaded'});
+   await page.locator('#evidence').waitFor();
+   for(const lang of langs){
+    // Real language buttons, not URL-only rendering; verify active state and layout.
+    if(lang!=='en'){await page.locator('#languages button[data-lang='+lang+']').click();counts.interactions++}
+    assert.equal(await page.locator('#languages button[data-lang='+lang+']').getAttribute('aria-pressed'),'true',id+':'+lang);
+    // Expand every disclosure to expose long multilingual content and validate responsive containment.
+    await page.evaluate(()=>document.querySelectorAll('#app details').forEach(d=>{d.open=true}));
+    for(const width of widths)await check(page,id,lang,width,'expanded');
+    // Exercise genuine phase controls and check collapse and expansion on a phone width.
+    await page.setViewportSize({width:390,height:850});
+    const phaseButtons=page.locator('.phase-actions button');
+    if(await phaseButtons.count()>=2){
+     // Programmatic click triggers the same DOM events; avoids scrolling very tall pages.
+     await phaseButtons.nth(1).evaluate(e=>e.click());counts.interactions++;
+     assert.equal(await page.locator('.journey-list details[open]').count(),0,id+' phase collapse');
+     await phaseButtons.nth(0).evaluate(e=>e.click());counts.interactions++;
+     assert.equal(await page.locator('.journey-list details[open]').count(),await page.locator('.journey-list details').count(),id+' phase expansion');
+    }
+    // Verify every emitted interactive select can update, without navigating external links.
+    for(const select of await page.locator('#app select').all()){
+     const value=await select.locator('option').last().getAttribute('value');
+     if(value!==null){await select.selectOption(value);counts.interactions++}
+    }
+    const cost=page.locator('#cost-fee');
+    if(await cost.count()){
+     // Clear all estimate fields, then exercise actual calculator input and output.
+     await page.locator('.cost-form input[type=number]').evaluateAll(es=>es.forEach(e=>{e.value='0';e.dispatchEvent(new Event('input',{bubbles:true}))}));
+     await cost.fill('12345');counts.interactions++;
+     const total=await page.locator('.cost-totals output').first().innerText();
+     const ascii=total.replace(/[०-९]/g,c=>String(c.charCodeAt(0)-0x966)).replace(/[^0-9]/g,'');
+     assert.equal(Number(ascii),12345,id+' calculator '+lang+': '+total);
+    }
+   }
+   counts.profiles++;
+   if(counts.profiles%10===0)console.log('Progress',counts.profiles+'/74', 'layout checks',counts.layouts,'failures',failures.length);
+  }
+ }finally{await context.close()}
+}
+try{
+ await Promise.all(Array.from({length:Number(process.env.MOBILE_WORKERS)||4},()=>worker()));
+ console.log('Mobile browser regression:',JSON.stringify(counts));
+ if(failures.length){console.error(JSON.stringify(failures.slice(0,12),null,2));console.error('Total failures:',failures.length);process.exitCode=1}
+ else console.log('All 74 pathways × 3 languages × 4 emulated mobile widths passed real Chromium layout checks.');
+}finally{await browser.close();await new Promise(r=>server.close(r))}
