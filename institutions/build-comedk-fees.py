@@ -14,6 +14,7 @@ import pathlib
 import re
 import subprocess
 from urllib.parse import urlsplit
+from collections import Counter
 
 SOURCE = "https://mail.comedk.org/uploads/Engineering-Final-Seat-Availability%20%26%20Fee-before-start-of-Round-1.%20Notified-on-14.07.2026.pdf"
 GUIDE = "https://comedk.org/uploads/Counselling_Process_Quick_Guide_2026_-_Version_1_0.pdf"
@@ -51,7 +52,7 @@ def is_header(line):
     return bool(tokens) and tokens <= {"college", "code", "name", "course", "total", "seats", "gm", "kkr", "tuition", "other", "fee", "₹"}
 
 
-def parse_row(lines, *, page, date, year, source):
+def parse_row(lines, *, page, date, year, source, course_column=None):
     """Accept flat extracted rows or layout rows with wrapped cells.
 
     Numeric columns can be on the first or last line. The double-space aligned
@@ -90,6 +91,11 @@ def parse_row(lines, *, page, date, year, source):
     # In fixed-column pdftotext output choose the beginning of the visually
     # separated course column rather than a hyphen inside the college name.
     aligned = [(i, m) for i, m in candidates if re.search(r"\s{2,}$", pieces[i][:m.start()])]
+    # Actual PDF has a stable course column across each page; use that to disambiguate AI/ML hyphens inside titles or college names.
+    if course_column is not None:
+        fixed=[(i,m) for i,line in enumerate(pieces) for m in COURSE.finditer(line) if abs(m.start()-course_column)<=1]
+        if len(fixed)==1:
+            aligned=fixed
     if len(aligned) == 1:
         i, m = aligned[0]
         col = m.start()
@@ -104,7 +110,7 @@ def parse_row(lines, *, page, date, year, source):
         flat = normal(" ".join(pieces))
         matches = list(COURSE.finditer(flat))
         if len(matches) != 1:
-            raise ValueError(f"Page {page} {code}: ambiguous college/course split")
+            raise ValueError(f"Page {page} {code}: ambiguous college/course split ({pieces!r}, expected course column {course_column})")
         match = matches[0]
         college_text = normal(flat[:match.start()])
         course_text = flat[match.start():]
@@ -157,11 +163,16 @@ def parse_matrix(text, *, year="2026-27", notice="2026-07-14", source=SOURCE,
             raise ValueError(f"Page {page_num}: notification date mismatch")
         if not re.search(r"Engineering\s*-\s*Final\s+Seat\s+Availability.*?Round\s+1", page, re.I | re.S):
             raise ValueError(f"Page {page_num}: not the final engineering Round 1 matrix")
+        # Column positions repeat across many actual rows. Synthetic/plain text may not have a column.
+        positions=Counter(m.start() for line in page.splitlines() if CODE.match(line) for m in COURSE.finditer(line) if m.start()>=30 and line[m.start()-2:m.start()].isspace())
+        course_column=None
+        if positions and positions.most_common(1)[0][1]>=3:
+            course_column=positions.most_common(1)[0][0]
         row = []
         def flush():
             if not row:
                 return
-            rec = parse_row(row, page=page_num, date=date, year=year, source=source)
+            rec = parse_row(row, page=page_num, date=date, year=year, source=source, course_column=course_column)
             key = (rec["code"], rec["courseCode"])
             if key in seen:
                 raise ValueError(f"Duplicate college/course key: {key}")
