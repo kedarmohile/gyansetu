@@ -1,4 +1,4 @@
-"""Parser-only synthetic fixtures; actual official PDF could not be downloaded."""
+"""Synthetic parser regression fixtures; official PDF also checked independently by CI."""
 import importlib.util
 import json
 from pathlib import Path
@@ -37,6 +37,15 @@ class FeeImportTest(unittest.TestCase):
         self.assertEqual(rows[2]["institution"], "Example Technical College Example District")
         self.assertEqual(rows[2]["source"], comedk.SOURCE + "#page=2")
         self.assertTrue(all(r["year"]=="2026-27" and r["round"]==1 and r["period"]=="year" for r in rows))
+    def test_vertically_centered_layout(self):
+        # Actual PDF extraction places a wrapped course's first line above the centered code/fee row.
+        def aligned(code, course='CS-Computer Science'):
+            return (code+'  Demo College').ljust(70)+course.ljust(40)+' 1 1 0 1000 100 1100'
+        rows='\n\n'.join(aligned(code) for code in ('E901','E902','E903'))
+        rows+='\n\n'+' '*70+'CI-Computer Science (AI &\n'+aligned('E904','')+'\n'+' '*70+'Machine Learning)'+'\n\nTotal 4 4 0\nPage 1 of 1\f'
+        records=comedk.parse_matrix(HEADER+rows, **{**CONFIG,'expected_pages':1,'expected_seats':(4,4,0)})
+        self.assertEqual(records[-1]['program'],'Computer Science (AI & Machine Learning)')
+        self.assertEqual(records[-1]['institution'],'Demo College')
     def test_reject_invalid(self):
         for text in [
             fixture().replace("1,20,000", "1,21,000"),
