@@ -3,7 +3,7 @@ on:
   pull_request:
     paths:
       - 'institutions/**'
-      - 'tests/institution-cost.test.mjs'
+      - 'tests/institution-cost*.mjs'
       - 'fee*.mjs'
       - 'fees.html'
       - '.github/workflows/institution-cost-validation.yml'
@@ -25,3 +25,7 @@ jobs:
       - run: node --test tests/institution-cost.test.mjs
       - run: python institutions/test_normalize.py
       - run: node --check fee-page.mjs && node --check institutions/cost-factors-ui.mjs
+
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/institution-cost-browser.mjs
