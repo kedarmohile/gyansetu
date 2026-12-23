@@ -99,8 +99,46 @@ async function worker(){
   }
  }finally{await context.close()}
 }
+
+// Separate study-abroad page: verify actual UI at 12 viewport/language combinations.
+async function internationalCheck(){
+ const context=await browser.newContext({viewport:{width:390,height:850},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ await context.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
+ const page=await context.newPage();
+ page.on('pageerror',e=>failures.push({id:'international',error:e.message}));
+ try{
+  await page.goto(origin+'/international.html?lang=en',{waitUntil:'domcontentloaded'});
+  await page.locator('#questions .int-q').first().waitFor();
+  let layouts=0;
+  for(const lang of langs){
+   await page.locator('[data-lang="'+lang+'"]').click();
+   assert.equal(await page.locator('html').getAttribute('lang'),lang);
+   for(const width of widths){
+    await page.setViewportSize({width,height:850});
+    const size=await page.evaluate(()=>({viewport:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+    if(size.scroll>size.viewport+1)failures.push({id:'international',lang,width,issue:'horizontal overflow',...size});
+    layouts++;
+   }
+   const first=page.locator('#questions .int-q').first();
+   await first.locator('input[type=radio]').first().check();
+   await first.locator('[data-check]').click();
+   assert.ok(await first.locator('[role=status]').count()||await first.locator('[id^=feedback-]').isVisible());
+   await page.locator('#field-fx').fill('0');
+   assert.ok(await page.locator('#totals [role=alert]').isVisible());
+   await page.locator('#field-fx').fill('85');
+   assert.equal(await page.locator('#totals .int-summary strong').count(),3);
+   for(const option of await page.locator('#country option').all()){
+    await page.locator('#country').selectOption(await option.getAttribute('value'));
+    assert.equal(await page.locator('#totals .int-summary strong').count(),3);
+   }
+  }
+  console.log('International study centre:',layouts,'language/viewport checks; quiz, cost inputs and destinations passed');
+ }finally{await context.close()}
+}
+
 try{
  await Promise.all(Array.from({length:Number(process.env.MOBILE_WORKERS)||4},()=>worker()));
+ await internationalCheck();
  console.log('Mobile browser regression:',JSON.stringify(counts));
  if(failures.length){console.error(JSON.stringify(failures.slice(0,12),null,2));console.error('Total failures:',failures.length);process.exitCode=1}
  else console.log('All 74 pathways × 3 languages × 4 emulated mobile widths passed real Chromium layout checks.');
