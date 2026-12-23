@@ -433,6 +433,7 @@ function showOverview(){
   journey.append(item);
  }
  panel.append(journey);
+ panel.append(link(language==='mr'?'या करिअरचा संपूर्ण प्रवास':language==='hi'?'इस करियर की पूरी यात्रा':'Explore the complete journey','journeys/index.html?path='+encodeURIComponent(selected)+'&lang='+language,'action secondary-action'));
  if(['streams','study','careers'].includes(selectedProfile()?.group)||selected==='bsc-agri')panel.append(link(language==='mr'?'संपूर्ण शिक्षण खर्च मोजा':language==='hi'?'पढ़ाई का पूरा खर्च निकालें':'Estimate total study cost','fees.html?lang='+language,'action secondary-action'));
  if(STUDY_IDS.includes(selected))panel.append(viewButton('study','secondary-action',STUDY_UI.title[language]));
  if(selected==='college')panel.append(viewButton('regional','secondary-action'));
