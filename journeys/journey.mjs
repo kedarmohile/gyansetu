@@ -13,7 +13,7 @@ import {EDUCATION_EVIDENCE} from './enrichment-education.mjs?v=20261223-2';
 import {LIVELIHOOD_EVIDENCE} from './enrichment-livelihood.mjs?v=20261223-2';
 import {LIVELIHOOD_GAP} from './livelihood-gap.mjs?v=20261223-2';
 import {EDUCATION_GAP} from './education-gap.mjs?v=20261223-2';
-import {PHASE_ACTIONS,PHASE_ACTION_LABELS as PA} from './phase-actions.mjs?v=20261223-5';
+import {PHASE_ACTIONS,PHASE_ACTION_LABELS as PA} from './phase-actions.mjs?v=20261223-6';
 import contentA from './content-a.mjs';
 import contentB from './content-b.mjs';
 import {tr,local,getLang,hrefFor,safeUrl,calculateCosts,validCost,walk,findById,search} from './journey-core.mjs';
