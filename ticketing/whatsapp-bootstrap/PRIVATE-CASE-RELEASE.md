@@ -26,3 +26,6 @@ Provide an owner-restricted, transactional store, not a browser-accessible Sheet
 - Confirm form-submission-only receipt behavior: pending until an eligible request/approved template, no unsolicited messages.
 - Real production onboarding and separate rollback reviewed; no account deletion or activation in this change.
 - This module deliberately does not handle credentials, callback verification, live transport, independent OTP delivery, or grant issuance. Unit fixture serializes requests in memory; it does not demonstrate durable production storage.
+
+## Disk-backed acceptance evidence
+The synthetic `private-case-store.integration.test.mjs` uses Node 24 SQLite with file-backed persistence, rollback and unique event/once/provider keys. It verifies receipt state across close/reopen, suppression on revocation, atomic rollback, and no repeat after an ambiguous attempt. The fixture is **test-only**; its file store is not suitable for ephemeral serverless production, and it implements neither real identity verification nor production data access. Run `node --test private-case-workflow.test.mjs private-case-store.integration.test.mjs` from this directory. Production work remains gated on an owner-restricted durable store and live consent/dispatch acceptance.
