@@ -33,6 +33,10 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y poppler-utils
           curl -fLsS --retry 2 --max-time 75 'https://comedk.org/uploads/Engineering-Final-Seat-Availability%20%26%20Fee-before-start-of-Round-1.%20Notified-on-14.07.2026.pdf' -o /tmp/comedk.pdf
           python3 institutions/build-comedk-fees.py /tmp/comedk.pdf /tmp/comedk-fees.json --source 'https://comedk.org/uploads/Engineering-Final-Seat-Availability%20%26%20Fee-before-start-of-Round-1.%20Notified-on-14.07.2026.pdf'
+      - name: Diagnose official table extraction (only on validation failure)
+        if: failure()
+        run: |
+          if [ -s /tmp/comedk.pdf ]; then pdftotext -layout -f 2 -l 2 /tmp/comedk.pdf - | head -n 30; fi
       - uses: actions/upload-artifact@v4
         with:
           name: comedk-fees
