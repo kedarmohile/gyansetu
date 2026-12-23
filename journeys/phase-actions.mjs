@@ -343,3 +343,13 @@ for(const [id,record] of Object.entries(professionalPlans)){
  if(PHASE_ACTIONS[id]) throw Error('Professional action collision: '+id);
  PHASE_ACTIONS[id]=professionalStageMeta.map(([when,step,done],i)=>phase(when,[record.tasks[i],step],done,record.links,i===5?[record.alternative]:[]));
 }
+
+import {MORE_A} from './phase-more-a.mjs';
+import {MORE_B} from './phase-more-b.mjs';
+import {MORE_C} from './phase-more-c.mjs';
+for(const batch of [MORE_A,MORE_B,MORE_C]){
+ for(const [id,phases] of Object.entries(batch)){
+  if(PHASE_ACTIONS[id])throw Error('Action pathway collision: '+id);
+  PHASE_ACTIONS[id]=phases;
+ }
+}
