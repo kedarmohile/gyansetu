@@ -12,6 +12,7 @@ import {EDUCATION_EVIDENCE} from './enrichment-education.mjs?v=20261223-2';
 import {LIVELIHOOD_EVIDENCE} from './enrichment-livelihood.mjs?v=20261223-2';
 import {LIVELIHOOD_GAP} from './livelihood-gap.mjs?v=20261223-2';
 import {EDUCATION_GAP} from './education-gap.mjs?v=20261223-2';
+import {PHASE_ACTIONS,PHASE_ACTION_LABELS as PA} from './phase-actions.mjs?v=20261223-4';
 import contentA from './content-a.mjs';
 import contentB from './content-b.mjs';
 import {tr,local,getLang,hrefFor,safeUrl,calculateCosts,validCost,walk,findById,search} from './journey-core.mjs';
@@ -93,10 +94,26 @@ function searchBox(parent){
  add(wrap,label,input);add(parent,wrap,results)
 }
 
-function phaseList(phases){
+function phaseList(phases,profileId){
  const box=section('phases','journey'),actions=h('div',null,'phase-actions'),list=h('ol',null,'journey-list'),open=h('button',t('expand'),'secondary'),close=h('button',t('collapse'),'secondary');
- open.type=close.type='button';actions.append(open,close);box.append(actions,list);
- phases.forEach((p,i)=>{const li=h('li',null,'phase'),num=h('span',String(i+1),'phase-num'),details=h('details'),body=h('div',null,'phase-body');num.setAttribute('aria-hidden','true');details.open=i===0;add(body,h('p',L(p.body)));add(details,h('summary',L(p.title)),body);add(li,num,details);list.append(li)});
+ open.type=close.type='button';actions.append(open,close);box.append(actions);
+ const checklist=PHASE_ACTIONS[profileId];
+ if(checklist)box.append(h('p',L(PA.notice),'muted'));
+ box.append(list);
+ phases.forEach((p,i)=>{
+  const li=h('li',null,'phase'),num=h('span',String(i+1),'phase-num'),details=h('details'),body=h('div',null,'phase-body');num.setAttribute('aria-hidden','true');details.open=i===0;
+  const step=checklist?.[i];
+  if(step){
+   const block=h('div',null,'phase-checklist');
+   add(block,h('p',L(PA.when)+': '+L(step.when),'phase-when'),h('h3',L(PA.tasks)));
+   const tasks=h('ol',null,'phase-task-list');for(const task of step.steps)tasks.append(h('li',L(task)));block.append(tasks);
+   const done=h('div',null,'phase-done');add(done,h('h3',L(PA.done)),h('p',L(step.done)));block.append(done);
+   if(step.links.length){block.append(h('h3',L(PA.sources)));displaySources(block,step.links);}
+   if(step.routes.length){const routes=h('ul',null,'source-list');for(const id of step.routes){const target=findById(tree,id);if(target)routes.append(add(h('li'),routeLink(target.node)));}if(routes.children.length)add(block,h('h3',L(PA.next)),routes);}
+   body.append(block);
+  }else add(body,h('p',L(p.body)));
+  add(details,h('summary',L(p.title)),body);add(li,num,details);list.append(li);
+ });
  open.addEventListener('click',()=>list.querySelectorAll('details').forEach(d=>d.open=true));close.addEventListener('click',()=>list.querySelectorAll('details').forEach(d=>d.open=false));
  return box;
 }
@@ -208,7 +225,7 @@ function routeEvidence(id,profile,record){
 }
 function branchNav(n){return n.children||[]}
 function render(){
- document.documentElement.dataset.journeyRelease='20261223-2';document.documentElement.lang=lang;document.getElementById('skip').textContent=t('skip');document.getElementById('all-paths').textContent=t('home');document.getElementById('all-paths').href=hrefFor(null,lang);document.getElementById('old-guide').textContent=t('guide');document.getElementById('old-guide').href='../guide.html?lang='+lang;document.querySelectorAll('#languages button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
+ document.documentElement.dataset.journeyRelease='20261223-4';document.documentElement.lang=lang;document.getElementById('skip').textContent=t('skip');document.getElementById('all-paths').textContent=t('home');document.getElementById('all-paths').href=hrefFor(null,lang);document.getElementById('old-guide').textContent=t('guide');document.getElementById('old-guide').href='../guide.html?lang='+lang;document.querySelectorAll('#languages button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
  const id=params.get('path'),found=id?findById(tree,id):null;app.replaceChildren();
  const footer=document.getElementById('footer');footer.replaceChildren(h('p',t('foot')),a(t('home'),hrefFor(null,lang)),a(t('guide'),'../guide.html?lang='+lang));
  if(!found){delete app.dataset.journeyGroup;document.title=t('title')+' · GyanSetu';add(app,add(h('div',null,'hero'),h('h1',t('title')),h('p',t('intro'))));if(id)add(app,h('p',t('missing'),'notice warning'));searchBox(app);branchCards(app,tree);return}
@@ -220,7 +237,7 @@ function render(){
  const college=profileId?fields[profileId]:['streams','study'].includes(node.id.split('-')[1])?'all':null;
  const nav=[['phases','journey']];if(education)nav.push(['costs','costs'],['scholarships','scholarships'],['funding','funding']);if(college)nav.push(['regional','regional']);nav.push(['current','current'],['officials','officials'],['help','help']);sectionLinks(app,nav);if(profileId){const extraNav=h('div',null,'actions');add(extraNav,a(L(evidenceTitle),'#evidence','action alt'),a(L(PREPARATION_TEXT.title),'#preparation-budget','action alt'));app.append(extraNav)}
  const layout=h('div',null,'route-layout'),main=h('div'),side=h('aside',null,'side');add(layout,main,side);
- const phases=record?.phases?.length?record.phases:profile?defaultPhases(profile):[{title:T.choose,body:T.chooseBody},{title:T.plan,body:T.planBody},{title:T.begin,body:T.beginBody}];add(main,phaseList(phases));
+ const phases=record?.phases?.length?record.phases:profile?defaultPhases(profile):[{title:T.choose,body:T.chooseBody},{title:T.plan,body:T.planBody},{title:T.begin,body:T.beginBody}];add(main,phaseList(phases,profileId));
  if(record?.alternatives)add(main,add(section('alternatives','alternatives'),h('p',L(record.alternatives))));
  if(node.children){const links=section('related','related');branchCards(links,branchNav(node));main.append(links)}
  else {const related=parents.at(-1)?.children?.filter(x=>x!==node)||[];if(related.length){const links=section('related','related'),ul=h('ul',null,'subtree-list');for(const n of related)add(ul,add(h('li'),routeLink(n)));add(links,ul);side.append(links)}}

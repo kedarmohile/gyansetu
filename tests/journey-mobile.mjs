@@ -10,6 +10,7 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 import {PROFILES} from '../knowledge/catalog.mjs';
 import a from '../journeys/content-a.mjs';
 import b from '../journeys/content-b.mjs';
+import {PHASE_ACTIONS} from '../journeys/phase-actions.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml'};
@@ -27,6 +28,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+server.address().port;
 const ids=[...new Set([...PROFILES.map(p=>p.id),...[...a,...b].filter(p=>!p.id.startsWith('group-')).map(p=>p.id)])];
 assert.equal(ids.length,74);
+const selectedIds=process.env.ACTION_PHASES_ONLY==='1'?ids.filter(id=>PHASE_ACTIONS[id]):ids;
 const widths=[320,375,390,768],langs=['en','mr','hi'];
 const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--disable-dev-shm-usage']});
 const failures=[],counts={profiles:0,layouts:0,interactions:0,tables:0,scrollable:0,runtimeErrors:0};
@@ -58,8 +60,8 @@ async function worker(){
  page.on('response',r=>{if(r.url().startsWith(origin+'/')&&!r.ok()&&r.status()!==304)failures.push({id:active,url:r.url(),status:r.status()})});
  try{
   for(;;){
-   const index=cursor++;if(index>=ids.length)break;
-   const id=ids[index];active=id;
+   const index=cursor++;if(index>=selectedIds.length)break;
+   const id=selectedIds[index];active=id;
    await page.goto(origin+'/journeys/index.html?path='+encodeURIComponent(id)+'&lang=en',{waitUntil:'domcontentloaded'});
    await page.locator('#evidence').waitFor();
    for(const lang of langs){
@@ -68,6 +70,12 @@ async function worker(){
     assert.equal(await page.locator('#languages button[data-lang='+lang+']').getAttribute('aria-pressed'),'true',id+':'+lang);
     // Expand every disclosure to expose long multilingual content and validate responsive containment.
     await page.evaluate(()=>document.querySelectorAll('#app details').forEach(d=>{d.open=true}));
+    if(PHASE_ACTIONS[id]){
+     assert.equal(await page.locator('.phase-checklist').count(),6,id+' checklist count');
+     assert.equal(await page.locator('.phase-done').count(),6,id+' completion criteria');
+     assert.equal(await page.locator('.phase-when').count(),6,id+' timing criteria');
+     assert.ok(await page.locator('.phase-task-list > li').count()>=12,id+' actions');
+    }
     for(const width of widths)await check(page,id,lang,width,'expanded');
     // Exercise genuine phase controls and check collapse and expansion on a phone width.
     await page.setViewportSize({width:390,height:850});
@@ -138,8 +146,8 @@ async function internationalCheck(){
 
 try{
  await Promise.all(Array.from({length:Number(process.env.MOBILE_WORKERS)||4},()=>worker()));
- await internationalCheck();
+ if(!process.env.ACTION_PHASES_ONLY)await internationalCheck();
  console.log('Mobile browser regression:',JSON.stringify(counts));
  if(failures.length){console.error(JSON.stringify(failures.slice(0,12),null,2));console.error('Total failures:',failures.length);process.exitCode=1}
- else console.log('All 74 pathways × 3 languages × 4 emulated mobile widths passed real Chromium layout checks.');
+ else console.log('All '+selectedIds.length+' selected pathways × 3 languages × 4 emulated mobile widths passed real Chromium layout checks.');
 }finally{await browser.close();await new Promise(r=>server.close(r))}
