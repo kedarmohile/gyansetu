@@ -25,13 +25,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 institutions/test_national.py
+      - run: python3 institutions/test_national.py && node --test tests/national-fee.test.mjs
       - name: Fetch reviewed source snapshots (data only)
         run: |
           curl --fail --location --silent --show-error --retry 2 --max-time 180 -o /tmp/colleges.csv 'https://raw.githubusercontent.com/arpitagarwala/indian-institutions-data/1157a585fd330afd71406dfb39d6f532589b9d2a/data/csv/colleges.csv'
           curl --fail --location --silent --show-error --retry 2 --max-time 180 -o /tmp/schools.csv.gz 'https://github.com/learnram/ads-schools-data/releases/download/schools-v10/ads-schools-v10.csv.gz'
       - name: Verify full record counts and create district shards
         run: python3 institutions/build-national.py --colleges /tmp/colleges.csv --schools /tmp/schools.csv.gz --output /tmp/national-snapshot
+      - name: Include source license and provenance
+        run: |
+          cp /usr/share/common-licenses/Apache-2.0 /tmp/national-snapshot/SCHOOL-LICENSE.txt
+          curl --fail --location --silent --show-error --max-time 60 -o /tmp/national-snapshot/COLLEGE-LICENSE.txt https://raw.githubusercontent.com/arpitagarwala/indian-institutions-data/1157a585fd330afd71406dfb39d6f532589b9d2a/LICENSE
+          cp institutions/NATIONAL-SOURCES.md /tmp/national-snapshot/SOURCES.md
       - uses: actions/upload-artifact@v4
         with:
           name: national-directory
@@ -63,7 +68,7 @@ jobs:
           mkdir -p snapshot
           git rm -r --ignore-unmatch snapshot
           mkdir -p snapshot
-          cp /tmp/national-snapshot/*.json snapshot/
+          cp /tmp/national-snapshot/* snapshot/
           git add snapshot
           if git diff --cached --quiet; then exit 0; fi
           git commit -m 'Publish validated national institution directory snapshot'
