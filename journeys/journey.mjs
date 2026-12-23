@@ -7,6 +7,9 @@ import {PORTALS,STAGES,TYPES,DESTINATIONS,SECURITY,findScholarships,findLoans,GO
 import {findColleges,REGIONS} from '../knowledge/enrichment/study/regional.mjs';
 import {budgetFor,COST_ROWS,BUDGET_LABELS} from './budget.mjs';
 import {CATALOG_FALLBACK} from './catalog-fallback.mjs';
+import {preparationBudget,PREPARATION_TEXT} from './path-economics.mjs';
+import {EDUCATION_EVIDENCE} from './enrichment-education.mjs';
+import {LIVELIHOOD_EVIDENCE} from './enrichment-livelihood.mjs';
 import contentA from './content-a.mjs';
 import contentB from './content-b.mjs';
 import {tr,local,getLang,hrefFor,safeUrl,calculateCosts,validCost,walk,findById,search} from './journey-core.mjs';
@@ -167,6 +170,36 @@ const cases=[
  {groups:['business'],title:tr('Food entrepreneurship in Maharashtra: Vidya Joshi','महाराष्ट्रातील अन्न उद्योजकता: विद्या जोशी','महाराष्ट्र में खाद्य उद्यमिता: विद्या जोशी'),body:tr('Startup India profiles a first-generation founder who worked with specialists to develop millet products. Start by identifying a local need, validating demand and checking food regulations.','Startup India मध्ये तज्ज्ञांच्या मदतीने भरडधान्य उत्पादने विकसित करणाऱ्या पहिल्या पिढीतील उद्योजिकेची माहिती आहे. स्थानिक गरज, मागणी आणि अन्न नियम तपासून सुरुवात करा.','Startup India एक पहली पीढ़ी की उद्यमी का परिचय देता है जिन्होंने विशेषज्ञों के साथ मिलकर मोटे अनाज के उत्पाद बनाए। स्थानीय जरूरत, मांग और खाद्य नियम जाँचकर शुरुआत करें।'),url:'https://www.startupindia.gov.in/santhali/content/sih/en/get-featured/Nutrimillets-Foods.html'}
 ];
 function successCases(group){const list=cases.filter(c=>c.groups.includes(group));if(!list.length)return null;const box=h('section',null,'section');box.id='success';add(box,h('h2',L(tr('Real journeys from public sources','सार्वजनिक स्रोतांतील यशोगाथा','सार्वजनिक स्रोतों की वास्तविक यात्राएँ')),'section-title'));for(const c of list)add(box,h('h3',L(c.title)),h('p',L(c.body)),ext(L(tr('Read the official account','अधिकृत कथा वाचा','आधिकारिक विवरण पढ़ें')),c.url));add(box,h('p',L(tr('These are individual published experiences, not guarantees of similar outcomes.','हे प्रकाशित वैयक्तिक अनुभव आहेत; समान परिणामांची हमी नाही.','ये प्रकाशित व्यक्तिगत अनुभव हैं, समान परिणामों की गारंटी नहीं।')),'smallprint'));return box}
+// Evidence entries are published examples, not GyanSetu client stories.
+const evidenceTitle=tr('Evidence, costs and career opportunities','पुरावे, खर्च व करिअर संधी','प्रमाण, खर्च और करियर के अवसर');
+const evidenceLabels={
+ case:tr('Documented success stories','प्रकाशित यशोगाथा','प्रकाशित सफलता की कहानियाँ'),
+ scheme:tr('Schemes and opportunities to check','तपासण्यासारख्या योजना व संधी','जाँचने योग्य योजनाएँ और अवसर'),
+ cost:tr('Published fee and cost references','प्रकाशित शुल्क व खर्च संदर्भ','प्रकाशित शुल्क व खर्च संदर्भ'),
+ outcome:tr('Career outcomes and pathways','करिअर संधी व पुढील मार्ग','करियर के परिणाम और आगे के रास्ते')
+};
+const evidenceMissing=tr('No route-specific verified reference is published here yet. Use the official directory below.','या मार्गासाठी स्वतंत्र पडताळलेला संदर्भ अद्याप येथे प्रकाशित नाही. खालील अधिकृत दुवे वापरा.','इस मार्ग के लिए अलग सत्यापित संदर्भ अभी यहाँ प्रकाशित नहीं है। नीचे आधिकारिक लिंक देखें।');
+const generalEvidenceNote=tr('Published examples describe individual experiences, not guaranteed results. Check official dates, eligibility and current fees before committing.','प्रकाशित उदाहरणे वैयक्तिक अनुभव आहेत, परिणामांची हमी नाही. निर्णयापूर्वी अधिकृत तारखा, पात्रता व चालू शुल्क तपासा.','प्रकाशित उदाहरण व्यक्तिगत अनुभव हैं, परिणामों की गारंटी नहीं। निर्णय से पहले आधिकारिक तारीखें, पात्रता और वर्तमान शुल्क जाँचें।');
+function preparationSection(id,group){
+ const b=preparationBudget(id,group),P=PREPARATION_TEXT,box=h('section',null,'section');box.id='preparation-budget';
+ add(box,h('h2',L(P.title),'section-title'),h('p',L(b.span),'notice'));
+ const table=h('table'),thead=h('thead'),hr=h('tr');add(hr,h('th',L(tr('Expense','खर्च','खर्च'))),...P.columns.map(c=>h('th',L(c),'numeric')));thead.append(hr);table.append(thead);
+ const tb=h('tbody');
+ for(const [label,values] of [...b.items,[P.reserve,b.reserve],[P.total,b.total]]){const row=h('tr'),th=h('th',L(label));th.scope='row';row.append(th);values.forEach(v=>row.append(h('td',money(v),'numeric')));tb.append(row)}
+ table.append(tb);add(box,add(h('div',null,'table-scroll'),table),h('p',L(P.note),'smallprint'));return box;
+}
+function routeEvidence(id,profile,record){
+ const records=[...(EDUCATION_EVIDENCE[id]||[]),...(LIVELIHOOD_EVIDENCE[id]||[])];
+ const box=h('section',null,'section');box.id='evidence';add(box,h('h2',L(evidenceTitle),'section-title'),h('p',L(generalEvidenceNote),'smallprint'));
+ for(const kind of ['case','scheme','cost','outcome']){
+  const matches=records.filter(r=>r.kind===kind&&safeUrl(r.url));
+  add(box,h('h3',L(evidenceLabels[kind])));
+  if(kind==='outcome'&&record?.phases?.length){for(const phase of record.phases.slice(-2)){const {d,body}=rec(L(phase.title));add(body,h('p',L(phase.body)));box.append(d)}}
+  if(!matches.length&&kind!=='outcome'){box.append(h('p',L(evidenceMissing),'muted'));if(kind==='cost')box.append(a(L(PREPARATION_TEXT.title),'#preparation-budget','action alt'));}
+  for(const r of matches){const {d,body}=rec(L(r.title));add(body,h('p',L(r.body)),ext(L(tr('Read the original source','मूळ संदर्भ वाचा','मूल स्रोत पढ़ें')),r.url));box.append(d)}
+ }
+ return box
+}
 function branchNav(n){return n.children||[]}
 function render(){
  document.documentElement.lang=lang;document.getElementById('skip').textContent=t('skip');document.getElementById('all-paths').textContent=t('home');document.getElementById('all-paths').href=hrefFor(null,lang);document.getElementById('old-guide').textContent=t('guide');document.getElementById('old-guide').href='../guide.html?lang='+lang;document.querySelectorAll('#languages button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
@@ -179,13 +212,14 @@ function render(){
  const ids=memberIds(node),src=[...new Map([...sourceUnion(ids),...(record?.sources||[])].filter(s=>safeUrl(s.url)).map(s=>[s.url,s])).values()],b=profileId?budgetFor(['computer-science','civil-engineering','mechanical-engineering','electronics-engineering','ai-data-science'].includes(profileId)?'engineer':profileId):null;
  const education=profileId?Boolean(b||record?.cost||degree.has(profileId)||junior.has(profileId)||diploma.has(profileId)||pg.has(profileId)):['streams','study','careers','exams','work'].includes(node.id.split('-')[1]);
  const college=profileId?fields[profileId]:['streams','study'].includes(node.id.split('-')[1])?'all':null;
- const nav=[['phases','journey']];if(education)nav.push(['costs','costs'],['scholarships','scholarships'],['funding','funding']);if(college)nav.push(['regional','regional']);nav.push(['current','current'],['officials','officials'],['help','help']);sectionLinks(app,nav);
+ const nav=[['phases','journey']];if(education)nav.push(['costs','costs'],['scholarships','scholarships'],['funding','funding']);if(college)nav.push(['regional','regional']);nav.push(['current','current'],['officials','officials'],['help','help']);sectionLinks(app,nav);if(profileId){const extraNav=h('div',null,'actions');add(extraNav,a(L(evidenceTitle),'#evidence','action alt'),a(L(PREPARATION_TEXT.title),'#preparation-budget','action alt'));app.append(extraNav)}
  const layout=h('div',null,'route-layout'),main=h('div'),side=h('aside',null,'side');add(layout,main,side);
  const phases=record?.phases?.length?record.phases:profile?defaultPhases(profile):[{title:T.choose,body:T.chooseBody},{title:T.plan,body:T.planBody},{title:T.begin,body:T.beginBody}];add(main,phaseList(phases));
  if(record?.alternatives)add(main,add(section('alternatives','alternatives'),h('p',L(record.alternatives))));
  if(node.children){const links=section('related','related');branchCards(links,branchNav(node));main.append(links)}
  else {const related=parents.at(-1)?.children?.filter(x=>x!==node)||[];if(related.length){const links=section('related','related'),ul=h('ul',null,'subtree-list');for(const n of related)add(ul,add(h('li'),routeLink(n)));add(links,ul);side.append(links)}}
  if(education){add(main,costSection(record,b),scholarships(stageFor(profileId)),funding(profileId==='abroad'?'abroad':profileId?'india':'all'))}
+ if(profileId)add(main,preparationSection(profileId,profile?.group),routeEvidence(profileId,profile,record));
  if(college)add(main,regional(college));
  add(main,successCases(profile?.group||node.id.split('-')[1]));add(side,currentSection(ids,src),officials(src),helpCard());app.append(layout)
 }
