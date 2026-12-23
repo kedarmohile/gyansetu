@@ -33,3 +33,37 @@ test('migration includes all 74 catalog IDs and owner-only policies; activation 
  for(const op of ['select','insert','update','delete']) assert.match(sql,new RegExp('for '+op+' to authenticated'));
  assert.equal(config.enabled,false);
 });
+
+test('preferences round-trip, update and remove remain scoped to the signed-in account',async()=>{
+ const rows=new Map(); let subject='A';
+ const c={auth:{getUser:async()=>({data:{user:{id:subject}}})},from(table){
+  assert.equal(table,'learner_preferences');
+  return {
+   select(fields){assert.equal(fields,'language,interests,saved_paths');return {eq(field,id){assert.equal(field,'user_id');assert.equal(id,subject);return {maybeSingle:async()=>({data:rows.get(id)||null,error:null})}}}},
+   async upsert(value,options){assert.equal(value.user_id,subject);assert.equal(options.onConflict,'user_id');rows.set(subject,structuredClone(value));return {error:null}},
+   delete(){return {async eq(field,id){assert.equal(field,'user_id');assert.equal(id,subject);rows.delete(id);return {error:null}}}}
+  };
+ }};
+ const store=profileStore(c);
+ await store.save({language:'en',interests:['streams'],saved_paths:['science']});
+ assert.deepEqual(await store.load(),{language:'en',interests:['streams'],saved_paths:['science']});
+ subject='B';
+ assert.deepEqual(await store.load(),normalizeProfile());
+ await store.save({language:'hi',saved_paths:['arts']});
+ subject='A';
+ await store.save({language:'mr',saved_paths:['commerce']});
+ assert.deepEqual((await store.load()).saved_paths,['commerce']);
+ await store.remove();
+ assert.deepEqual(await store.load(),normalizeProfile());
+ subject='B';
+ assert.deepEqual((await store.load()).saved_paths,['arts']);
+});
+test('failed account verification prevents load and deletion',async()=>{
+ const c={auth:{getUser:async()=>({data:null,error:new Error('expired session')})},from(){assert.fail('Database must not be called')}};
+ await assert.rejects(profileStore(c).load(),/Sign in/);
+ await assert.rejects(profileStore(c).remove(),/Sign in/);
+});
+test('failed service save does not report success',async()=>{
+ const c={auth:{getUser:async()=>({data:{user:{id:'A'}}})},from(){return {upsert:async()=>({error:new Error('unavailable')})}}};
+ await assert.rejects(profileStore(c).save({language:'en'}),/Profile service unavailable/);
+});
