@@ -185,7 +185,7 @@ const evidenceLabels={
  outcome:tr('Career outcomes and pathways','करिअर संधी व पुढील मार्ग','करियर के परिणाम और आगे के रास्ते')
 };
 const evidenceMissing=tr('No route-specific verified reference is published here yet. Use the official directory below.','या मार्गासाठी स्वतंत्र पडताळलेला संदर्भ अद्याप येथे प्रकाशित नाही. खालील अधिकृत दुवे वापरा.','इस मार्ग के लिए अलग सत्यापित संदर्भ अभी यहाँ प्रकाशित नहीं है। नीचे आधिकारिक लिंक देखें।');
-const generalEvidenceNote=tr('Published examples describe individual experiences, not guaranteed results. Check official dates, eligibility and current fees before committing.','प्रकाशित उदाहरणे वैयक्तिक अनुभव आहेत, परिणामांची हमी नाही. निर्णयापूर्वी अधिकृत तारखा, पात्रता व चालू शुल्क तपासा.','प्रकाशित उदाहरण व्यक्तिगत अनुभव हैं, परिणामों की गारंटी नहीं। निर्णय से पहले आधिकारिक तारीखें, पात्रता और वर्तमान शुल्क जाँचें।');
+const generalEvidenceNote=tr('Published examples describe individual experiences or programme outcomes, not guaranteed results. Check official dates, eligibility and current fees before committing.','प्रकाशित उदाहरणे वैयक्तिक अनुभव किंवा कार्यक्रमांचे परिणाम दर्शवतात; परिणामांची हमी नाही. निर्णयापूर्वी अधिकृत तारखा, पात्रता व चालू शुल्क तपासा.','प्रकाशित उदाहरण व्यक्तिगत अनुभव या कार्यक्रम के परिणाम हैं, न कि परिणामों की गारंटी। निर्णय से पहले आधिकारिक तारीखें, पात्रता और वर्तमान शुल्क जाँचें।');
 function preparationSection(id,group){
  const b=preparationBudget(id,group),P=PREPARATION_TEXT,box=h('section',null,'section');box.id='preparation-budget';
  add(box,h('h2',L(P.title),'section-title'),h('p',L(b.span),'notice'));
