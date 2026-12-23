@@ -14,7 +14,7 @@ import {EDUCATION_EVIDENCE} from './enrichment-education.mjs?v=20261223-2';
 import {LIVELIHOOD_EVIDENCE} from './enrichment-livelihood.mjs?v=20261223-2';
 import {LIVELIHOOD_GAP} from './livelihood-gap.mjs?v=20261223-2';
 import {EDUCATION_GAP} from './education-gap.mjs?v=20261223-2';
-import {PHASE_ACTIONS,PHASE_ACTION_LABELS as PA} from './phase-actions.mjs?v=20261223-6';
+import {PHASE_ACTIONS,PHASE_ACTION_LABELS as PA} from './phase-actions.mjs?v=20261223-7';
 import contentA from './content-a.mjs';
 import contentB from './content-b.mjs';
 import {tr,local,getLang,hrefFor,safeUrl,calculateCosts,validCost,walk,findById,search} from './journey-core.mjs';
@@ -155,6 +155,7 @@ function institutionDirectory(){
  const title=tr('Find and verify schools and colleges','शाळा व महाविद्यालये शोधा आणि पडताळा','स्कूल और कॉलेज खोजें तथा सत्यापित करें');
  const f=filter(tr('Select state','राज्य निवडा','राज्य चुनें'),SOURCE_REGIONS,'all'),results=h('div',null,'cards-small');
  add(box,h('h2',L(title),'section-title'),h('p',L(tr('Search the official nationwide directories first, then confirm programme approval, admissions and fees. These are live official portals, not a copied complete local database.','प्रथम अधिकृत देशव्यापी निर्देशिका शोधा, नंतर अभ्यासक्रम मान्यता, प्रवेश व शुल्क पडताळा. हे अधिकृत पोर्टल आहेत, संपूर्ण स्थानिक डेटाबेस नाही.','पहले आधिकारिक देशव्यापी निर्देशिकाएँ खोजें, फिर पाठ्यक्रम मंजूरी, प्रवेश और फीस जाँचें। ये आधिकारिक पोर्टल हैं, पूरी स्थानीय डेटाबेस प्रति नहीं।'))),f.wrap,results);
+ box.append(a(L(tr('Search national school and college records','देशभरातील शाळा आणि महाविद्यालये शोधा','देशभर के स्कूल और कॉलेज खोजें')),'../institutions/directory.html?lang='+lang,'action alt'));
  function draw(){results.replaceChildren();for(const s of directorySources(f.select.value)){const card=h('div',null,'notice');add(card,h('strong',s.name),h('p',L(s.purpose)),ext(L(tr('Open official portal','अधिकृत पोर्टल उघडा','आधिकारिक पोर्टल खोलें')),s.url));results.append(card)}}
  const shortlist=h('div',null,'cards-small'),query=h('input'),caption=h('label',L(tr('Search selected institutions by name or city (English names)','निवडक संस्थांचे नाव किंवा शहर शोधा (इंग्रजी नाव)','चुने संस्थान का नाम या शहर खोजें (अंग्रेज़ी नाम)')));query.type='search';query.id='institution-query';caption.htmlFor=query.id;
  add(box,h('h3',L(tr('Selected regional and metro institutions','निवडक प्रादेशिक व महानगरी संस्था','चुने क्षेत्रीय व महानगरी संस्थान'))),h('p',L(tr('Published directory and 2025 ranking references, not current course/fee guarantees. Use the complete official directory above for other institutions.','प्रकाशित निर्देशिका आणि २०२५ क्रमवारी संदर्भ; चालू अभ्यासक्रम/शुल्क हमी नाही. इतर संस्थांसाठी वरील पूर्ण अधिकृत निर्देशिका पहा.','प्रकाशित निर्देशिका व 2025 रैंकिंग संदर्भ; वर्तमान पाठ्यक्रम/फीस की गारंटी नहीं। अन्य संस्थानों के लिए ऊपर पूरी आधिकारिक निर्देशिका देखें।'))),caption,query,shortlist);
