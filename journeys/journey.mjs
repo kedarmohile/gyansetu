@@ -169,7 +169,7 @@ function render(){
  const {node,parents}=found,profileId=node.profileId,record=content.get(profileId||node.id),profile=profiles.get(profileId),title=L(record?.title||node.label);
  document.title=title+' · GyanSetu';const crumbs=h('nav',null,'breadcrumbs');crumbs.setAttribute('aria-label',t('home'));add(crumbs,a(t('home'),hrefFor(null,lang)));for(const p of parents)add(crumbs,h('span','›'),routeLink(p));add(crumbs,h('span','›'),h('span',title));
  const hero=add(h('div',null,'hero'),h('h1',title),h('p',L(record?.overview||profile?.overview)||t('browseIntro')));add(app,crumbs,hero);
- const ids=memberIds(node),src=sourceUnion(ids),b=profileId?budgetFor(profileId):null;
+ const ids=memberIds(node),src=[...new Map([...sourceUnion(ids),...(record?.sources||[])].filter(s=>safeUrl(s.url)).map(s=>[s.url,s])).values()],b=profileId?budgetFor(profileId):null;
  const education=profileId?Boolean(b||record?.cost||degree.has(profileId)||junior.has(profileId)||diploma.has(profileId)||pg.has(profileId)):['streams','study','careers','exams','work'].includes(node.id.split('-')[1]);
  const college=profileId?fields[profileId]:['streams','study'].includes(node.id.split('-')[1])?'all':null;
  const nav=[['phases','journey']];if(education)nav.push(['costs','costs'],['scholarships','scholarships'],['funding','funding']);if(college)nav.push(['regional','regional']);nav.push(['current','current'],['officials','officials'],['help','help']);sectionLinks(app,nav);
