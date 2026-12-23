@@ -3,13 +3,13 @@ on:
   pull_request:
     paths:
       - 'institutions/build-comedk-fees.py'
-      - 'institutions/test_comedk.py'
+      - 'institutions/test_comedk_fees.py'
       - '.github/workflows/comedk-fee-refresh.yml'
   push:
     branches: [main]
     paths:
       - 'institutions/build-comedk-fees.py'
-      - 'institutions/test_comedk.py'
+      - 'institutions/test_comedk_fees.py'
       - '.github/workflows/comedk-fee-refresh.yml'
   schedule:
     - cron: '13 2 * * 2'
@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 institutions/test_comedk.py
+      - run: python3 institutions/test_comedk_fees.py
       - name: Fetch and validate official published schedule
         run: |
           sudo apt-get update -qq && sudo apt-get install -y poppler-utils
