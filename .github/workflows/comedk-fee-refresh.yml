@@ -36,7 +36,7 @@ jobs:
       - name: Diagnose official table extraction (only on validation failure)
         if: failure()
         run: |
-          if [ -s /tmp/comedk.pdf ]; then pdftotext -layout -f 2 -l 2 /tmp/comedk.pdf - | head -n 30; fi
+          if [ -s /tmp/comedk.pdf ]; then pdftotext -layout -f 2 -l 2 /tmp/comedk.pdf - | sed -n '25,65p'; fi
       - uses: actions/upload-artifact@v4
         with:
           name: comedk-fees
