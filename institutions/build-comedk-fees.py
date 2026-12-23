@@ -183,7 +183,8 @@ def parse_matrix(text, *, year="2026-27", notice="2026-07-14", source=SOURCE,
             row.clear()
         in_notes = False
         have_row = False
-        for raw in page.splitlines():
+        raw_lines=page.splitlines()
+        for line_index, raw in enumerate(raw_lines):
             line = raw.strip()
             if FOOT.search(line):
                 continue
@@ -203,6 +204,16 @@ def parse_matrix(text, *, year="2026-27", notice="2026-07-14", source=SOURCE,
                 prefix.clear()
                 row.append(raw)
                 have_row = True
+                continue
+            # The institution is also vertically centered: if the next code
+            # line has an empty name cell, its preceding name line belongs to it.
+            next_line=raw_lines[line_index+1] if line_index+1<len(raw_lines) else ''
+            next_code=CODE.match(next_line)
+            next_blank_name=(course_column is not None and next_code and
+                not next_line[next_code.end():course_column-1].strip() and raw[:course_column-1].strip())
+            if course_column is not None and (next_blank_name or any(abs(m.start()-course_column)<=1 for m in COURSE.finditer(raw))):
+                flush()
+                prefix.append(raw)
                 continue
             grand = GRAND.fullmatch(line)
             if grand:
@@ -229,6 +240,13 @@ def parse_matrix(text, *, year="2026-27", notice="2026-07-14", source=SOURCE,
         flush()
         if not have_row:
             raise ValueError(f"Page {page_num}: no matrix data")
+    names = {}
+    programmes = {}
+    for record in records:
+        for mapping,key,value in ((names,record["code"],record["institution"]),(programmes,record["courseCode"],record["program"])):
+            if key in mapping and mapping[key]!=value:
+                raise ValueError(f"Conflicting extracted name for {key}: {mapping[key]!r} vs {value!r}")
+            mapping[key]=value
     if not records:
         raise ValueError("No matrix data")
     actual = tuple(sum(r[k] for r in records) for k in ("seats", "gmSeats", "kkrSeats"))
@@ -281,3 +299,4 @@ if __name__ == "__main__":
     print(json.dumps(build_snapshot(args.input, args.output, source=args.source,
           year=args.year, notice=args.notice, expected_pages=args.pages,
           expected_seats=tuple(args.seat_totals)), indent=2))
+
