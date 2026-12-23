@@ -23,6 +23,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: node --test tests/institution-cost.test.mjs
+      - run: GS_TEST_LIVE_PIN=1 node --test tests/pin-directory.test.mjs
       - run: python institutions/test_normalize.py
       - run: node --check fee-page.mjs && node --check institutions/cost-factors-ui.mjs
 
