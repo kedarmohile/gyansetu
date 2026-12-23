@@ -1,3 +1,4 @@
+import {renderFeeEvidence} from './institutions/fee-evidence-ui.mjs';
 import {renderCostFactors} from './institutions/cost-factors-ui.mjs';
 import {DEFAULTS,PRESETS,LIVING,estimate} from './fee-estimator.mjs';
 const words={
@@ -39,4 +40,5 @@ function calculate(){const t=words[$('lang').value],c=cashWords[$('lang').value]
  }
 }
 function drawFactors(){renderCostFactors($('rate-factors'),$('lang').value,()=>values.months,patch=>{Object.assign(values,patch);draw()})}
-$('lang').onchange=()=>{draw();drawFactors()};draw();drawFactors();
+function drawEvidence(){renderFeeEvidence($('fee-evidence'),$('lang').value,amount=>{values.fee=amount;draw()})}
+$('lang').onchange=()=>{draw();drawFactors();drawEvidence()};draw();drawFactors();drawEvidence();
