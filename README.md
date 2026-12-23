@@ -12,7 +12,7 @@
 
 **Powered by Shantiniketan Education Society.** A free initiative for community progress, under the leadership of **Shri Shivaji Subhedar (President)** and **Kedar Mohile (Vice President)**.
 
-[Visit the official GyanSetu website](https://kedarmohile.github.io/gyansetu/) · **[Start interactive self-service guidance](https://kedarmohile.github.io/gyansetu/guide.html)**
+[Visit the official GyanSetu website](https://gyansetuindia.org/) · **[Start interactive self-service guidance](https://gyansetuindia.org/guide.html)**
 
 ## [💬 WhatsApp वर मार्गदर्शन मागा / WhatsApp पर सवाल पूछें / Ask for guidance on WhatsApp](https://wa.me/12622196714)
 
@@ -35,7 +35,7 @@ WhatsApp चॅट सुरू झाली आहे. सध्या उत�
 
 ## कसे चालेल?
 
-1. [स्वतः मार्गदर्शन सुरू करा](https://kedarmohile.github.io/gyansetu/guide.html?lang=mr) आणि प्रश्न लिहा किंवा विषय निवडा.
+1. [स्वतः मार्गदर्शन सुरू करा](https://gyansetuindia.org/guide.html?lang=mr) आणि प्रश्न लिहा किंवा विषय निवडा.
 2. एक व्यावहारिक पाऊल आणि आवश्यक अधिकृत माहिती तपासा.
 3. प्रश्न सुटला नाही तर खाजगी फॉर्ममध्ये विनंती नोंदवा. प्रौढ व्यक्तीचा WhatsApp संपर्क क्रमांक अचूक लिहा. संदर्भ क्रमांक पुन्हा WhatsApp वर पाठवण्याची गरज नाही.
 4. WhatsApp वापरता येत नसेल तर [खाजगी मार्गदर्शन फॉर्म](https://docs.google.com/forms/d/e/1FAIpQLSe8-yzFHXEVbV2689N3s71jBNtrsKa7MRDZXjL33JkNeVCfKQ/viewform) वापरा. ईमेल आवश्यक नाही. प्रौढ व्यक्तीचा संपर्क क्रमांक ऐच्छिक आहे.
@@ -67,7 +67,7 @@ Knowledge, Opportunity and Progress. GyanSetu welcomes students, teachers, paren
 
 ## Phase 2 — self-service guidance and knowledge cache
 
-**[Open interactive guidance in Marathi, Hindi or English](https://kedarmohile.github.io/gyansetu/guide.html).** This browser-only guide resolves routine known questions before a person registers a private request. The local keyword search never sends typed queries to a server. The published catalog includes 69 focused pathways and 9 groups, with concise next steps and source links. Current vacancies, fees, eligibility, admissions and deadlines must be verified against the applicable official notice; the guide never promises an application or award.
+**[Open interactive guidance in Marathi, Hindi or English](https://gyansetuindia.org/guide.html).** This browser-only guide resolves routine known questions before a person registers a private request. The local keyword search never sends typed queries to a server. The published catalog includes 69 focused pathways and 9 groups, with concise next steps and source links. Current vacancies, fees, eligibility, admissions and deadlines must be verified against the applicable official notice; the guide never promises an application or award.
 
 - [Knowledge catalog](knowledge/catalog.mjs), [source registry](knowledge/sources.mjs), and [dated notice cache](knowledge/notices.mjs).
 - [Decision engine](knowledge/engine.mjs) and [test suite](knowledge/engine.test.mjs).
@@ -79,4 +79,4 @@ Knowledge, Opportunity and Progress. GyanSetu welcomes students, teachers, paren
 
 ## Phase 3: no-separate-hosting ticketing
 
-[Public progress dashboard](https://kedarmohile.github.io/gyansetu/dashboard.html) | [Operational plan](PHASE3_SERVERLESS_TICKETING.md) | [Anonymized case brief template](ticketing/PROBLEM_TEMPLATE.md) | [Integration inventory](INTEGRATION_REFERENCES.md). The public site never receives individual tickets. The owner opens their restricted Google Sheet using their Google identity.
+[Public progress dashboard](https://gyansetuindia.org/dashboard.html) | [Operational plan](PHASE3_SERVERLESS_TICKETING.md) | [Anonymized case brief template](ticketing/PROBLEM_TEMPLATE.md) | [Integration inventory](INTEGRATION_REFERENCES.md). The public site never receives individual tickets. The owner opens their restricted Google Sheet using their Google identity.
