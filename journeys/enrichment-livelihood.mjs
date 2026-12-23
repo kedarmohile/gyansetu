@@ -173,4 +173,6 @@ add('merchant-navy',r('scheme','https://imu.edu.in/imunew/uploads/files/admissio
 add('tech-startup startup',r('scheme','https://seedfund.startupindia.gov.in/faq',
  L('Startup India Seed Fund Scheme','Startup India बीज निधी योजना','Startup India बीज निधि योजना'),
  L('The official FAQ describes support through eligible incubators for selected DPIIT-recognized startups developing proofs of concept and products. Check current availability and eligibility before budgeting.','अधिकृत FAQ मध्ये पात्र इनक्युबेटरमार्फत निवडक DPIIT-मान्य स्टार्टअपना संकल्पना व उत्पादन विकसित करण्यासाठी मदत दिली आहे. आर्थिक नियोजनापूर्वी सध्याची उपलब्धता व पात्रता तपासा.','आधिकारिक FAQ पात्र इनक्यूबेटर के माध्यम से चयनित DPIIT-मान्य स्टार्टअप को अवधारणा और उत्पाद विकसित करने में सहायता बताता है। बजट से पहले वर्तमान उपलब्धता और पात्रता जांचें।')));
+// Soil Health Card data is a practical public agriculture-technology resource.
+add('agritech',...E.soil.filter(x=>x.kind==='scheme'));
 export const LIVELIHOOD_EVIDENCE = E;
