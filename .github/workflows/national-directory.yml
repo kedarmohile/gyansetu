@@ -1,0 +1,70 @@
+name: National institution snapshot
+on:
+  pull_request:
+    paths:
+      - 'institutions/build-national.py'
+      - 'institutions/test_national.py'
+      - '.github/workflows/national-directory.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'institutions/build-national.py'
+      - 'institutions/test_national.py'
+      - '.github/workflows/national-directory.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: national-directory-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 institutions/test_national.py
+      - name: Fetch reviewed source snapshots (data only)
+        run: |
+          curl --fail --location --silent --show-error --retry 2 --max-time 180 -o /tmp/colleges.csv 'https://raw.githubusercontent.com/arpitagarwala/indian-institutions-data/1157a585fd330afd71406dfb39d6f532589b9d2a/data/csv/colleges.csv'
+          curl --fail --location --silent --show-error --retry 2 --max-time 180 -o /tmp/schools.csv.gz 'https://github.com/learnram/ads-schools-data/releases/download/schools-v10/ads-schools-v10.csv.gz'
+      - name: Verify full record counts and create district shards
+        run: python3 institutions/build-national.py --colleges /tmp/colleges.csv --schools /tmp/schools.csv.gz --output /tmp/national-snapshot
+      - uses: actions/upload-artifact@v4
+        with:
+          name: national-directory
+          path: /tmp/national-snapshot/
+          retention-days: 3
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: national-directory
+          path: /tmp/national-snapshot/
+      - name: Publish validated records to the dedicated data branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin refs/heads/national-directory-data; then
+            git fetch --depth=1 origin national-directory-data
+            git switch -c national-directory-data FETCH_HEAD
+          else
+            git switch --orphan national-directory-data
+          fi
+          mkdir -p snapshot
+          git rm -r --ignore-unmatch snapshot
+          mkdir -p snapshot
+          cp /tmp/national-snapshot/*.json snapshot/
+          git add snapshot
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Publish validated national institution directory snapshot'
+          git push origin HEAD:refs/heads/national-directory-data
