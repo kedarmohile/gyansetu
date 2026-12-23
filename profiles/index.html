@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="mr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>माझा ज्ञानसेतू · My GyanSetu</title>
+<link rel="stylesheet" href="./profile.css"><link rel="stylesheet" href="../assets/heritage.css">
+<script type="module" src="./app.mjs"></script></head><body>
+<main>
+<header><a href="../"><img src="../assets/gyansetu-logo.webp" width="48" height="48" alt="GyanSetu"></a><a id="browse" href="../journeys/">सर्व मार्ग</a>
+<label for="lang" class="sr">Language</label><select id="lang"><option value="mr">मराठी</option><option value="hi">हिंदी</option><option value="en">English</option></select></header>
+<section class="card"><h1 id="title">माझा ज्ञानसेतू</h1><p id="intro"></p><p id="status" role="status"></p>
+<div id="signin" hidden><label class="consent"><input type="checkbox" id="consent"><span id="adult"></span></label><button id="login" type="button" disabled></button></div>
+<div id="editor" hidden><fieldset><legend id="interest-title"></legend><div id="groups" class="choices"></div></fieldset>
+<label for="paths" id="path-title"></label><select id="paths"></select><button type="button" id="add"></button>
+<h2 id="saved-title"></h2><ul id="saved"></ul><button id="save" type="button"></button><h2 id="recommend-title"></h2><ul id="recommend"></ul>
+<div class="actions"><button class="secondary" id="logout" type="button"></button><button class="secondary" id="remove" type="button"></button></div></div>
+<a id="privacy" href="../privacy.html">गोपनीयता</a></section>
+</main></body></html>
