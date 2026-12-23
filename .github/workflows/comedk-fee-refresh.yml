@@ -1,0 +1,68 @@
+name: Refresh verified Karnataka COMEDK fees
+on:
+  pull_request:
+    paths:
+      - 'institutions/build-comedk-fees.py'
+      - 'institutions/test_comedk.py'
+      - '.github/workflows/comedk-fee-refresh.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'institutions/build-comedk-fees.py'
+      - 'institutions/test_comedk.py'
+      - '.github/workflows/comedk-fee-refresh.yml'
+  schedule:
+    - cron: '13 2 * * 2'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: comedk-fee-refresh-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 institutions/test_comedk.py
+      - name: Fetch and validate official published schedule
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y poppler-utils
+          curl -fLsS --retry 2 --max-time 75 'https://comedk.org/uploads/Engineering-Final-Seat-Availability%20%26%20Fee-before-start-of-Round-1.%20Notified-on-14.07.2026.pdf' -o /tmp/comedk.pdf
+          python3 institutions/build-comedk-fees.py /tmp/comedk.pdf /tmp/comedk-fees.json --source 'https://comedk.org/uploads/Engineering-Final-Seat-Availability%20%26%20Fee-before-start-of-Round-1.%20Notified-on-14.07.2026.pdf'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: comedk-fees
+          path: /tmp/comedk-fees.json
+          retention-days: 3
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: comedk-fees
+          path: /tmp/comedk-fees
+      - name: Publish validated schedule, retain previous data on source failure
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin refs/heads/comedk-fee-data; then
+            git fetch --depth=1 origin comedk-fee-data
+            git switch -c comedk-fee-data FETCH_HEAD
+          else
+            git switch --orphan comedk-fee-data
+          fi
+          cp /tmp/comedk-fees/comedk-fees.json comedk-fees.json
+          git add comedk-fees.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Refresh official Karnataka COMEDK Round 1 academic fees'
+          git push origin HEAD:refs/heads/comedk-fee-data
