@@ -24,3 +24,12 @@ test('each region includes national directory plus its state evidence',()=>{
  }
  for(const x of DATA_SOURCES){assert.ok(x.url.startsWith('https://'));for(const l of ['en','mr','hi'])assert.ok(x.purpose[l])}
 });
+
+import {SHORTLIST,searchShortlist} from '../institutions/shortlist.mjs';
+test('dated real institution shortlist is searchable and state scoped',()=>{
+ assert.equal(SHORTLIST.length,22);assert.equal(searchShortlist('goa').length,6);
+ assert.equal(searchShortlist('maharashtra','pune').length,1);
+ assert.equal(searchShortlist('all','hyderabad').length,3);
+ assert.equal(searchShortlist('goa','delhi').length,0);
+ for(const x of SHORTLIST)assert.ok(x.source.startsWith('https://')&&x.year&&x.city);
+});
