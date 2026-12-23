@@ -21,3 +21,10 @@ Local checks: node --test profiles/profile.test.mjs. These checks prove catalog 
 - [ ] Complete functional isolation, data validation, signout and deletion tests using approved synthetic accounts.
 - [ ] Review privacy disclosures and account deletion path; bundle the pinned official client and test on mobile.
 - [ ] Enable only after acceptance checks pass; keep a rollback to disabled configuration.
+
+## 23 December 2026 — Google OAuth preflight
+- Owner reported Google OAuth client configured and production site URL set. The live Auth settings endpoint returned HTTP 200 with Google provider enabled.
+- Official pinned client generated a PKCE authorization URL (S256). The live authorization endpoint returned HTTP 302 to Google's accounts domain and the redirect URI matched the Mumbai Supabase callback. No user authenticated in this test.
+- Anonymous Data API read was rejected with HTTP 401 and returned zero rows. Database metadata confirms owner-only SELECT, INSERT, UPDATE and DELETE policies; the anonymous role has no grants. Security advisor returned zero findings. Functional two-account tests are still required.
+- Bundled @supabase/supabase-js 2.121.0 using esbuild 0.28.2; lockfile committed, reproducible SHA-256 c47020c1715f0a0c38bab29115781934da7d265b47a0573e2957686623ef6ec8; npm audit reports zero known vulnerabilities for the installed dependency set. Six profile tests pass. Added draft privacy/deletion disclosures and third-party notices.
+- Prepared Mumbai URL and publishable key in disabled config only. No privileged keys or Google client secret committed. Keep noindex and the draft release gate until an approved adult account completes Google consent, save/reload/delete/signout, and a second account demonstrates isolation; confirm exact callback allowlist and public OAuth publishing before enabling public access.
