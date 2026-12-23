@@ -59,9 +59,10 @@ def parse_row(lines, *, page, date, year, source, course_column=None):
     course cell in layout mode lets us separate simultaneous college/course wraps.
     Ambiguous course-code boundaries are rejected.
     """
-    first = CODE.match(lines[0])
-    if not first:
-        raise ValueError(f"Page {page}: missing college code")
+    anchors=[(i,CODE.match(line)) for i,line in enumerate(lines) if CODE.match(line)]
+    if len(anchors)!=1:
+        raise ValueError(f"Page {page}: expected one college code")
+    code_index,first=anchors[0]
     code = first.group(1)
     numeric = []
     pieces = []
@@ -71,7 +72,7 @@ def parse_row(lines, *, page, date, year, source, course_column=None):
             numeric.append(tail.groups())
             line = line[:tail.start()]
         # Preserve columns by blanking college code in place.
-        if i == 0:
+        if i == code_index:
             line = " " * first.end() + line[first.end():]
         pieces.append(line.rstrip())
     if len(numeric) != 1:
@@ -169,6 +170,7 @@ def parse_matrix(text, *, year="2026-27", notice="2026-07-14", source=SOURCE,
         if positions and positions.most_common(1)[0][1]>=3:
             course_column=positions.most_common(1)[0][0]
         row = []
+        prefix = []
         def flush():
             if not row:
                 return
@@ -183,7 +185,13 @@ def parse_matrix(text, *, year="2026-27", notice="2026-07-14", source=SOURCE,
         have_row = False
         for raw in page.splitlines():
             line = raw.strip()
-            if not line or FOOT.search(line):
+            if FOOT.search(line):
+                continue
+            if not line:
+                if course_column is not None:
+                    flush()
+                    if prefix:
+                        raise ValueError(f'Page {page_num}: orphaned wrapped row')
                 continue
             if in_notes:
                 continue  # no data rows are permitted following the grand total
@@ -191,6 +199,8 @@ def parse_matrix(text, *, year="2026-27", notice="2026-07-14", source=SOURCE,
                 if totals is not None:
                     raise ValueError("Matrix rows after grand total")
                 flush()
+                row.extend(prefix)
+                prefix.clear()
                 row.append(raw)
                 have_row = True
                 continue
@@ -206,9 +216,14 @@ def parse_matrix(text, *, year="2026-27", notice="2026-07-14", source=SOURCE,
                 if (DATE.search(line) or COL_HEADER.fullmatch(line)
                     or is_header(line) or re.match(r"^Engineering\s*-", line, re.I)):
                     continue
+                if course_column is not None:
+                    prefix.append(raw)
+                    continue
                 raise ValueError(f"Page {page_num}: unexpected pre-row content")
             if row:
                 row.append(raw)
+            elif course_column is not None:
+                prefix.append(raw)
             else:
                 raise ValueError(f"Page {page_num}: unexpected text")
         flush()
