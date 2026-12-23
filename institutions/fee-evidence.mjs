@@ -10,5 +10,18 @@ export const FEE_QUOTES=Object.freeze([
  ...degree.map(([program,amount],i)=>({id:'kle-degree-'+i,institution:'KLE Technological University (university published schedule; confirm campus)',program,year:'2025-26',route:'Published non-engineering fee',amount,source:kleSource,kind:'published annual fee',state:'Karnataka'})),
  ...comedk.map(([code,institution,program,tuition,other],i)=>({id:'comedk26-'+i,code,institution,program,year:'2026-27',route:'COMEDK Round 1 (14 July 2026)',tuition,other,amount:tuition+other,source:comedkSource,kind:'tuition + other fees',state:'Karnataka'}))
 ]);
-export function getFeeQuote(id){return FEE_QUOTES.find(x=>x.id===id)||null}
-export function filterFeeQuotes({year='',query=''}={}){const q=query.trim().toLowerCase();return FEE_QUOTES.filter(x=>(!year||x.year===year)&&(!q||[x.institution,x.program,x.route,x.code].join(' ').toLowerCase().includes(q)))}
+export function getFeeQuote(id,records=FEE_QUOTES){return records.find(x=>x.id===id)||null}
+export function filterFeeQuotes({year='',query=''}={},records=FEE_QUOTES){const q=query.trim().toLowerCase();return records.filter(x=>(!year||x.year===year)&&(!q||[x.institution,x.program,x.route,x.code,x.district].join(' ').toLowerCase().includes(q)))}
+
+const FRA_SOURCE='https://ay26-27.mahafraportal.org/ssi_prp_25/admin/reports/ajax/get_report_ajax.php?district=all&institute=&sub_type=ENGG&type=HT';
+export async function fetchFRAFees(fetcher=fetch){
+ const response=await fetcher('https://raw.githubusercontent.com/kedarmohile/gyansetu/fee-evidence-data/fra-fees.json');
+ if(!response.ok)throw Error('Fee snapshot unavailable');
+ const data=await response.json(),seen=new Set();
+ if(data.schema!==1||data.academicYear!=='2026-27'||data.source!==FRA_SOURCE||!/^\d{4}-\d{2}-\d{2}$/.test(data.observed)||!Array.isArray(data.rows)||data.rows.length<250||data.rows.length>3000)throw Error('Invalid fee snapshot');
+ for(const r of data.rows){
+  if(!/^fra26-[a-z0-9]{4,12}$/.test(r.id)||seen.has(r.id)||r.source!==FRA_SOURCE||r.year!==data.academicYear||r.state!=='Maharashtra'||!Number.isSafeInteger(r.amount)||r.amount<=0||r.amount>10000000||![r.institution,r.program,r.route,r.district].every(v=>typeof v==='string'&&v.length>0&&v.length<300)||!((r.tuition===null&&r.other===null)||(Number.isSafeInteger(r.tuition)&&Number.isSafeInteger(r.other)&&r.tuition>=0&&r.other>=0&&r.tuition+r.other===r.amount)))throw Error('Invalid fee quote');
+  seen.add(r.id);
+ }
+ return data;
+}
