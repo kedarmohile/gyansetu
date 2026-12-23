@@ -11,4 +11,13 @@ This isolated feature adds an adult/guardian-managed optional Google sign-in and
 6. Set config.mjs to enabled:true with project URL and **publishable** key only after all gates. Remove noindex and add the localized nav entry once the live OAuth and data isolation tests pass. Existing site and WhatsApp remain untouched.
 7. Confirm browser protection, mobile and keyboard access; test paused/unavailable backend and signout behavior. Keep the feature off until all checks pass. Rollback by disabling this separate configuration; no change to production WhatsApp secrets, ledgers or webhook.
 
-Local checks: node --test profiles/profile.test.mjs. These checks prove catalog mapping, validation, mocked auth-subject ownership and migration shape only. Actual OAuth and database policies must be verified against the provisioned project. No database or provider has yet been provisioned by this implementation.
+Local checks: node --test profiles/profile.test.mjs. These checks prove catalog mapping, validation, mocked auth-subject ownership and migration shape only. Actual OAuth and database policies must be verified against the provisioned project. A dedicated Mumbai database is now provisioned on the free tier and the schema is installed. Live metadata checks confirm enabled RLS, four owner-specific policies, no anonymous table access, and no users or preference records. Security, performance and health checks completed without warning or critical findings. These checks do not replace functional isolation tests. OAuth configuration and consent remain pending; the public feature stays disabled.
+
+## Release evidence checklist
+- [x] Separate database and migration in Mumbai; no WhatsApp dependencies changed.
+- [x] Six local learner-preference unit tests passed.
+- [x] Database metadata and platform checks passed.
+- [ ] Confirm production site URL and exact redirect allowlist, then enable Google OAuth after owner authorizes the client.
+- [ ] Complete functional isolation, data validation, signout and deletion tests using approved synthetic accounts.
+- [ ] Review privacy disclosures and account deletion path; bundle the pinned official client and test on mobile.
+- [ ] Enable only after acceptance checks pass; keep a rollback to disabled configuration.
