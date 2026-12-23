@@ -32,7 +32,7 @@ const records=new Map([...a,...b].map(r=>[r.id,r]));
 for(const p of PROFILES){const r=records.get(p.id);assert.ok(r,p.id);assert.equal(r.phases.length,6,p.id);for(const phase of r.phases)for(const l of ['mr','hi','en'])assert.ok(phase.title[l]&&phase.body[l],p.id+':'+l)}
 for(const r of [...a,...b])if(!paths.includes(r.id))paths.push(r.id);
 const {PHASE_ACTIONS}=await import(pathToFileURL(resolve(target,'phase-actions.mjs')));
-assert.equal(Object.keys(PHASE_ACTIONS).length,17);
+assert.equal(Object.keys(PHASE_ACTIONS).length,27);
 let actionCount=0;
 for(const [id,phases] of Object.entries(PHASE_ACTIONS)){
  assert.ok(records.has(id),id);

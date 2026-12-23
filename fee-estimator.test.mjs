@@ -46,7 +46,9 @@ test('fee page renders distinct cash and cost summaries and translated year tabl
  // Minimal synthetic DOM fixture for the render contract, not a browser/layout test.
  const saved={document:globalThis.document,location:globalThis.location};
  class Element {
-  constructor(tag='div'){this.tag=tag;this.children=[];this.textContent='';this.value='';}
+  constructor(tag='div'){this.tag=tag;this.children=[];this.textContent='';this.value='';this.style={};this.attributes={};this.listeners={};}
+  addEventListener(event,listener){this.listeners[event]=listener;}
+  setAttribute(name,value){this.attributes[name]=value;}
   append(...children){this.children.push(...children);}
   replaceChildren(...children){this.children=[...children];}
  }
