@@ -1,0 +1,46 @@
+name: Atlas frontend validation
+on:
+  pull_request:
+    paths:
+      - 'atlas-ui/**'
+      - 'assets/atlas*'
+      - 'index.html'
+      - 'knowledge/catalog.mjs'
+      - 'knowledge/notices.mjs'
+      - 'institutions/directory*'
+      - '.github/workflows/atlas-validation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'atlas-ui/**'
+      - 'assets/atlas*'
+      - 'index.html'
+      - 'knowledge/catalog.mjs'
+      - 'knowledge/notices.mjs'
+      - 'institutions/directory*'
+      - '.github/workflows/atlas-validation.yml'
+permissions:
+  contents: read
+jobs:
+  atlas:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+        working-directory: atlas-ui
+      - run: npm test && npm run build
+        working-directory: atlas-ui
+      - run: git diff --exit-code -- assets/atlas-entry.js assets/atlas.css
+      - run: npx playwright install --with-deps chromium
+        working-directory: atlas-ui
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/atlas-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          cd atlas-ui
+          node browser-smoke.mjs
