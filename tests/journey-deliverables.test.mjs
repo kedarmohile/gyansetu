@@ -60,3 +60,8 @@ assert.equal(hourPlan({...plan,wage:''}),null);
 assert.equal(hourPlan({...plan,target:200}),null);
 assert.equal(hourPlan({...plan,paid:0,rental:60,wage:0,work:'unknown'}).gross,274745);
 console.log('73 career progression paths and paid/rental hour-building, authorization gate and cost models validated.');
+
+import {careerCashflow,evidenceFor} from '../journeys/career-economics.mjs';
+const cash={fees:100000,equipment:10000,exams:5000,move:5000,living:10000,months:12,delay:3,stipend:8000,paidMonths:6,grant:20000,savings:50000,income:30000,ongoing:12000,debt:3000};
+assert.deepEqual(careerCashflow(cash),{peak:202000,net:202000,gap:152000,surplus:15000,recovery:14,stressGap:182000,stressSurplus:9000});
+assert.throws(()=>careerCashflow({...cash,fees:''}));assert.throws(()=>careerCashflow({...cash,paidMonths:13}));assert.throws(()=>careerCashflow({...cash,months:1.5}));assert.throws(()=>careerCashflow({...cash,living:-1}));assert.equal(careerCashflow({...cash,income:0}).recovery,null);assert(evidenceFor('doctor').length>=4);assert(evidenceFor('iti').length>0);assert(evidenceFor('nurse').length>0);assert(evidenceFor('merchant-navy').length>0);console.log('Conservative cash-flow, invalid input, downside and official evidence checks passed.');
