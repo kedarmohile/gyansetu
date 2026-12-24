@@ -47,3 +47,16 @@ assert.equal(pilotTotal({...costs,monthly:''}),null);
 assert.equal(pilotTotal({...costs,other:-1}),null);
 assert.equal(pilotTotal({...costs,contingency:101}),null);
 console.log('74 pathway audit records, 42 flying organisations, four official CPL fee examples, seven conversion programmes and cost arithmetic validated.');
+
+import {CAREER_PROGRESSION} from '../journeys/career-progression.mjs';
+import {PILOT_HOUR_ROUTES,hourPlan} from '../journeys/pilot-hour-building.mjs';
+assert.deepEqual(Object.keys(CAREER_PROGRESSION).sort(),Object.keys(base).filter(k=>k!=='pilot').sort());
+for(const [k,v] of Object.entries(CAREER_PROGRESSION)){assert.equal(v.length,3,k);for(const x of v)assert(x.length>40,k);}
+assert(PILOT_HOUR_ROUTES.length>=10);
+const plan={current:250,target:1500,paid:60,rental:0,rate:185,wage:30,rating:7995,living:1500,delay:2,other:1000,work:'confirmed'};
+assert.deepEqual(hourPlan(plan),{remaining:1250,months:21,paidHours:1250,rentalHours:0,gross:43495,income:37500,net:5995,elapsed:23});
+assert.equal(hourPlan({...plan,work:'unknown'}),null);
+assert.equal(hourPlan({...plan,wage:''}),null);
+assert.equal(hourPlan({...plan,target:200}),null);
+assert.equal(hourPlan({...plan,paid:0,rental:60,wage:0,work:'unknown'}).gross,274745);
+console.log('73 career progression paths and paid/rental hour-building, authorization gate and cost models validated.');
