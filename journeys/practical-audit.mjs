@@ -1,3 +1,5 @@
+import {renderProgression} from './career-progression.mjs?v=20261224-1';
+import {renderHourBuilding} from './pilot-hour-building.mjs?v=20261224-1';
 import {EDUCATION} from './practical-education.mjs?v=20261224-1';
 import {CAREERS} from './practical-careers.mjs?v=20261224-1';
 import {OTHER} from './practical-other.mjs?v=20261224-1';
@@ -12,7 +14,7 @@ export function renderPracticalAudit({profileId,lang,h,add,ext}){
  if(lang!=='en')box.append(h('p',pick('','सविस्तर तपासणी सध्या इंग्रजीत आहे; अधिकृत माहिती तपासा.','विस्तृत जाँच अभी अंग्रेज़ी में है; आधिकारिक जानकारी की पुष्टि करें.')));
  const labels=[pick('Eligibility and documents','पात्रता व कागदपत्रे','योग्यता और दस्तावेज़'),pick('Equipment and materials','साहित्य व उपकरणे','उपकरण और सामग्री'),pick('Hidden and recurring expenses','अतिरिक्त व नियमित खर्च','छिपे और नियमित खर्च'),pick('Provider checks and evidence','संस्था व पुरावे तपासा','संस्था और प्रमाण जाँचें')];
  const list=h('dl');AUDITS[profileId].forEach((v,i)=>{const dd=h('dd');for(const part of v.split(/(https:\/\/[^\s,;)]+)/)){if(part.startsWith('https://')){const link=ext(pick('Official resource','अधिकृत संदर्भ','आधिकारिक संदर्भ'),part);if(link)dd.append(link)}else dd.append(h('span',part))}add(list,h('dt',labels[i]),dd)});box.append(list);
- if(profileId!=='pilot')return box;
+ if(profileId!=='pilot'){const progression=renderProgression({profileId,lang,h,add});if(progression)box.append(progression);return box;}
  const detail=h('div',null,'record-body');detail.append(h('h3','Complete Indian CPL and foreign licence conversion checklist'));
  for(const [title,body] of PILOT_CHECKS){add(detail,h('h4',title),h('p',body))}
  const sources=h('ul');for(const [title,url] of [['DGCA all flying schools and bases (11 Nov 2026)',PILOT_SOURCES.directory],['April 2026 official grades',PILOT_SOURCES.ranking],['Aircraft Rules – CPL eligibility',PILOT_SOURCES.licence],['Foreign licence conversion CAR',PILOT_SOURCES.conversion],['DGCA trainee agreement guidelines – 5 Oct 2026',PILOT_SOURCES.agreement],['eGCA',PILOT_SOURCES.egca],['DGCA examinations',PILOT_SOURCES.exams],['IGRUA selection criteria',PILOT_SOURCES.igruaEligibility],['Chimes course eligibility',PILOT_SOURCES.chimesEligibility]])add(sources,add(h('li'),ext(title,url)));detail.append(sources);
@@ -35,6 +37,6 @@ export function renderPracticalAudit({profileId,lang,h,add,ext}){
  ranked.append(h('p','Directory dated 11 November 2026; grades are April 2026 (not a current recommendation). Open the official directory for validity, fleet and operating remarks. Request programme-specific eligibility and fees; unquoted school fees are not invented.'));
  const search=h('input');search.type='search';search.placeholder='Filter by flying school, city or state';search.setAttribute('aria-label','Filter flying schools');ranked.append(search);
  const directoryList=h('ul');const filter=()=>{directoryList.replaceChildren();for(const [name,region,grade,url] of PILOT_DIRECTORY.filter(x=>x.join(' ').toLowerCase().includes(search.value.toLowerCase().trim())))add(directoryList,add(h('li'),ext(name,url),h('span',' — '+region+' · '+grade+' · '+(PILOT_FEES.some(f=>f.name.includes(name))?'Published fee above':'Request current written fee'))));};search.addEventListener('input',filter);filter();ranked.append(directoryList);detail.append(ranked);
- box.append(detail);return box;
+ box.append(detail,renderHourBuilding({h,add,ext}));return box;
 }
 function fmt(v){return new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(v)}
