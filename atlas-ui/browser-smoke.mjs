@@ -1,0 +1,33 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});
+const errors=[];
+for(const width of [1440,1024,768,390,320]){
+ const page=await browser.newPage({viewport:{width,height:900}});
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto((process.env.ATLAS_TEST_URL||'http://127.0.0.1:8765/')+'?lang=en');
+ await page.locator('.atlas-hero').waitFor();
+ assert.equal(await page.locator('#legacy-home').isVisible(),false);
+ assert.equal(await page.locator('.tool-card').count(),16);
+ const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
+ assert.equal(overflow,false,'overflow at '+width);
+ await page.locator('#atlas-search').fill('pilot');
+ await page.locator('.search-results a').filter({hasText:'Commercial pilot'}).waitFor();
+ await page.locator('#atlas-search').fill('विद्यालय');
+ await page.locator('#atlas-search').fill('');
+ await page.locator('button[lang=hi]').click();
+ assert.equal(await page.locator('html').getAttribute('lang'),'hi');
+ await page.locator('#region-pin').fill('416509');
+ await page.locator('.region-buttons button').first().click();
+ assert.ok((await page.locator('.tool-card').first().getAttribute('href')).includes('kind=school#pin=416509'));
+ await page.locator('.region-buttons button').last().click();
+ assert.ok(!(await page.locator('.tool-card').first().getAttribute('href')).includes('#'));
+ await page.locator('button[lang=en]').click();
+ if(process.env.ATLAS_SCREENSHOTS&&(width===1440||width===390)) await page.screenshot({path:'atlas-'+width+'.png',fullPage:true});
+ await page.getByRole('button',{name:'Simple view'}).click();
+ assert.equal(await page.locator('#legacy-home').isVisible(),true);
+ assert.equal(await page.locator('#atlas-root').isVisible(),false);
+ await page.locator('#atlas-return').click();assert.equal(await page.locator('#atlas-root').isVisible(),true);await page.close();
+ console.log('PASS',width);
+}
+assert.deepEqual(errors,[]);const fallback=await browser.newPage({javaScriptEnabled:false});await fallback.goto(process.env.ATLAS_TEST_URL||'http://127.0.0.1:8765/');assert.equal(await fallback.locator('#legacy-home').isVisible(),true);await fallback.close();console.log('PASS no-JS fallback');await browser.close();
