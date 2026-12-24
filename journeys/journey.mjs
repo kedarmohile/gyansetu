@@ -1,3 +1,4 @@
+import {renderPracticalAudit} from './practical-audit.mjs?v=20261224-1';
 import {searchShortlist} from '../institutions/shortlist.mjs';
 import {directorySources,SOURCE_REGIONS} from '../institutions/sources.mjs';
 import {GROUPS,PROFILES} from '../knowledge/catalog.mjs';
@@ -251,9 +252,10 @@ function render(){
  const ids=memberIds(node),src=[...new Map([...sourceUnion(ids),...(record?.sources||[])].filter(s=>safeUrl(s.url)).map(s=>[s.url,s])).values()],b=profileId?budgetFor(['computer-science','civil-engineering','mechanical-engineering','electronics-engineering','ai-data-science'].includes(profileId)?'engineer':profileId):null;
  const education=profileId?Boolean(b||record?.cost||degree.has(profileId)||junior.has(profileId)||diploma.has(profileId)||pg.has(profileId)):['streams','study','careers','exams','work'].includes(node.id.split('-')[1]);
  const college=profileId?fields[profileId]:['streams','study'].includes(node.id.split('-')[1])?'all':null;
- const nav=[['phases','journey']];if(education)nav.push(['costs','costs'],['scholarships','scholarships'],['funding','funding']);if(college)nav.push(['regional','regional']);nav.push(['current','current'],['officials','officials'],['help','help']);sectionLinks(app,nav);if(profileId){const extraNav=h('div',null,'actions');add(extraNav,a(L(evidenceTitle),'#evidence','action alt'),a(L(PREPARATION_TEXT.title),'#preparation-budget','action alt'));app.append(extraNav)}
+ const nav=[['phases','journey']];if(education)nav.push(['costs','costs'],['scholarships','scholarships'],['funding','funding']);if(college)nav.push(['regional','regional']);nav.push(['current','current'],['officials','officials'],['help','help']);sectionLinks(app,nav);if(profileId){const extraNav=h('div',null,'actions');add(extraNav,a(L(evidenceTitle),'#evidence','action alt'),a(L(PREPARATION_TEXT.title),'#preparation-budget','action alt'));add(extraNav,a(L(tr('Real costs and practical checklist','प्रत्यक्ष खर्च आणि तपासणी यादी','वास्तविक खर्च और जाँच सूची')),'#practical-audit','action alt'));app.append(extraNav)}
  const layout=h('div',null,'route-layout'),main=h('div'),side=h('aside',null,'side');add(layout,main,side);
  const phases=record?.phases?.length?record.phases:profile?defaultPhases(profile):[{title:T.choose,body:T.chooseBody},{title:T.plan,body:T.planBody},{title:T.begin,body:T.beginBody}];add(main,phaseList(phases,profileId));
+ if(profileId)add(main,renderPracticalAudit({profileId,lang,h,add,ext}));
  if(record?.alternatives)add(main,add(section('alternatives','alternatives'),h('p',L(record.alternatives))));
  if(node.children){const links=section('related','related');branchCards(links,branchNav(node));main.append(links)}
  else {const related=parents.at(-1)?.children?.filter(x=>x!==node)||[];if(related.length){const links=section('related','related'),ul=h('ul',null,'subtree-list');for(const n of related)add(ul,add(h('li'),routeLink(n)));add(links,ul);side.append(links)}}
