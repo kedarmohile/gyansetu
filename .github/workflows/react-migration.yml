@@ -1,0 +1,53 @@
+name: React migration browser acceptance
+on:
+  pull_request:
+    paths:
+      - 'assets/**'
+      - 'journeys/**'
+      - 'institutions/**'
+      - '*.html'
+      - '*.mjs'
+      - 'tests/**'
+      - 'scripts/test-institution-react.mjs'
+      - '.github/workflows/react-migration.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'assets/**'
+      - 'journeys/**'
+      - 'institutions/**'
+      - '*.html'
+      - '*.mjs'
+      - 'tests/**'
+      - '.github/workflows/react-migration.yml'
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          node --test journeys/first-job.test.mjs journeys/react-journey.test.mjs scripts/test-institution-react.mjs
+          node --check fee-react.mjs
+          node --check dashboard-react.mjs
+          node --check guide.mjs
+          node --input-type=module -e "import {React,createRoot,flushSync} from './assets/react-runtime.mjs'; if(React.version!=='19.2.0'||typeof createRoot!=='function'||typeof flushSync!=='function')process.exit(1)"
+  browsers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [journey-mobile, react-journey-browser, react-secondary, react-site-smoke]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/${{ matrix.suite }}.mjs
