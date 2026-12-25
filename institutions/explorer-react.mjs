@@ -15,11 +15,13 @@ const initialRows=()=>assembleRows(combineFeeQuotes(),RANKS,INTERNATIONAL,DOMEST
 function SafeLink({url,children}){let href;try{const u=new URL(url,location.href);if(u.protocol==='https:'||u.origin===location.origin)href=u.href}catch{}return h('a',{href},children)}
 const link=(url,label,key)=>h(SafeLink,{key,url},label);
 const meta=(txt)=>h('div',{className:'meta'},txt);
-function ProgrammeCard({r,f}){
+const observationKey=r=>JSON.stringify([r.country,r.state,r.institution,r.program,r.year,r.amount,r.route,r.source,r.kind]);
+function ProgrammeCard({r,f,chosen,full,onCompare}){
+
  const s=scoreStatus(r,f);
  return h('article',{className:'college'},h('div',null,meta([r.country,r.state].filter(Boolean).join(' · ')),h('h3',null,r.institution),h('p',{className:'program'},r.program),
    h('span',{className:'tag '+(MATCHES.has(s)?'match':s.includes('below')||s.includes('outside')?'below':'')},statuses[s]),r.route?h('p',{className:'meta'},r.route+' · '+r.year):null),
-  h('div',{className:'money'},r.amount!=null&&r.country==='India'?h(React.Fragment,null,h('div',{className:'amount'},'₹'+r.amount.toLocaleString('en-IN')),meta('Annual academic fee')):meta('Fee not verified')),
+  h('div',{className:'money'},r.amount!=null&&r.country==='India'?h(React.Fragment,null,h('div',{className:'amount'},'₹'+r.amount.toLocaleString('en-IN')),meta('Annual academic fee')):meta('Fee not verified'),h('button',{type:'button',className:'compare-toggle','aria-pressed':chosen,disabled:!chosen&&full,onClick:onCompare},chosen?'Remove from comparison':'Compare')),
   h('details',null,h('summary',null,'Evidence & next steps'),
    r.amount!=null?h('p',null,'Fee observation: '+(r.kind||'published academic fee')+' · '+r.year+'. Hostel, food, transport and other charges may be extra.'):null,
    ...(r.ranks||[]).map((rank,i)=>h(React.Fragment,{key:'rank'+i},h('p',null,'COMEDK '+rank.year+' · Round '+rank.round+' · '+rank.category+' closing rank: '+rank.rank.toLocaleString('en-IN')),link(rank.source,'Official closing-rank report'))),
@@ -36,6 +38,8 @@ const labels={listening:'Listening',reading:'Reading',speaking:'Speaking',writin
 function Explorer(){
  useEffect(()=>{document.querySelector('main')?.setAttribute?.('data-react-app','programmes')},[]);
  const [f,setF]=useState(defaults),[rows,setRows]=useState(initialRows),[manifest,setManifest]=useState(null),[loadNote,setLoadNote]=useState('Loading fee snapshots…'),[limit,setLimit]=useState(24);
+ const [comparison,setComparison]=useState([]); 
+ const toggleComparison=r=>setComparison(prev=>prev.some(x=>observationKey(x)===observationKey(r))?prev.filter(x=>observationKey(x)!==observationKey(r)):prev.length<3?[...prev,r]:prev);
  const [district,setDistrict]=useState(''),[directoryResults,setDirectoryResults]=useState([]),[districtStatus,setDistrictStatus]=useState('');
  const [pin,setPin]=useState(''),[pinStatus,setPinStatus]=useState(''),[pinBusy,setPinBusy]=useState(false);
  const request=useRef(0),pinRequest=useRef(0);
@@ -61,7 +65,7 @@ function Explorer(){
  function changeCountry(value){clearDirectory();setDistrict('');change({country:value,state:''})}
  function changeStream(value){const next=examsFor(value);change(next.includes(f.exam)?{stream:value}:{stream:value,exam:'',score:'',components:defaults().components})}
  function resetPin(){pinRequest.current++;setPinStatus('');setPinBusy(false)}
- function reset(){setF(defaults());setLimit(24);setPin('');resetPin();clearDirectory();setDistrict('')}
+ function reset(){setComparison([]);setF(defaults());setLimit(24);setPin('');resetPin();clearDirectory();setDistrict('')}
  async function loadDistrict(d){if(!d)return;const id=++request.current;setDirectoryResults([]);setDistrictStatus('Loading district…');try{const data=await districtRecords('college',d);if(id!==request.current)return;setDirectoryResults(data.slice(0,100));setDistrictStatus(data.length+' college directory records · first 100 shown. Programme, fee and admission evidence not verified.')}catch{if(id===request.current)setDistrictStatus('Directory snapshot unavailable. Use the official directory.')}}
  async function findPin(){const value=pin.trim(),id=++pinRequest.current;if(!validPin(value)){setPinStatus('Enter a valid six-digit Indian PIN.');return}setPinBusy(true);setPinStatus('Finding postal district…');try{const data=await lookupPin(value);if(id!==pinRequest.current)return;const m=matchPinDistricts(manifest,'college',data);setPinStatus([...new Set(data.map(r=>r.district+', '+r.state))].join(' · ')+'. '+(m.length===1?'District selected.':'Choose the appropriate district manually.')+' Exact distance unavailable.');if(m.length===1){clearDirectory();change({country:'India',state:m[0].state});setDistrict(String(m[0].districtIndex));const d=manifest?.kinds.college.states.find(x=>x.name===m[0].state)?.districts[m[0].districtIndex];loadDistrict(d)}}catch{if(id===pinRequest.current)setPinStatus('PIN lookup unavailable; choose state and district manually.')}finally{if(id===pinRequest.current)setPinBusy(false)}}
  function field(id,key,props){return h('input',{id,value:f[key],onChange:event=>change({[key]:event.target.value}),...props})}
@@ -86,7 +90,21 @@ function Explorer(){
  h('section',{className:'results'},h('div',{className:'result-head'},h('div',null,h('h2',null,'Explore programmes'),h('p',{id:'status',role:'status'},status)),
  label('Sort',select('sort',f.sort,event=>change({sort:event.target.value}),[option('name','Evidence / name'),option('fee','Annual fee')]))),
  h('div',{className:'info'},'A historic closing rank is not an admission offer. A published minimum only tests that requirement. Prior-cycle marks requirements are historical, not current eligibility. The institution decides eligibility; confirm fees, seats and deadlines before applying.'),
- h('div',{id:'results'},hits.length?hits.slice(0,limit).map((r,i)=>h(ProgrammeCard,{key:[r.country,r.state,r.institution,r.program,r.year,r.amount,i].join('|'),r,f})):h('p',{className:'info'},invalid||budgetInvalid?'Correct the filters to see results.':'No published observations match these filters. Broaden your search or use the nationwide directory.')),
+ h('section',{id:'programme-compare',className:'compare-workspace','aria-labelledby':'compare-title'},
+ h('div',{className:'compare-heading'},h('h2',{id:'compare-title'},'Compare programmes'),h('span',{role:'status'},comparison.length+' / 3 selected'),comparison.length?h('button',{id:'compare-clear',type:'button',className:'subtle',onClick:()=>setComparison([])},'Clear comparison'):null),
+ h('p',{className:'small'},'Select up to three published observations. Your shortlist stays visible as filters change. No selection is saved or transmitted.'),
+ comparison.length?h('div',{className:'compare-scroller',tabIndex:0,role:'region','aria-label':'Programme comparison table'},h('table',{className:'compare-table'},
+ h('caption',null,'Compare dated evidence; not an admission promise or a complete cost estimate.'),
+ h('thead',null,h('tr',null,h('th',{scope:'col'},'Evidence'),...comparison.map((r,i)=>h('th',{scope:'col',key:observationKey(r)},h('strong',null,r.institution),h('div',null,r.program),h('button',{type:'button',id:'compare-remove-'+i,className:'subtle',onClick:()=>toggleComparison(r),'aria-label':'Remove '+r.institution+' '+r.program},'Remove'))))),
+ h('tbody',null,...[
+ ['Location',r=>[r.state,r.country].filter(Boolean).join(' · ')],
+ ['Annual academic fee',r=>r.amount!=null&&r.country==='India'?'₹'+r.amount.toLocaleString('en-IN'):'Not verified'],
+ ['Admission evidence',r=>statuses[scoreStatus(r,f)]],
+ ['Evidence period',r=>[r.year,r.route].filter(Boolean).join(' · ')||'Not specified'],
+ ['Distance from PIN',()=> 'Not verified'],
+ ['Official source',r=>link(r.source,'Open published evidence')]
+ ].map(([name,render])=>h('tr',{key:name},h('th',{scope:'row'},name),...comparison.map(r=>h('td',{key:observationKey(r)},render(r)))))))):null),
+ h('div',{id:'results'},hits.length?hits.slice(0,limit).map((r,i)=>h(ProgrammeCard,{key:[r.country,r.state,r.institution,r.program,r.year,r.amount,i].join('|'),r,f,chosen:comparison.some(x=>observationKey(x)===observationKey(r)),full:comparison.length>=3,onCompare:()=>toggleComparison(r)})):h('p',{className:'info'},invalid||budgetInvalid?'Correct the filters to see results.':'No published observations match these filters. Broaden your search or use the nationwide directory.')),
  h('button',{id:'more',type:'button',hidden:hits.length<=limit,onClick:()=>setLimit(n=>n+24)},'Show more programmes'),
  h('section',{className:'directory'},h('h2',null,'Explore the nationwide directory'),h('p',null,'These institutions have directory records, not verified programme eligibility. Use state, district or PIN to browse colleges and schools independently.'),
  label('District',select('district',district,event=>{clearDirectory();setDistrict(event.target.value)},[option('',stateRecord?'Choose district':'Choose a state first'),...districts.map((d,i)=>option(String(i),d.name+' ('+d.count+')'))])),

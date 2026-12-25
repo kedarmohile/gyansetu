@@ -62,8 +62,18 @@ test('programme explorer: path preset, score validation, component requirements,
  H.change('score','7');for(const id of ['listening','reading','speaking','writing'])H.change(id,'7');
  assert.equal(H.x('score').props['aria-invalid'],false);
  H.change('matches',true);assert.match(H.text(H.x('status')),/evidence matches/);
+ // Selection uses the same row and evidence model as search.
+ H.change('matches',false);
  H.change('budget','-100');assert.equal(H.x('budget').props['aria-invalid'],true);
  await H.click('reset');assert.equal(H.x('stream').props.value,'medical');assert.equal(H.x('exam').props.value,'');
+ H.change('stream','all');const cards=H.x('results').children.flat(Infinity).filter(x=>x?.props?.onCompare);
+ assert.ok(cards.length>=3,'at least three comparison candidates');
+ for(const card of cards.slice(0,3)){card.props.onCompare();H.draw()}
+ assert.match(H.text(H.x('programme-compare')),/3 \/ 3 selected/);
+ assert.match(H.text(H.x('programme-compare')),/Official source/);
+ H.change('query','unmatched-query');assert.match(H.text(H.x('programme-compare')),/3 \/ 3 selected/);
+ await H.click('compare-remove-0');assert.match(H.text(H.x('programme-compare')),/2 \/ 3 selected/);
+ await H.click('compare-clear');assert.match(H.text(H.x('programme-compare')),/0 \/ 3 selected/);
  H.change('pin','590001');await H.click('pin-find');await flush();assert.equal(H.x('country').props.value,'India');assert.equal(H.x('state').props.value,'Karnataka');
  assert.match(H.text(H.x('directory-results')),/Fixture College/);
 });
