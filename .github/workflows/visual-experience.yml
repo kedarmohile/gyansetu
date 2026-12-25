@@ -1,0 +1,34 @@
+name: Visual experience acceptance
+on:
+  pull_request:
+    paths:
+      - 'assets/visual-experience.*'
+      - 'journeys/**'
+      - 'fees.html'
+      - 'fee-react.mjs'
+      - 'tests/visual-experience*'
+      - '.github/workflows/visual-experience.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'assets/visual-experience.*'
+      - 'journeys/**'
+      - 'fees.html'
+      - 'fee-react.mjs'
+      - 'tests/visual-experience*'
+      - '.github/workflows/visual-experience.yml'
+permissions:
+  contents: read
+jobs:
+  visuals:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/visual-experience.test.mjs
+      - run: npm install --no-save --package-lock=false playwright@1.58.2
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/visual-experience-browser.mjs
