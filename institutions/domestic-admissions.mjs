@@ -16,7 +16,7 @@ const vitNote='Standard marks route only. VIT publishes a separate 50% aggregate
 const vit=(campus,slug,program,rule,extraNote='')=>({
  id:'vit-2027-'+campus+'-'+slug,institution:vitCampuses[campus][0],state:vitCampuses[campus][1],country:'India',program,
  year:'2027-28',route:'VITEEE 2027 · standard marks route',source:VIT+'#page=7',requirements:[rule],streams:['engineering'],
- additionalSources:[{url:VIT+'#page=4',label:'2027 programme/campus list'},{url:VIT+'#page=6',label:'Official qualification conditions'},{url:'https://vit.ac.in/vit-engineering-entrance-examination-viteee-2027-applications-open',label:'Official application announcement'}],
+ additionalSources:[{url:VIT+'#page=4',label:'2027 programme/campus list'},{url:VIT+'#page=6',label:'Official qualification conditions'},{url:'https://blogs.vit.ac.in/vit-engineering-entrance-examination-viteee-2027-applications-open/',label:'Official application announcement'}],
  note:vitNote+extraNote
 });
 const bitsCampuses={
@@ -26,7 +26,7 @@ const bits=(campus,slug,program,streams,requirements)=>({
  id:'bits-2026-'+campus+'-'+slug,institution:bitsCampuses[campus][0],state:bitsCampuses[campus][1],country:'India',program,streams,
  year:'2026-27',route:'BITSAT 2026 · prior cycle only',source:BITS+'#page=4',requirements,
  additionalSources:[{url:BITS+'#page=2',label:'2026 programme/campus list'},{url:'https://www.bitsadmission.com/FD/BITSAT_eligibility.html',label:'Check latest BITSAT eligibility'}],
- note:'2026-27 historical academic requirement, not a confirmed 2027 rule. At least five recognized Class XII subjects including the relevant science combination, a language and another subject; use exact theory-plus-practical marks without rounding. Check new-cycle eligibility, qualifying year, BITSAT score and selection conditions before applying.'
+ note:'2026-27 historical academic requirement, not a confirmed 2027 rule. At least five recognized Class XII subjects including the relevant science combination, a language and another subject; use exact theory-plus-practical marks without rounding. Check new-cycle eligibility, qualifying year, BITSAT score and selection conditions before applying. For the PCB pharmacy route, confirm high-school Mathematics proficiency as required.'
 });
 const mahe=(campus,institution)=>({
  id:'mahe-met-'+campus,institution,state:'Karnataka',country:'India',program:'B.Tech Engineering (PCM route)',streams:['engineering'],
