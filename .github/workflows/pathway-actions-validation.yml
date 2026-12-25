@@ -1,0 +1,28 @@
+name: All pathway action-plan validation
+on:
+  pull_request:
+    paths:
+      - 'journeys/**'
+      - '.github/workflows/pathway-actions-validation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'journeys/**'
+      - '.github/workflows/pathway-actions-validation.yml'
+permissions:
+  contents: read
+jobs:
+  action-plans:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify all 74 plans and 222 localized render combinations
+        run: node --test journeys/first-job.test.mjs
+      - name: Verify browser entrypoint syntax
+        run: |
+          node --check journeys/journey.mjs
+          node --check journeys/practical-audit.mjs
+          node --check journeys/first-job.mjs
