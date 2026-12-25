@@ -1,4 +1,4 @@
-import {renderPracticalAudit} from './practical-audit.mjs?v=20261225-1';
+import {renderPracticalAudit} from './practical-audit.mjs?v=20261225-2';
 import {searchShortlist} from '../institutions/shortlist.mjs';
 import {directorySources,SOURCE_REGIONS} from '../institutions/sources.mjs';
 import {GROUPS,PROFILES} from '../knowledge/catalog.mjs';
@@ -129,6 +129,7 @@ function defaultPhases(p){
 function sectionLinks(parent,items){const nav=h('nav',null,'section-nav');nav.setAttribute('aria-label',t('browse'));for(const [id,key] of items)nav.append(a(t(key),'#'+id));parent.append(nav)}
 function currentSection(ids,src){
  const box=section('current','current'),notices=[...new Map(ids.flatMap(id=>freshNotices(id)).map(n=>[n.id,n])).values()];
+ box.append(a(L(tr('See the published national opportunity calendar','प्रकाशित राष्ट्रीय संधी दिनदर्शिका पहा','प्रकाशित राष्ट्रीय अवसर कैलेंडर देखें')),'../opportunities.html?lang='+lang,'action alt'));
  if(!notices.length)box.append(h('p',t('noCurrent')));
  for(const n of notices){const {d,body}=rec(L(n.title));add(body,h('p',n.cycle),h('p',n.deadline),ext(t('officials'),n.url));box.append(d)}
  displaySources(box,src);return box
@@ -242,7 +243,7 @@ function routeEvidence(id,profile,record){
 }
 function branchNav(n){return n.children||[]}
 function render(){
- document.documentElement.dataset.journeyRelease='20261223-5';document.documentElement.lang=lang;document.getElementById('skip').textContent=t('skip');document.getElementById('all-paths').textContent=t('home');document.getElementById('all-paths').href=hrefFor(null,lang);document.getElementById('old-guide').textContent=t('guide');document.getElementById('old-guide').href='../guide.html?lang='+lang;document.querySelectorAll('#languages button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
+ document.documentElement.dataset.journeyRelease='20261223-5';document.documentElement.dataset.actionPlanRelease='20261225-2';document.documentElement.lang=lang;document.getElementById('skip').textContent=t('skip');document.getElementById('all-paths').textContent=t('home');document.getElementById('all-paths').href=hrefFor(null,lang);document.getElementById('old-guide').textContent=t('guide');document.getElementById('old-guide').href='../guide.html?lang='+lang;document.querySelectorAll('#languages button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
  const id=params.get('path'),found=id?findById(tree,id):null;app.replaceChildren();
  const footer=document.getElementById('footer');footer.replaceChildren(h('p',t('foot')),a(t('home'),hrefFor(null,lang)),a(t('guide'),'../guide.html?lang='+lang));
  if(!found){delete app.dataset.journeyGroup;document.title=t('title')+' · GyanSetu';add(app,add(h('div',null,'hero'),h('h1',t('title')),h('p',t('intro'))));if(id)add(app,h('p',t('missing'),'notice warning'));searchBox(app);branchCards(app,tree);return}
@@ -252,7 +253,7 @@ function render(){
  const ids=memberIds(node),src=[...new Map([...sourceUnion(ids),...(record?.sources||[])].filter(s=>safeUrl(s.url)).map(s=>[s.url,s])).values()],b=profileId?budgetFor(['computer-science','civil-engineering','mechanical-engineering','electronics-engineering','ai-data-science'].includes(profileId)?'engineer':profileId):null;
  const education=profileId?Boolean(b||record?.cost||degree.has(profileId)||junior.has(profileId)||diploma.has(profileId)||pg.has(profileId)):['streams','study','careers','exams','work'].includes(node.id.split('-')[1]);
  const college=profileId?fields[profileId]:['streams','study'].includes(node.id.split('-')[1])?'all':null;
- const nav=[['phases','journey']];if(education)nav.push(['costs','costs'],['scholarships','scholarships'],['funding','funding']);if(college)nav.push(['regional','regional']);nav.push(['current','current'],['officials','officials'],['help','help']);sectionLinks(app,nav);if(profileId){const extraNav=h('div',null,'actions');add(extraNav,a(L(evidenceTitle),'#evidence','action alt'),a(L(PREPARATION_TEXT.title),'#preparation-budget','action alt'));add(extraNav,a(L(tr('Real costs and practical checklist','प्रत्यक्ष खर्च आणि तपासणी यादी','वास्तविक खर्च और जाँच सूची')),'#practical-audit','action alt'));app.append(extraNav)}
+ const nav=[['phases','journey']];if(education)nav.push(['costs','costs'],['scholarships','scholarships'],['funding','funding']);if(college)nav.push(['regional','regional']);nav.push(['current','current'],['officials','officials'],['help','help']);sectionLinks(app,nav);if(profileId){const extraNav=h('div',null,'actions');add(extraNav,a(L(evidenceTitle),'#evidence','action alt'),a(L(PREPARATION_TEXT.title),'#preparation-budget','action alt'));add(extraNav,a(L(tr('Real costs and practical checklist','प्रत्यक्ष खर्च आणि तपासणी यादी','वास्तविक खर्च और जाँच सूची')),'#practical-audit','action alt'),a(L(tr('Your next 90 days','पुढील ९० दिवस','अगले 90 दिन')),'#first-job-plan','action alt'));app.append(extraNav)}
  const layout=h('div',null,'route-layout'),main=h('div'),side=h('aside',null,'side');add(layout,main,side);
  const phases=record?.phases?.length?record.phases:profile?defaultPhases(profile):[{title:T.choose,body:T.chooseBody},{title:T.plan,body:T.planBody},{title:T.begin,body:T.beginBody}];add(main,phaseList(phases,profileId));
  if(profileId)add(main,renderPracticalAudit({profileId,lang,h,add,ext}));
