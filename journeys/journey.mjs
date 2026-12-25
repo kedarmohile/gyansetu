@@ -1,3 +1,4 @@
+import {pathwayPhoto} from './pathway-photos.mjs?v=20261225-photos1';
 import {renderPracticalAudit} from './practical-audit.mjs?v=20261225-4';
 import {searchShortlist} from '../institutions/shortlist.mjs';
 import {directorySources,SOURCE_REGIONS} from '../institutions/sources.mjs';
@@ -88,7 +89,25 @@ function sourceOf(r){return r?.source?[r.source]:[]}
 
 const groupNames=new Set(['streams','careers','exams','study','farm','business','work','digital','community']);
 function journeyGroup(n,profile,parents=[]){const g=profile?.group||parents[0]?.id?.replace(/^group-/,'')||n.id.replace(/^group-/,'');return groupNames.has(g)?g:'careers'}
-function journeyPhoto(group){const fig=h('figure',null,'journey-photo'),pic=h('div',null,'journey-photo-image');pic.dataset.photo=group;pic.setAttribute('role','img');pic.setAttribute('aria-label',L(tr('Illustrative scene of education, work or community life in rural India','ग्रामीण भारतातील शिक्षण, काम किंवा समाजजीवनाचे प्रातिनिधिक दृश्य','ग्रामीण भारत में शिक्षा, काम या सामुदायिक जीवन का उदाहरणात्मक दृश्य')));add(fig,pic,h('figcaption',L(tr('Illustrative image','प्रातिनिधिक चित्र','उदाहरणात्मक चित्र'))));return fig}
+function journeyPhoto(group,profileId=null,title=''){
+ const fig=h('figure',null,'journey-photo'),pic=h('div',null,'journey-photo-image');
+ pic.dataset.photo=group;pic.setAttribute('role','img');
+ const fallbackLabel=L(tr('Illustrative scene of education, work or community life in rural India','ग्रामीण भारतातील शिक्षण, काम किंवा समाजजीवनाचे प्रातिनिधिक दृश्य','ग्रामीण भारत में शिक्षा, काम या सामुदायिक जीवन का उदाहरणात्मक दृश्य'));
+ const fallbackCaption=L(tr('Illustrative image','प्रातिनिधिक चित्र','उदाहरणात्मक चित्र'));
+ const caption=h('figcaption',fallbackCaption);
+ pic.setAttribute('aria-label',fallbackLabel);
+ const src=pathwayPhoto(profileId);
+ if(src){
+  pic.dataset.pathPhoto=profileId;
+  const img=h('img',null,'journey-path-photo');
+  const generatedLabel=L(tr('AI-generated illustrative image','AI निर्मित प्रातिनिधिक चित्र','AI-निर्मित उदाहरणात्मक चित्र'));
+  img.alt='';img.decoding='async';
+  img.addEventListener('error',()=>{img.remove();delete pic.dataset.pathPhoto;pic.setAttribute('aria-label',fallbackLabel);caption.textContent=fallbackCaption});
+  pic.setAttribute('aria-label',title+' — '+generatedLabel);caption.textContent=generatedLabel;
+  pic.append(img);img.src=src;
+ }
+ add(fig,pic,caption);return fig
+}
 function branchCards(container,children){
  const grid=h('div',null,'group-grid');
  if(journeyReact){
@@ -283,7 +302,7 @@ function render(){
  if(!found){delete app.dataset.journeyGroup;document.title=t('title')+' · GyanSetu';add(app,add(h('div',null,'hero'),h('h1',t('title')),h('p',t('intro'))));if(id)add(app,h('p',t('missing'),'notice warning'));searchBox(app);branchCards(app,tree);return}
  const {node,parents}=found,profileId=node.profileId,record=content.get(profileId||node.id),profile=profiles.get(profileId),title=L(record?.title||node.label);
  document.title=title+' · GyanSetu';const crumbs=h('nav',null,'breadcrumbs');crumbs.setAttribute('aria-label',t('home'));add(crumbs,a(t('home'),hrefFor(null,lang)));for(const p of parents)add(crumbs,h('span','›'),routeLink(p));add(crumbs,h('span','›'),h('span',title));
- const group=journeyGroup(node,profile,parents);app.dataset.journeyGroup=group;const hero=add(h('div',null,'hero hero-visual'),add(h('div',null,'hero-copy'),h('h1',title),h('p',L(record?.overview||profile?.overview)||t('browseIntro'))),journeyPhoto(group));add(app,crumbs,hero);app.append(add(h('div',null,'actions'),a(L(tr('Find colleges by marks, rank and fees','गुण, रँक व शुल्कानुसार महाविद्यालये शोधा','अंक, रैंक और फीस से कॉलेज खोजें')),'../institutions/explore.html?path='+encodeURIComponent(profileId||node.id)+'&lang='+lang,'action')));if(profileId==='abroad'||node.id==='group-study'||node.id==='sub-study-international-study'){app.append(add(h('div',null,'actions'),a(L(tr('International study centre — exams, original practice and costs','परदेशी शिक्षण केंद्र — परीक्षा, मूळ सराव प्रश्न व खर्च','विदेश अध्ययन केंद्र — परीक्षाएँ, नए अभ्यास प्रश्न और खर्च')),'../international.html?lang='+lang,'action')))}
+ const group=journeyGroup(node,profile,parents);app.dataset.journeyGroup=group;const hero=add(h('div',null,'hero hero-visual'),add(h('div',null,'hero-copy'),h('h1',title),h('p',L(record?.overview||profile?.overview)||t('browseIntro'))),journeyPhoto(group,profileId,title));add(app,crumbs,hero);app.append(add(h('div',null,'actions'),a(L(tr('Find colleges by marks, rank and fees','गुण, रँक व शुल्कानुसार महाविद्यालये शोधा','अंक, रैंक और फीस से कॉलेज खोजें')),'../institutions/explore.html?path='+encodeURIComponent(profileId||node.id)+'&lang='+lang,'action')));if(profileId==='abroad'||node.id==='group-study'||node.id==='sub-study-international-study'){app.append(add(h('div',null,'actions'),a(L(tr('International study centre — exams, original practice and costs','परदेशी शिक्षण केंद्र — परीक्षा, मूळ सराव प्रश्न व खर्च','विदेश अध्ययन केंद्र — परीक्षाएँ, नए अभ्यास प्रश्न और खर्च')),'../international.html?lang='+lang,'action')))}
  const ids=memberIds(node),src=[...new Map([...sourceUnion(ids),...(record?.sources||[])].filter(s=>safeUrl(s.url)).map(s=>[s.url,s])).values()],b=profileId?budgetFor(['computer-science','civil-engineering','mechanical-engineering','electronics-engineering','ai-data-science'].includes(profileId)?'engineer':profileId):null;
  const education=profileId?Boolean(b||record?.cost||degree.has(profileId)||junior.has(profileId)||diploma.has(profileId)||pg.has(profileId)):['streams','study','careers','exams','work'].includes(node.id.split('-')[1]);
  const college=profileId?fields[profileId]:['streams','study'].includes(node.id.split('-')[1])?'all':null;
