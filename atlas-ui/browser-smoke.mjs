@@ -11,6 +11,13 @@ for(const width of [1440,1024,768,390,320]){
  assert.equal(await page.locator('.tool-card').count(),16);
  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);
  assert.equal(overflow,false,'overflow at '+width);
+ assert.match(await page.locator('.section-heading').last().innerText(),/74/);
+ await page.locator('a[href="./opportunities.html?lang=en"]').waitFor();
+ await page.locator('#atlas-search').fill('cse');
+ await page.locator('.search-results a[href="./journeys/index.html?path=profile-computer-science&lang=en"]').waitFor();
+ await page.locator('#atlas-search').fill('no_matching_school_12345');
+ await page.locator('.search-results a[href="./institutions/directory.html?lang=en&kind=school"]').waitFor();
+ await page.locator('.search-results a[href="./institutions/directory.html?lang=en&kind=college"]').waitFor();
  await page.locator('#atlas-search').fill('pilot');
  await page.locator('.search-results a').filter({hasText:'Commercial pilot'}).waitFor();
  await page.locator('#atlas-search').fill('विद्यालय');

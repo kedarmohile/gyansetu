@@ -7,6 +7,9 @@ on:
       - 'index.html'
       - 'knowledge/catalog.mjs'
       - 'knowledge/notices.mjs'
+      - 'knowledge/roadmaps.mjs'
+      - 'knowledge/sources.mjs'
+      - 'journeys/content-*.mjs'
       - 'institutions/directory*'
       - '.github/workflows/atlas-validation.yml'
   push:
@@ -17,6 +20,9 @@ on:
       - 'index.html'
       - 'knowledge/catalog.mjs'
       - 'knowledge/notices.mjs'
+      - 'knowledge/roadmaps.mjs'
+      - 'knowledge/sources.mjs'
+      - 'journeys/content-*.mjs'
       - 'institutions/directory*'
       - '.github/workflows/atlas-validation.yml'
 permissions:

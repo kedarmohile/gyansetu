@@ -18,6 +18,11 @@ export const tools=[
  ['guide','streams','Ask a question','प्रश्न विचारा','सवाल पूछें','guide.html','help question guidance tree'],
  ['progress','community','Community progress','उपक्रमाची प्रगती','पहल की प्रगति','dashboard.html','progress dashboard ticket statistics']
 ].map(([id,group,en,mr,hi,path,keywords])=>({id,group,label:t(en,mr,hi),path,keywords}));
+export const calendar={id:'calendar',group:'exams',label:t('Admission, exam & scholarship calendar','प्रवेश, परीक्षा व शिष्यवृत्ती दिनदर्शिका','प्रवेश, परीक्षा और छात्रवृत्ति कैलेंडर'),path:'opportunities.html',keywords:'calendar deadlines key dates important dates schedule application dates परीक्षा दिनदर्शिका तारीख तिथियाँ कैलेंडर'};
+export function journeyProfiles(profiles,extras=[]){
+ const known=new Set(profiles.map(p=>p.id));
+ return [...profiles,...extras.filter(p=>{if(known.has(p.id))return false;known.add(p.id);return true;})];
+}
 export function url(path,lang,kind='',pin=''){
  const u=new URL(path,'https://gyansetuindia.org/');
  u.searchParams.set('lang',lang);
@@ -39,5 +44,5 @@ export function searchItems(query,items,lang){
  }).filter(x=>x.score).sort((a,b)=>b.score-a.score).map(x=>x.item);
 }
 export function catalogItems(groups,profiles){
- return [...tools,...groups.map(g=>({...g,id:'group-'+g.id,group:g.id,path:'journeys/index.html?path=group-'+g.id,keywords:''})),...profiles.map(p=>({...p,id:'profile-'+p.id,path:'journeys/index.html?path=profile-'+p.id,keywords:p.aliases.join(' ')}))];
+ return [...tools,calendar,...groups.map(g=>({...g,id:'group-'+g.id,group:g.id,path:'journeys/index.html?path=group-'+g.id,keywords:''})),...profiles.map(p=>({...p,id:'profile-'+p.id,path:'journeys/index.html?path=profile-'+p.id,keywords:p.aliases.join(' ')}))];
 }
