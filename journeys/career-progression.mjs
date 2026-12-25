@@ -1,4 +1,4 @@
-import {renderFirstJob} from './first-job.mjs?v=20261225-1';
+import {renderFirstJob} from './first-job.mjs?v=20261225-2';
 // Practical progression records. Validate employment and licensing against official
 // references on the existing audit panel; these are not provider fee quotations.
 export const CAREER_PROGRESSION = {
