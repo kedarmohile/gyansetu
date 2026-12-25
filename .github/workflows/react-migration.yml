@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: '24'
       - run: |
-          node --test journeys/pathway-photos.test.mjs journeys/first-job.test.mjs journeys/react-journey.test.mjs scripts/test-institution-react.mjs journeys/react-practical.test.mjs scripts/test-guide-panels.mjs
+          node --test journeys/pathway-photos.test.mjs journeys/first-job.test.mjs journeys/react-journey.test.mjs scripts/test-institution-react.mjs journeys/react-practical.test.mjs scripts/test-guide-panels.mjs journeys/react-calculators.test.mjs
           DATA_ONLY=1 node tests/react-fee-panels.mjs
           node --check fee-react.mjs
           node --check dashboard-react.mjs
@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [journey-mobile, react-journey-browser, react-secondary, react-site-smoke, react-fee-panels]
+        suite: [journey-mobile, react-journey-browser, react-secondary, react-site-smoke, react-fee-panels, react-detail-extra]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,3 +52,4 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright@1.58.2
       - run: npx playwright install --with-deps chromium
       - run: node tests/${{ matrix.suite }}.mjs
+

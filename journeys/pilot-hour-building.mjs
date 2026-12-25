@@ -26,16 +26,18 @@ export function hourPlan(v){
  if(![gross,income,months].every(Number.isFinite))return null;
  return {remaining,months,paidHours,rentalHours,gross,income,net:gross-income,elapsed:months+n.delay};
 }
+export const HOUR_FIELDS=[['current','Current valid total flight hours'],['target','Target total hours'],['paid','Expected paid loggable hours/month'],['rental','Self-funded loggable hours/month'],['rate','Self-funded aircraft rate/hour'],['wage','Gross pay per paid flight hour'],['rating','Instructor ratings, exams and conversion costs'],['living','Monthly housing, food, transport and insurance'],['delay','Extra months for training, weather and hiring delays'],['other','Other costs: medical, travel, equipment and tax reserve']];
+export const HOUR_REFERENCES=[['Santa Monica Flyers published hiring notice','https://santamonicaflyers.com/wp-content/uploads/2026/11/SMF_2026_HIRING.pdf'],['FAA restricted ATP','https://www.law.cornell.edu/cfr/text/14/61.160'],['FAA age/eligibility','https://www.law.cornell.edu/cfr/text/14/61.153'],['TSA training eligibility','https://www.fts.tsa.dhs.gov/home/'],['FAA instructor limitations','https://www.law.cornell.edu/cfr/text/14/61.195'],['UK flight instructor','https://www.caa.co.uk/commercial-industry/pilot-licences/instructors-and-examiners/instructor-certificates/flight-instructor-fi/']];
 export function renderHourBuilding({h,add,ext}){
  const section=h('section',null,'progression-panel');section.id='pilot-hour-building';
  add(section,h('h3','After your CPL: build hours, earn and qualify for work'),h('p','Choose the country in which you can legally fly and work, not simply the cheapest licence. Get written training, conversion and hiring conditions. A 1,500-hour target applies to the standard US airplane ATP pathway, not all countries.'));
  for(const [title,body,url] of PILOT_HOUR_ROUTES){const card=h('details',null,'record');add(card,h('summary',title),h('p',body),ext('Source / provider',url));section.append(card)}
- const refs=h('p');for(const [name,url] of [['Santa Monica Flyers published hiring notice','https://santamonicaflyers.com/wp-content/uploads/2026/11/SMF_2026_HIRING.pdf'],['FAA restricted ATP','https://www.law.cornell.edu/cfr/text/14/61.160'],['FAA age/eligibility','https://www.law.cornell.edu/cfr/text/14/61.153'],['TSA training eligibility','https://www.fts.tsa.dhs.gov/home/'],['FAA instructor limitations','https://www.law.cornell.edu/cfr/text/14/61.195'],['UK flight instructor','https://www.caa.co.uk/commercial-industry/pilot-licences/instructors-and-examiners/instructor-certificates/flight-instructor-fi/']])add(refs,ext(name,url),h('span',' · '));section.append(refs);
+ const refs=h('p');for(const [name,url] of HOUR_REFERENCES)add(refs,ext(name,url),h('span',' · '));section.append(refs);
  add(section,h('h3','Compare earning hours with buying hours'),h('p','Example: 250 → 1,500 hours = 1,250 hours left. At 60 actual loggable hours/month, allow 21 flying months plus delays. These are scenarios, not promised employment, pay or airline eligibility. Enter one currency consistently.'));
  const currency=h('select');for(const c of ['INR','USD','GBP','EUR','SGD','CAD','AUD','ZAR']){const o=h('option',c);o.value=c;currency.append(o)}currency.id='hour-currency';const cl=h('label','Currency ');cl.htmlFor=currency.id;add(section,add(h('p'),cl,currency));
  const work=h('select');for(const [id,label] of [['unknown','No / not verified'],['confirmed','I have verified work authorization and a viable paid role']]){const o=h('option',label);o.value=id;work.append(o)}work.id='hour-work';const wl=h('label','Paid flight work eligibility ');wl.htmlFor=work.id;add(section,add(h('p'),wl,work));
  const grid=h('div',null,'progression-grid'), inputs={};
- for(const [key,label] of [['current','Current valid total flight hours'],['target','Target total hours'],['paid','Expected paid loggable hours/month'],['rental','Self-funded loggable hours/month'],['rate','Self-funded aircraft rate/hour'],['wage','Gross pay per paid flight hour'],['rating','Instructor ratings, exams and conversion costs'],['living','Monthly housing, food, transport and insurance'],['delay','Extra months for training, weather and hiring delays'],['other','Other costs: medical, travel, equipment and tax reserve']]){
+ for(const [key,label] of HOUR_FIELDS){
  const input=h('input');input.type='number';input.min='0';input.step='any';input.id='hour-'+key;input.inputMode='decimal';const lab=h('label',label);lab.htmlFor=input.id;add(grid,add(h('div'),lab,input));inputs[key]=input;
  }
  inputs.current.value='250';inputs.target.value='1500';section.append(grid);
@@ -45,3 +47,4 @@ export function renderHourBuilding({h,add,ext}){
  add(section,h('p','Keep a signed and backed-up logbook, rating/medical expiry register, training invoices and monthly actual-versus-planned hours. Compare paid flight hours and paid ground hours separately; wages here count only entered flight pay. Check actual tax, licensing, employer and aircraft requirements before making financial commitments.'));
  return section;
 }
+

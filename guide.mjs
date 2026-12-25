@@ -327,6 +327,7 @@ const CATEGORY_COPY={
 };
 const categoryDescriptions=()=>CATEGORY_COPY[language];
 const reactRuntime=await import('./assets/react-runtime.mjs?v=20261225-3').catch(()=>null);
+const specializedRuntime=await import('./guide-specialized-react.mjs?v=20261226-1').catch(()=>null);
 const guideRoots=new WeakMap();
 function reactRender(container,element){
  if(!reactRuntime)return false;
@@ -346,7 +347,8 @@ function ReactPathwayCards({lang,groupNode}){
 }
 
 function renderReactGuidePanel(view){
- if(!reactRuntime||!['overview','step','plan','prepare','process','docs','sources','source','done','help'].includes(view))return false;
+ if(!reactRuntime||!['overview','step','plan','prepare','process','docs','sources','source','done','help','study','regional','scholarships','fundcompare'].includes(view))return false;
+ if(['study','regional','scholarships','fundcompare'].includes(view)&&!specializedRuntime)return false;
  if(view==='source'&&!selectedAnswer()?.sources.some(x=>x.id===sourceId))return false;
  return reactRender(panel,reactRuntime.React.createElement(ReactGuidePanel,{view}));
 }
@@ -361,6 +363,15 @@ function ReactGuidePanel({view}){
  const finish=()=>{stage='done';renderView()};
  const helpActionsR=()=>row(btn(label('resolved'),finish,'small'),vb('help','small',label('still')));
  const top=(text)=>e(Fragment,null,btn('← '+(selectedGroup?GROUPS.find(g=>g.id===selectedGroup).label[language]:c.back),()=>selectedGroup?showGroup(selectedGroup):showHome(),'back-link'),e('p',{className:'tag'},treeLabel('preview')),e('h2',null,text),selected&&view!=='overview'?vb('overview','small',viewName('overview')):null);
+ if(['study','regional','scholarships','fundcompare'].includes(view)){
+  const S={studyAnswers,studyShown,regionalFilters,regionalCollege,regionalCutoffs,scholarshipFilters,scholarshipId,loanFilters,fundId,loanCompare,loanCompareIds};
+  function change(updates,focus,next){
+   ({studyAnswers,studyShown,regionalFilters,regionalCollege,regionalCutoffs,scholarshipFilters,scholarshipId,loanFilters,fundId,loanCompare,loanCompareIds}={...S,...updates});
+   if(next)selectView(selected,next);else renderView();
+   if(focus)document.getElementById(focus)?.focus();
+  }
+  return e(specializedRuntime.SpecializedGuide,{React:reactRuntime.React,view,c:{lang:language,selected,S,STUDY_UI,EVIDENCE,REGIONAL_UI,SUPPORT_UI,REGIONS,FIELDS,LEVELS,ROUTES,PORTALS,TYPES,STAGES,DESTINATIONS,SECURITY,GOV_FUNDING,WMS,PROFILES,nextQuestion,priorQuestion,setAnswer,clearAnswerFrom,studyResults,regionalPrefill,scholarshipPrefill,fundingPrefill,findColleges,cutoffsFor,findScholarships,findLoans,change,navigate:selectView,top,help:helpActionsR,vb}});
+ }
  if(view==='help'){
   const copy=helpCopy();
   return e(Fragment,null,e('h2',null,label('help')),e('p',null,label('helpintro')),reviewRisk?e('p',{className:'notice'},label('risk')):null,currentRisk?e('p',{className:'notice'},label('safety')):null,
@@ -556,4 +567,5 @@ document.getElementById('search-form').addEventListener('submit',e=>{e.preventDe
 document.querySelectorAll('[data-language]').forEach(b=>b.addEventListener('click',()=>{language=b.dataset.language;languageChange()}));
 title();mountPanel();showHome();
 const topic=P.get('topic');if(GROUPS.some(g=>g.id===topic))showGroup(topic);
+
 
