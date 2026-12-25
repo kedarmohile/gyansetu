@@ -27,9 +27,9 @@ try{
  await page.goto(origin+'/guide.html?lang=en');await page.locator('#discovery-groups[data-react=guide] .category-card').first().waitFor();
  await page.locator('#discovery-groups .category-card').first().click();await page.locator('#pathway-cards[data-react=guide] .pathway-card').first().waitFor({state:'attached'});
  await page.locator('#back-groups').click();await page.locator('#discovery-groups .category-card').first().waitFor();
- await page.goto(origin+'/institutions/directory.html?kind=school&lang=en');await page.locator('#kind').waitFor();assert.equal(await page.locator('#kind').inputValue(),'school');
+ await page.goto(origin+'/institutions/directory.html?kind=school&lang=en');await page.locator('main[data-react-app=directory]').waitFor();assert.equal(await page.locator('#kind').inputValue(),'school');
  await page.locator('#language').selectOption('hi');assert.equal(await page.locator('html').getAttribute('lang'),'hi');
- await page.goto(origin+'/institutions/explore.html?path=doctor&lang=en');await page.locator('#title').waitFor();assert.ok(await page.locator('select').count()>3);
+ await page.goto(origin+'/institutions/explore.html?path=doctor&lang=en');await page.locator('main[data-react-app=programmes]').waitFor();assert.ok(await page.locator('select').count()>3);
  assert.deepEqual(errors,[]);console.log(width+'px fees, dashboard, guide, school directory, programme explorer passed');await page.close();
  }
 }finally{await browser?.close();server.close();}
