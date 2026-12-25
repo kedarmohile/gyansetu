@@ -323,6 +323,25 @@ const CATEGORY_COPY={
  }
 };
 const categoryDescriptions=()=>CATEGORY_COPY[language];
+const reactRuntime=await import('./assets/react-runtime.mjs?v=20261225-3').catch(()=>null);
+const guideRoots=new WeakMap();
+function reactRender(container,element){
+ if(!reactRuntime)return false;
+ let root=guideRoots.get(container);
+ if(!root){root=reactRuntime.createRoot(container);guideRoots.set(container,root);}
+ reactRuntime.flushSync(()=>root.render(element));container.dataset.react='guide';return true;
+}
+function clearDiscovery(container){if(!reactRender(container,null))container.replaceChildren();}
+function ReactGroupCards({lang,copy}){
+ const e=reactRuntime.React.createElement;
+ return GROUPS.map((g,i)=>e('button',{key:g.id,type:'button',className:'category-card',onClick:()=>showGroup(g.id)},e('strong',{className:'category-name'},g.label[lang]),e('span',{className:'category-description'},copy.descriptions[i]),e('span',{className:'category-count'},groupCount(g.id)+' '+copy.count)));
+}
+function ReactPathwayCards({lang,groupNode}){
+ const e=reactRuntime.React.createElement;
+ const card=p=>e('button',{key:p.id,type:'button',className:'pathway-card',onClick:()=>selectView(p.id,'overview')},e('strong',{className:'pathway-name'},p.label[lang]),e('span',{className:'pathway-description'},p.overview[lang]),e('span',{className:'pathway-open'},lang==='mr'?'मार्ग पहा →':lang==='hi'?'रास्ता देखें →':'Explore pathway →'));
+ return (groupNode?.children??[]).map(n=>n.kind==='leaf'?card(PROFILES.find(p=>p.id===n.profileId)):e('details',{key:n.id,className:'resource-disclosure',style:{gridColumn:'1/-1'}},e('summary',null,n.label[lang]+' · '+n.children.length),e('div',{className:'pathway-grid'},n.children.map(child=>card(PROFILES.find(p=>p.id===child.profileId))))));
+}
+
 const groupCount=id=>PROFILES.filter(p=>p.group===id).length;
 function mountPanel(){if(panel.parentElement!==discoveryAnswer)discoveryAnswer.append(panel);}
 function reset(){mountPanel();panel.replaceChildren();}
@@ -345,9 +364,9 @@ function title(){
 function showHome(keepResults=false){
  stage='home';selected=null;selectedGroup=null;sourceId=null;reference=null;currentRisk=false;reviewRisk=false;
  discoveryHome.hidden=false;discoveryPaths.hidden=true;discoveryAnswer.hidden=true;
- pathwayGrid.replaceChildren();groupGrid.replaceChildren();
+ clearDiscovery(pathwayGrid);clearDiscovery(groupGrid);
  const c=categoryDescriptions();
- GROUPS.forEach((g,i)=>{
+ if(!reactRuntime||!reactRender(groupGrid,reactRuntime.React.createElement(ReactGroupCards,{lang:language,copy:c}))) GROUPS.forEach((g,i)=>{
   const card=button('',()=>showGroup(g.id),'category-card');
     const name=h('strong',g.label[language],'category-name');
   const desc=h('span',c.descriptions[i],'category-description');
@@ -363,8 +382,9 @@ function showGroup(id){
  discoveryHome.hidden=true;discoveryPaths.hidden=false;discoveryAnswer.hidden=true;
  document.getElementById('pathway-title').textContent=group.label[language];
  document.getElementById('pathway-subtitle').textContent=categoryDescriptions().pathSub;
- pathwayGrid.replaceChildren();
+ clearDiscovery(pathwayGrid);
  const groupNode=buildTree().find(n=>n.id==='group-'+id);
+ if(reactRuntime&&reactRender(pathwayGrid,reactRuntime.React.createElement(ReactPathwayCards,{lang:language,groupNode})))return;
  const makeCard=p=>{
   const card=button('',()=>selectView(p.id,'overview'),'pathway-card');
   card.append(h('strong',p.label[language],'pathway-name'),h('span',p.overview[language],'pathway-description'),h('span',language==='mr'?'मार्ग पहा →':language==='hi'?'रास्ता देखें →':'Explore pathway →','pathway-open'));

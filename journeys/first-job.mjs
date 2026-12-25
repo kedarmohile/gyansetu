@@ -86,22 +86,26 @@ export function buildActionChecklist(profileId,lang){
  const presentation=presentationFor(item);
  return ['GyanSetu — '+profileId,L(presentation.title),L(ui.note),'',...item.steps.flatMap((step,i)=>['[ ] '+L(presentation.labels[i]),L(step),'']),L(ui.source)+': '+item.source,item.url,''].join('\n');
 }
-export function renderFirstJob({profileId,lang,h,add}){
+export function actionPlanView(profileId,lang){
  const item=ACTION_PLANS[profileId];if(!item)return null;
- const L=v=>v[lang]||v.en;
- const presentation=presentationFor(item);
+ const L=v=>v[lang]||v.en,presentation=presentationFor(item);
+ return {title:L(presentation.title),note:L(ui.note),steps:item.steps.map((step,i)=>({label:L(presentation.labels[i]),text:L(step)})),sourceLabel:L(ui.source)+': '+item.source,sourceUrl:item.url,downloadLabel:L(ui.download)};
+}
+export function downloadActionChecklist(profileId,lang){
+ const contents=buildActionChecklist(profileId,lang);if(contents===null)return;
+ const url=URL.createObjectURL(new Blob(['\ufeff',contents],{type:'text/plain;charset=utf-8'}));
+ const anchor=document.createElement('a');anchor.href=url;anchor.download='gyansetu-'+profileId+'-'+(['en','mr','hi'].includes(lang)?lang:'en')+'.txt';
+ document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+export function renderFirstJob({profileId,lang,h,add}){
+ const view=actionPlanView(profileId,lang);if(!view)return null;
  const box=h('section',null,'progression-panel');box.id='first-job-plan';
- add(box,h('h3',L(presentation.title)),h('p',L(ui.note)));
+ add(box,h('h3',view.title),h('p',view.note));
  const grid=h('div',null,'progression-grid');
- item.steps.forEach((step,i)=>add(grid,add(h('article',null,'progression-card'),h('h4',L(presentation.labels[i])),h('p',L(step)))));
- const source=h('a',L(ui.source)+': '+item.source);source.href=item.url;source.target='_blank';source.rel='noopener noreferrer';
- const button=h('button',L(ui.download),'action alt');button.type='button';
- button.addEventListener('click',()=>{
-  const contents=buildActionChecklist(profileId,lang);
-  const url=URL.createObjectURL(new Blob(['\ufeff',contents],{type:'text/plain;charset=utf-8'}));
-  const anchor=document.createElement('a');anchor.href=url;anchor.download='gyansetu-'+profileId+'-'+(['en','mr','hi'].includes(lang)?lang:'en')+'.txt';
-  document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
- });
+ view.steps.forEach(step=>add(grid,add(h('article',null,'progression-card'),h('h4',step.label),h('p',step.text))));
+ const source=h('a',view.sourceLabel);source.href=view.sourceUrl;source.target='_blank';source.rel='noopener noreferrer';
+ const button=h('button',view.downloadLabel,'action alt');button.type='button';
+ button.addEventListener('click',()=>downloadActionChecklist(profileId,lang));
  add(box,grid,add(h('div',null,'actions'),source,button));
  return box;
 }

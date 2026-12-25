@@ -1,4 +1,4 @@
-import {renderPracticalAudit} from './practical-audit.mjs?v=20261225-2';
+import {renderPracticalAudit} from './practical-audit.mjs?v=20261225-3';
 import {searchShortlist} from '../institutions/shortlist.mjs';
 import {directorySources,SOURCE_REGIONS} from '../institutions/sources.mjs';
 import {GROUPS,PROFILES} from '../knowledge/catalog.mjs';
@@ -21,6 +21,16 @@ import {renderExamScholarship} from './exam-scholarship.mjs?v=20261224-1';
 import contentA from './content-a.mjs';
 import contentB from './content-b.mjs';
 import {tr,local,getLang,hrefFor,safeUrl,calculateCosts,validCost,walk,findById,search} from './journey-core.mjs';
+// Keep the existing DOM implementation as a progressive fallback if the
+// shared React runtime cannot be loaded. The catalog and APIs are untouched.
+let journeyReact=null;
+try{
+ const [{React,createRoot,flushSync},{createJourneyReact}]=await Promise.all([
+  import('../assets/react-runtime.mjs?v=20261225-3'),import('./react-journey.mjs?v=20261225-3')
+ ]);
+ if(document.createElement('div').nodeType===1)journeyReact=createJourneyReact(React,createRoot,flushSync);
+}catch(error){console.info('Journey React unavailable; using the existing page renderer.')}
+
 
 const T={
  home:tr('All journeys','सर्व मार्ग','सभी यात्राएँ'),guide:tr('Guidance tree','मार्गदर्शिका','मार्गदर्शिका'),skip:tr('Skip to main content','मुख्य मजकुराकडे जा','मुख्य सामग्री पर जाएँ'),
@@ -81,6 +91,14 @@ function journeyGroup(n,profile,parents=[]){const g=profile?.group||parents[0]?.
 function journeyPhoto(group){const fig=h('figure',null,'journey-photo'),pic=h('div',null,'journey-photo-image');pic.dataset.photo=group;pic.setAttribute('role','img');pic.setAttribute('aria-label',L(tr('Illustrative scene of education, work or community life in rural India','ग्रामीण भारतातील शिक्षण, काम किंवा समाजजीवनाचे प्रातिनिधिक दृश्य','ग्रामीण भारत में शिक्षा, काम या सामुदायिक जीवन का उदाहरणात्मक दृश्य')));add(fig,pic,h('figcaption',L(tr('Illustrative image','प्रातिनिधिक चित्र','उदाहरणात्मक चित्र'))));return fig}
 function branchCards(container,children){
  const grid=h('div',null,'group-grid');
+ if(journeyReact){
+  const link=n=>({href:hrefFor(n.profileId||n.id,lang),label:L(n.label)});
+  const model={open:t('open'),photoLabel:L(tr('Illustrative scene of education, work or community life in rural India','ग्रामीण भारतातील शिक्षण, काम किंवा समाजजीवनाचे प्रातिनिधिक दृश्य','ग्रामीण भारत में शिक्षा, काम या सामुदायिक जीवन का उदाहरणात्मक दृश्य')),photoCaption:L(tr('Illustrative image','प्रातिनिधिक चित्र','उदाहरणात्मक चित्र')),cards:children.map(n=>{
+   const profile=profiles.get(n.profileId),record=content.get(n.profileId),group=journeyGroup(n,profile);
+   return {...link(n),group,photo:groupNames.has(n.id.replace(/^group-/,''))&&n.id.startsWith('group-'),children:n.children?n.children.map(link):null,description:L(record?.overview||profile?.overview)};
+  })};
+  try{journeyReact.mountBranches(grid,model);container.append(grid);return}catch(error){console.info('Journey cards unavailable in React; using the existing renderer.')}
+ }
  for(const n of children){
   const card=h('article',null,'group-card');
   const g=journeyGroup(n,profiles.get(n.profileId));card.dataset.journeyGroup=g;if(groupNames.has(n.id.replace(/^group-/,''))&&n.id.startsWith('group-'))card.append(journeyPhoto(g));
@@ -93,12 +111,28 @@ function branchCards(container,children){
 }
 
 function searchBox(parent){
+ if(journeyReact){
+  const host=h('div');host.style.display='contents';
+  const model={label:t('search'),noResults:t('noResults'),search:query=>search(tree,query,lang,profiles).map(({node})=>({label:L(node.label),href:hrefFor(node.profileId||node.id,lang)}))};
+  try{journeyReact.mountSearch(host,model);parent.append(host);return}catch(error){console.info('Journey search unavailable in React; using the existing renderer.')}
+ }
  const wrap=h('div',null,'search-wrap'),input=h('input'),label=h('label',t('search'));input.id='journey-search';input.type='search';input.maxLength=120;input.autocomplete='off';label.htmlFor=input.id;
  const results=h('div',null,'search-results');results.setAttribute('aria-live','polite');
  input.addEventListener('input',()=>{results.replaceChildren();if(!input.value.trim())return;const matches=search(tree,input.value,lang,profiles);if(!matches.length){results.append(h('p',t('noResults')));return}const ul=h('ul');matches.forEach(({node})=>add(ul,add(h('li'),routeLink(node))));results.append(ul)});
  add(wrap,label,input);add(parent,wrap,results)
 }
 
+function phaseView(phases,profileId){
+ const checklist=PHASE_ACTIONS[profileId];
+ return {title:t('journey'),expand:t('expand'),collapse:t('collapse'),notice:checklist?L(PA.notice):null,
+  labels:Object.fromEntries(['when','tasks','done','sources','next'].map(key=>[key,L(PA[key])])),
+  phases:phases.map((p,i)=>{
+   const step=checklist?.[i];if(!step)return {title:L(p.title),body:L(p.body)};
+   const links=step.links.flatMap(s=>{const url=safeUrl(s?.url);return url?[{url,label:L(s?.label)||L(s?.name)||s.url,external:url.startsWith('https:'),period:[s.cycle,s.checked||s.reviewed].filter(Boolean).join(' · ')}]:[]});
+   const routes=step.routes.flatMap(id=>{const target=findById(tree,id);return target?[{url:hrefFor(target.node.profileId||target.node.id,lang),label:L(target.node.label)}]:[]});
+   return {title:L(p.title),step:{when:L(step.when),tasks:step.steps.map(L),done:L(step.done),hasLinks:step.links.length>0,links,routes}};
+  })};
+}
 function phaseList(phases,profileId){
  const box=section('phases','journey'),actions=h('div',null,'phase-actions'),list=h('ol',null,'journey-list'),open=h('button',t('expand'),'secondary'),close=h('button',t('collapse'),'secondary');
  open.type=close.type='button';actions.append(open,close);box.append(actions);
@@ -244,7 +278,7 @@ function routeEvidence(id,profile,record){
 function branchNav(n){return n.children||[]}
 function render(){
  document.documentElement.dataset.journeyRelease='20261223-5';document.documentElement.dataset.actionPlanRelease='20261225-2';document.documentElement.lang=lang;document.getElementById('skip').textContent=t('skip');document.getElementById('all-paths').textContent=t('home');document.getElementById('all-paths').href=hrefFor(null,lang);document.getElementById('old-guide').textContent=t('guide');document.getElementById('old-guide').href='../guide.html?lang='+lang;document.querySelectorAll('#languages button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
- const id=params.get('path'),found=id?findById(tree,id):null;app.replaceChildren();
+ const id=params.get('path'),found=id?findById(tree,id):null;journeyReact?.unmountAll();app.replaceChildren();
  const footer=document.getElementById('footer');footer.replaceChildren(h('p',t('foot')),a(t('home'),hrefFor(null,lang)),a(t('guide'),'../guide.html?lang='+lang));
  if(!found){delete app.dataset.journeyGroup;document.title=t('title')+' · GyanSetu';add(app,add(h('div',null,'hero'),h('h1',t('title')),h('p',t('intro'))));if(id)add(app,h('p',t('missing'),'notice warning'));searchBox(app);branchCards(app,tree);return}
  const {node,parents}=found,profileId=node.profileId,record=content.get(profileId||node.id),profile=profiles.get(profileId),title=L(record?.title||node.label);
@@ -266,6 +300,17 @@ function render(){
  if(education)add(main,institutionDirectory());
  if(college)add(main,regional(college));
  add(main,successCases(profile?.group||node.id.split('-')[1]));add(side,currentSection(ids,src),officials(src),helpCard());app.append(layout)
+ // The fallback is fully usable until the component mounts; React then owns
+ // both surfaces, with the existing section IDs retained for direct links.
+ if(journeyReact){
+  try{
+   journeyReact.mountPhases(main.querySelector('#phases'),phaseView(phases,profileId));
+   if(profileId)journeyReact.mountActionPlan(main.querySelector('#first-job-plan'),profileId,lang);
+  }catch(error){
+   console.info('Journey React mount unavailable; restoring existing page renderer.');
+   journeyReact.unmountAll();journeyReact=null;render();
+  }
+ }
 }
 for(const btn of document.querySelectorAll('#languages button'))btn.addEventListener('click',()=>{
  lang=getLang(btn.dataset.lang);try{localStorage.setItem('gsJourneyLanguage',lang)}catch{}params.set('lang',lang);history.replaceState(null,'','?'+params.toString());render()

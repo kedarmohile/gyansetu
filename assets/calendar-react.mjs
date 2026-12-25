@@ -1,0 +1,35 @@
+import {React,createRoot} from './react-runtime.mjs';
+import {VERIFIED_ON,SOURCES,CATEGORIES,TYPES,PORTALS,selectEvents,calendarICS,indiaDate} from '../knowledge/calendar.mjs';
+const {createElement:h,useEffect,useMemo,useState}=React;
+const tr=(en,mr,hi)=>({en,mr,hi});
+const copy={
+ heading:tr('Opportunity calendar','संधींचे वेळापत्रक','अवसर कैलेंडर'),
+ intro:tr('Plan exam preparation and application dates using published official schedules. Dates can change; confirm current eligibility and exact deadlines before applying.','अधिकृत प्रकाशित वेळापत्रकावरून परीक्षा व अर्जाची तयारी करा. तारखा बदलू शकतात; अर्जापूर्वी सध्याची पात्रता व अंतिम तारीख तपासा.','प्रकाशित आधिकारिक कार्यक्रम से परीक्षा और आवेदन की तैयारी करें। तिथियाँ बदल सकती हैं; आवेदन से पहले वर्तमान पात्रता और अंतिम तिथि जाँचें।'),
+ verified:tr('Published schedule snapshot checked','प्रकाशित वेळापत्रक पडताळले','प्रकाशित कार्यक्रम की जाँच'),
+ search:tr('Search','शोध','खोज'),category:tr('Category','विषय','श्रेणी'),type:tr('Milestone','टप्पा','चरण'),all:tr('All','सर्व','सभी'),past:tr('Include past dates','मागील तारखाही पहा','पिछली तिथियाँ भी देखें'),
+ export:tr('Download calendar (.ics)','कॅलेंडर डाउनलोड (.ics)','कैलेंडर डाउनलोड (.ics)'),portal:tr('Official portals','अधिकृत संकेतस्थळे','आधिकारिक पोर्टल'),portalHelp:tr('Use these links for current notices, registration and scholarships not yet dated here.','नवीन सूचना, नोंदणी व येथे तारीख नसलेल्या शिष्यवृत्तीसाठी हे दुवे वापरा.','नई सूचनाओं, पंजीकरण और यहाँ बिना तिथि वाली छात्रवृत्तियों के लिए इन लिंक का उपयोग करें।'),
+ source:tr('Published source','प्रकाशित संदर्भ','प्रकाशित स्रोत'),check:tr('Check latest updates','नवीन सूचना तपासा','नवीनतम सूचनाएँ देखें'),provisional:tr('Provisional schedule','संभाव्य वेळापत्रक','संभावित कार्यक्रम'),announced:tr('Announced date — recheck','जाहीर तारीख — पुन्हा तपासा','घोषित तिथि — फिर जाँचें'),results:tr('matching milestones','जुळणारे टप्पे','मिलते चरण'),none:tr('No matching dates in this published snapshot. Try another filter or check official portals.','या प्रकाशित नोंदीत जुळणारी तारीख नाही. दुसरा पर्याय किंवा अधिकृत संकेतस्थळ तपासा.','इस प्रकाशित रिकॉर्ड में मिलती तिथि नहीं है। दूसरा फ़िल्टर या आधिकारिक पोर्टल देखें।'),home:tr('GyanSetu home','ज्ञानसेतू मुख्यपृष्ठ','ज्ञानसेतु मुख्य पृष्ठ'),
+ stale:tr('Snapshot is over 30 days old — recheck the publisher.','नोंद ३० दिवसांपेक्षा जुनी — मूळ संकेतस्थळ पुन्हा तपासा.','रिकॉर्ड 30 दिन से पुराना है — प्रकाशक को फिर जाँचें।')
+};
+const initialLang=()=>{const language=new URLSearchParams(location.search).get('lang');return ['mr','hi','en'].includes(language)?language:'mr';};
+const languages=[['mr','मराठी'],['hi','हिंदी'],['en','English']];
+const locales={en:'en-IN',mr:'mr-IN',hi:'hi-IN'};
+function OptionSelect({id,label,options,lang,value,onChange}){return h('label',null,h('span',{id:id==='category'?'cat-label':'type-label'},label),h('select',{id,value,onChange:e=>onChange(e.target.value)},h('option',{value:''},copy.all[lang]),...Object.entries(options).map(([key,name])=>h('option',{key,value:key},name[lang]))));}
+function CalendarEvent({event:e,lang,date}){const source=SOURCES[e.source];return h('article',{className:'cal-card'},h('div',{className:'cal-date'},date(e.date)+(e.end&&e.end!==e.date?' – '+date(e.end):'')),h('div',null,h('h2',null,e.title[lang]),h('p',null,TYPES[e.type][lang]+' · '+CATEGORIES[e.category][lang]),h('span',{className:'cal-status'},copy[e.certainty][lang]),h('p',null,source.name+' · '+date(source.publication)),h('div',{className:'cal-links'},h('a',{href:source.url},copy.source[lang]),h('a',{href:source.portal},copy.check[lang]))));}
+function Calendar(){const [lang,setLang]=useState(initialLang),[query,setQuery]=useState(''),[category,setCategory]=useState(''),[type,setType]=useState(''),[includePast,setIncludePast]=useState(false);
+const L=k=>copy[k][lang];const date=s=>new Intl.DateTimeFormat(locales[lang],{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'}).format(new Date(s+'T00:00:00Z'));
+const visible=useMemo(()=>selectEvents({query,category,type,includePast}),[query,category,type,includePast]);const stale=Date.parse(indiaDate())-Date.parse(VERIFIED_ON)>30*864e5;
+useEffect(()=>{document.documentElement.lang=lang;const u=new URL(location.href);u.searchParams.set('lang',lang);history.replaceState(null,'',u);},[lang]);
+function exportCalendar(){if(!visible.length)return;const url=URL.createObjectURL(new Blob([calendarICS(visible)],{type:'text/calendar;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='gyansetu-opportunities.ics';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+return h('main',{className:'cal-main','data-react-app':'calendar'},
+ h('header',{className:'cal-top'},h('a',{href:'./',className:'identity'},h('img',{src:'assets/gyansetu-logo.webp',width:'56',height:'56',alt:''}),h('span',null,'ज्ञानसेतू ',h('small',null,'GyanSetu'))),h('nav',{'aria-label':'Language'},...languages.map(([code,label])=>h('button',{type:'button',key:code,'data-lang':code,'aria-pressed':lang===code,onClick:()=>setLang(code)},label)))),
+ h('section',{className:'cal-hero'},h('p',{className:'cal-kicker'},'2027 · GyanSetu'),h('h1',{id:'heading'},L('heading')),h('p',{id:'intro'},L('intro')),h('p',{id:'verified'},L('verified')+' · '+date(VERIFIED_ON)+(stale?' · '+L('stale'):''))),
+ h('section',{className:'cal-body'},h('div',{className:'cal-list'},h('div',{className:'cal-filters'},
+ h('label',null,h('span',{id:'search-label'},L('search')),h('input',{type:'search',id:'search',autoComplete:'off',placeholder:'JEE, CET, UPSC',value:query,onChange:e=>setQuery(e.target.value)})),
+ h(OptionSelect,{id:'category',label:L('category'),options:CATEGORIES,lang,value:category,onChange:setCategory}),h(OptionSelect,{id:'type',label:L('type'),options:TYPES,lang,value:type,onChange:setType}),h('label',{className:'past'},h('input',{id:'past',type:'checkbox',checked:includePast,onChange:e=>setIncludePast(e.target.checked)}),h('span',{id:'past-label'},L('past')))),
+ h('div',{className:'cal-summary'},h('p',{id:'count',role:'status'},visible.length+' '+L('results')),h('button',{type:'button',id:'export',className:'cal-export',disabled:!visible.length,onClick:exportCalendar},L('export'))),h('div',{id:'events',className:'cal-events'},...(visible.length?visible.map((e,i)=>h(CalendarEvent,{key:e.id||`${e.source}-${e.date}-${e.type}-${i}`,event:e,lang,date})):[h('p',{key:'empty'},L('none'))]))),
+ h('aside',{className:'cal-side'},h('h2',{id:'portal-heading'},L('portal')),h('p',{id:'portal-help'},L('portalHelp')),h('ul',{id:'portals'},...PORTALS.map(p=>h('li',{key:p.url},h('a',{href:p.url},p.name)))))),
+ h('footer',null,h('a',{id:'home',href:'./?lang='+lang},L('home')),' · ',h('a',{href:'privacy.html'},'Privacy')));}
+const root=document.getElementById('calendar-react-root');
+const fallback=root.innerHTML;
+createRoot(root,{onUncaughtError:()=>{setTimeout(()=>{root.innerHTML=fallback;import('../opportunities.mjs');},0);}}).render(h(Calendar));
