@@ -1,18 +1,19 @@
-import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES} from './explorer-core.mjs?v=1';
+import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=2';
 import {combineFeeQuotes,fetchFRAFees,fetchCOMEDKFees} from './fee-evidence.mjs?v=20261224-1';
 import {RANKS} from './comedk-ranks.mjs?v=1';
 import {INTERNATIONAL} from './international-programmes.mjs?v=1';
+import {DOMESTIC_ADMISSIONS} from './domestic-admissions.mjs?v=1';
 import {nationalManifest,districtRecords,official} from './national-directory.mjs';
 import {lookupPin,matchPinDistricts,validPin} from './pin-directory.mjs';
 const $=id=>document.getElementById(id), el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const link=(url,label)=>{const n=el('a',label);try{const u=new URL(url,location.href);if(u.protocol==='https:'||u.origin===location.origin)n.href=u.href}catch{}return n};
 const opt=(v,t)=>{const o=el('option',t);o.value=v;return o};
-const fields=['listening','reading','speaking','writing'];
-let rows=assembleRows(combineFeeQuotes(),RANKS,INTERNATIONAL),manifest=null,limit=24,request=0,pinRequest=0,loadNote='Loading fee snapshots…';
+const fields=['listening','reading','speaking','writing','physics','chemistry','mathematics','biology'];
+let rows=assembleRows(combineFeeQuotes(),RANKS,INTERNATIONAL,DOMESTIC_ADMISSIONS),manifest=null,limit=24,request=0,pinRequest=0,loadNote='Loading fee snapshots…';
 const path=new URLSearchParams(location.search).get('path')||'';
 const selected=streamFor(path);
 for(const [k,v] of Object.entries(STREAMS))$('stream').append(opt(k,v));$('stream').value=selected;
-const statuses={'historical-match':'Within 2026 closing rank','outside-historical':'Outside 2026 closing rank','minimum-met':'Published score minimum met','below-minimum':'Below published score minimum','unknown':'No comparable score evidence','incomplete':'More component scores needed','invalid':'Invalid score','not-entered':'Score not entered'};
+const statuses={'historical-match':'Within 2026 closing rank','outside-historical':'Outside 2026 closing rank','minimum-met':'Published score minimum met','below-minimum':'Below published score minimum','prior-cycle-minimum-met':'Prior-cycle minimum met — reconfirm','prior-cycle-below':'Below prior-cycle minimum','unknown':'No comparable score evidence','incomplete':'More component scores needed','invalid':'Invalid score','not-entered':'Score not entered'};
 function updateLists(){
  const country=$('country').value,state=$('state').value;
  const countries=[...new Set(rows.map(r=>r.country))].sort();
@@ -26,10 +27,11 @@ function examOptions(){
  if(!list.includes(prev))$('score').value='';examChange(false);
 }
 function examChange(clear=true){const key=$('exam').value,e=EXAMS[key];if(clear){$('score').value='';for(const k of fields)$(k).value=''}
- $('score').disabled=!e;$('score').min=e?.min??'';$('score').max=e?.max??'';$('score').step=e?.rank?1:'any';$('bands').hidden=!['ielts','toefl','toeflLegacy'].includes(key);$('category-wrap').hidden=key!=='comedk';
- const bandMax=key==='toeflLegacy'?30:key==='toefl'?6:9;for(const k of fields){$(k).max=bandMax;$(k).min=key==='toefl'?1:0;$(k).step=key==='toeflLegacy'?1:.5}
- $('bands').querySelector('p').textContent=key==='ielts'?'IELTS individual bands (0–9)':key==='toefl'?'TOEFL individual scores (1–6)':'TOEFL legacy section scores (0–30)';
- $('score-help').textContent=e?(e.rank?'Enter the rank in the selected exam; lower is better. No marks-to-rank conversion.':'Enter the result in the published scale. Unknown requirements are not assumed to match.'):'Choose the exam relevant to your intended programme.';render()}
+ const active=COMPONENT_FIELDS[key]||[],range=componentRange(key),subjects=key==='pcm'||key==='pcb';
+ $('score').disabled=!e;$('score').min=e?.min??'';$('score').max=e?.max??'';$('score').step=e?.rank?1:'any';$('bands').hidden=active.length===0;$('category-wrap').hidden=key!=='comedk';
+ for(const k of fields){$(k).closest('label').hidden=!active.includes(k);$(k).max=range.max;$(k).min=range.min;$(k).step=range.step}
+ $('bands').querySelector('p').textContent=subjects?'Individual subject percentages (where required)':key==='ielts'?'IELTS individual bands (0–9)':key==='toefl'?'TOEFL individual scores (1–6)':'TOEFL legacy section scores (0–30)';
+ $('score-help').textContent=e?(subjects?'Use the exact aggregate for the selected three subjects and individual marks including practicals, not your all-subject percentage. Convert marks to percentages using the marksheet maximum.':e.rank?'Enter the rank in the selected exam; lower is better. No marks-to-rank conversion.':'Enter the result in the published scale. Unknown requirements are not assumed to match.'):'Choose the exam relevant to your intended programme.';render()}
 function filters(){return {stream:$('stream').value,query:$('query').value,country:$('country').value,state:$('state').value,exam:$('exam').value,score:$('score').value,category:$('category').value,components:Object.fromEntries(fields.map(k=>[k,$(k).value])),budget:$('budget').value,includeUnknownFee:$('unknown-fee').checked,onlyMatches:$('matches').checked,includeBelow:$('below').checked,sort:$('sort').value}}
 function card(r,f){
  const article=el('article',undefined,'college'),left=el('div'),right=el('div',undefined,'money'),s=scoreStatus(r,f);
@@ -39,8 +41,8 @@ function card(r,f){
  const details=el('details');details.append(el('summary','Evidence & next steps'));
  if(r.amount!=null)details.append(el('p','Fee observation: '+(r.kind||'published academic fee')+' · '+r.year+'. Hostel, food, transport and other charges may be extra.'));
  for(const rank of r.ranks||[])details.append(el('p','COMEDK '+rank.year+' · Round '+rank.round+' · '+rank.category+' closing rank: '+rank.rank.toLocaleString('en-IN')),link(rank.source,'Official closing-rank report'));
- for(const rule of r.requirements||[])details.append(el('p', (EXAMS[rule.exam]?.label||rule.exam)+': '+rule.min+(rule.components?' · '+Object.entries(rule.components).map(([k,v])=>k+' '+v).join(', '):'')+(rule.qualifier?' · '+rule.qualifier:'')));
- if(r.note)details.append(el('p',r.note));details.append(link(r.source,r.country==='India'?'Official fee / programme evidence':'Official programme & admissions'));
+ for(const rule of r.requirements||[])details.append(el('p', (EXAMS[rule.exam]?.label||rule.exam)+': '+rule.min+(rule.components?' · '+Object.entries(rule.components).map(([k,v])=>k+' '+v).join(', '):'')+(rule.qualifier?' · '+rule.qualifier:'')+(rule.priorCycle?' · Prior cycle only':'')));
+ if(r.note)details.append(el('p',r.note));details.append(link(r.source,r.country==='India'?(r.amount==null?'Official admission evidence':'Official fee / programme evidence'):'Official programme & admissions'));
  for(const extra of r.additionalSources||[]){if(typeof extra==='string')details.append(link(extra,'Additional official source'));else if(extra.url)details.append(link(extra.url,extra.label||'Additional official source'))}
  if(r.country==='India')details.append(link(official.college,'Verify in AISHE'),link('../fees.html','Estimate total cost'));
  article.append(left,right,details);return article
@@ -71,4 +73,4 @@ updateLists();districts();examOptions();render();
 const settled=await Promise.allSettled([fetchFRAFees(),fetchCOMEDKFees(),nationalManifest()]);
 const fra=settled[0].status==='fulfilled'?settled[0].value.rows:[],comedk=settled[1].status==='fulfilled'?settled[1].value.records:[];
 manifest=settled[2].status==='fulfilled'?settled[2].value:null;
-rows=assembleRows(combineFeeQuotes({fra,comedk}),RANKS,INTERNATIONAL);loadNote=(fra.length&&comedk.length?'Published fee snapshots loaded':'Some fee snapshots unavailable')+' · '+RANKS.length+' rank observations';updateLists();districts();render();
+rows=assembleRows(combineFeeQuotes({fra,comedk}),RANKS,INTERNATIONAL,DOMESTIC_ADMISSIONS);loadNote=(fra.length&&comedk.length?'Published fee snapshots loaded':'Some fee snapshots unavailable')+' · '+RANKS.length+' rank observations · '+DOMESTIC_ADMISSIONS.length+' domestic admission observations';updateLists();districts();render();
