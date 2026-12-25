@@ -82,6 +82,10 @@ async function worker(){
      assert.ok(await page.locator('.phase-task-list > li').count()>=12,id+' actions');
     }
     // Check the new action plan and direct jump in every language, using the actual DOM.
+    const photo=page.locator('.hero-visual [data-path-photo] img');
+    await photo.waitFor();
+    assert.equal(await photo.getAttribute('src'),'./photos/'+id+'.webp',id+' pathway image');
+    assert.equal(await photo.evaluate(async img=>{await img.decode();return img.naturalWidth>0}),true,id+' decoded image');
     const plan=page.locator('#first-job-plan');
     assert.equal(await plan.count(),1,id+' action plan '+lang);
     assert.equal(await page.locator('a[href="#first-job-plan"]').count(),1,id+' direct action link');
