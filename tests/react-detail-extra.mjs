@@ -54,6 +54,13 @@ let browser;try{
   const study=await selectProfile('college','study');assert.ok(await study.locator('.stage-link').count()||await study.locator('form').count());
   if(await study.locator('.stage-link').count())await study.locator('.stage-link').first().click();
   assert.ok(await study.locator('h3').count()>0);
+  await page.goto(origin+'/guide.html?lang=en');
+  await page.locator('#q').fill('zzzzzzunmatchedtest');
+  await page.locator('#search-button').click();
+  const results=page.locator('#search-results[data-react=guide]');
+  await results.locator('.notice').waitFor();
+  await results.locator('button.small').click();
+  await page.locator('#panel[data-react=guide] a[href^="https://wa.me/12622196714"]').waitFor({state:'attached'});
   assert.deepEqual(errors,[]);await page.close();console.log(width+'px: React cashflow, pilot hour-building, regional filters/cutoffs, scholarships, loan comparison and study wizard passed');
  }
  // The optional module must not disable the guide when blocked.

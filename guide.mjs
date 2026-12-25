@@ -437,7 +437,7 @@ function showHome(keepResults=false){
   const foot=h('span',groupCount(g.id)+' '+c.count,'category-count');
   card.append(name,desc,foot);groupGrid.append(card);
  });
- if(!keepResults){searchResults.replaceChildren();searchMode='';matching=[];}
+ if(!keepResults){clearDiscovery(searchResults);searchMode='';matching=[];}
  resetSupport();studyAnswers={};studyShown=3;regionalCollege=null;regionalCutoffs=false;
 }
 function showGroup(id){
@@ -463,7 +463,15 @@ function showGroup(id){
   section.append(cards);pathwayGrid.append(section);
  }
 }
+function unknownSearchHelp(){selected=null;selectedGroup=null;stage='help';reference=null;currentRisk=false;reviewRisk=false;discoveryHome.hidden=true;discoveryPaths.hidden=true;discoveryAnswer.hidden=false;showHelp(false);}
+function ReactSearchResults(){
+ const {createElement:e,Fragment}=reactRuntime.React;
+ if(searchMode==='matches'&&matching.length)return e(Fragment,null,e('h3',null,label('choose')),e('div',{className:'search-match-list'},...matching.map(id=>{const p=PROFILES.find(x=>x.id===id);return e('button',{key:id,type:'button',className:'search-match',onClick:()=>selectView(id,'overview')},e('strong',null,p.label[language]),e('span',null,p.overview[language]))})));
+ if(searchMode==='unknown')return e(Fragment,null,e('p',{className:'notice'},label('unknown')),e('button',{type:'button',className:'small',onClick:unknownSearchHelp},label('still')));
+ return null;
+}
 function renderSearchResults(){
+ if(reactRuntime&&reactRender(searchResults,reactRuntime.React.createElement(ReactSearchResults)))return;
  searchResults.replaceChildren();
  if(searchMode==='matches'&&matching.length){
   searchResults.append(h('h3',label('choose')));
@@ -471,12 +479,12 @@ function renderSearchResults(){
   matching.forEach(id=>{const p=PROFILES.find(x=>x.id===id);const b=button('',()=>selectView(id,'overview'),'search-match');b.append(h('strong',p.label[language]),h('span',p.overview[language]));list.append(b);});
   searchResults.append(list);
  }else if(searchMode==='unknown'){
-  searchResults.append(h('p',label('unknown'),'notice'),button(label('still'),()=>{selected=null;selectedGroup=null;stage='help';reference=null;currentRisk=false;reviewRisk=false;discoveryHome.hidden=true;discoveryPaths.hidden=true;discoveryAnswer.hidden=false;showHelp(false);},'small'));
+  searchResults.append(h('p',label('unknown'),'notice'),button(label('still'),unknownSearchHelp,'small'));
  }
 }
 function runSearch(){
  const query=input.value.trim();if(!query)return;
- const result=routeQuery(query);searchResults.replaceChildren();input.blur();
+ const result=routeQuery(query);clearDiscovery(searchResults);input.blur();
  if(result.mode==='review'){
   selected=null;currentRisk=result.flags.includes('safety-critical');reviewRisk=true;stage='help';
   discoveryHome.hidden=true;discoveryPaths.hidden=true;discoveryAnswer.hidden=false;showHelp(true);return;
