@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: '24'
       - run: |
-          node --test journeys/first-job.test.mjs journeys/react-journey.test.mjs scripts/test-institution-react.mjs
+          node --test journeys/pathway-photos.test.mjs journeys/first-job.test.mjs journeys/react-journey.test.mjs scripts/test-institution-react.mjs
           node --check fee-react.mjs
           node --check dashboard-react.mjs
           node --check guide.mjs
