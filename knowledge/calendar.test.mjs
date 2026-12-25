@@ -1,0 +1,22 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {EVENTS,SOURCES,selectEvents,calendarICS,indiaDate,CATEGORIES,TYPES} from './calendar.mjs';
+test('unique dates, source provenance and translations',()=>{
+ assert.equal(EVENTS.length,36);assert.equal(new Set(EVENTS.map(e=>e.id)).size,EVENTS.length);
+ for(const e of EVENTS){assert.match(e.date,/^\d{4}-\d{2}-\d{2}$/);assert.ok(!e.end||e.end>=e.date);assert.ok(SOURCES[e.source].url.startsWith('https://')); assert.ok(CATEGORIES[e.category]&&TYPES[e.type]); for(const l of ['en','mr','hi'])assert.ok(e.title[l]);}
+});
+test('India dates are not UTC dates at midnight boundary',()=>assert.equal(indiaDate(new Date('2026-12-24T19:00:00Z')),'2026-12-25'));
+test('filters retain ongoing windows, omit past, match language and do not invent application dates',()=>{
+ assert.equal(selectEvents({today:'2026-12-25'}).length,32);
+ assert.equal(selectEvents({today:'2026-12-25',query:'COMEDK',type:'application'}).length,0);
+ assert.equal(selectEvents({today:'2027-04-20',query:'MHT CET'}).length,1);
+ assert.equal(selectEvents({today:'2027-04-27',query:'MHT CET'}).length,0);
+ assert.ok(selectEvents({today:'2027-01-01',query:'नागरी सेवा'}).length>0);
+ assert.equal(selectEvents({today:'2028-01-01'}).length,0);
+});
+test('calendar file contains correct exclusive end dates and tentative flags',()=>{
+ const events=selectEvents({today:'2027-04-20',query:'MHT CET'});
+ const ics=calendarICS(events,new Date('2026-12-25T00:00:00Z'));
+ assert.match(ics,/DTSTART;VALUE=DATE:20270416/);assert.match(ics,/DTEND;VALUE=DATE:20270427/);assert.match(ics,/STATUS:TENTATIVE/);
+ assert.ok(ics.split('\r\n').every(l=>Buffer.byteLength(l)<=75));assert.ok(ics.endsWith('END:VCALENDAR\r\n'));
+});
