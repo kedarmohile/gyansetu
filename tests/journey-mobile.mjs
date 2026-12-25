@@ -11,6 +11,7 @@ import {PROFILES} from '../knowledge/catalog.mjs';
 import a from '../journeys/content-a.mjs';
 import b from '../journeys/content-b.mjs';
 import {PHASE_ACTIONS} from '../journeys/phase-actions.mjs';
+import {ACTION_PLANS,buildActionChecklist} from '../journeys/first-job.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml'};
@@ -31,7 +32,7 @@ assert.equal(ids.length,74);
 const selectedIds=process.env.ACTION_PHASES_ONLY==='1'?ids.filter(id=>PHASE_ACTIONS[id]):ids;
 const widths=[320,375,390,768],langs=['en','mr','hi'];
 const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),headless:true,args:['--disable-dev-shm-usage']});
-const failures=[],counts={profiles:0,layouts:0,interactions:0,tables:0,scrollable:0,runtimeErrors:0};
+const failures=[],counts={profiles:0,layouts:0,interactions:0,tables:0,scrollable:0,runtimeErrors:0,actionPlans:0,checklistDownloads:0};
 async function check(page,id,lang,width,stage){
  await page.setViewportSize({width,height:850});
  const info=await page.evaluate(()=>{
@@ -75,6 +76,21 @@ async function worker(){
      assert.equal(await page.locator('.phase-done').count(),6,id+' completion criteria');
      assert.equal(await page.locator('.phase-when').count(),6,id+' timing criteria');
      assert.ok(await page.locator('.phase-task-list > li').count()>=12,id+' actions');
+    }
+    // Check the new action plan and direct jump in every language, using the actual DOM.
+    const plan=page.locator('#first-job-plan');
+    assert.equal(await plan.count(),1,id+' action plan '+lang);
+    assert.equal(await page.locator('a[href="#first-job-plan"]').count(),1,id+' direct action link');
+    assert.equal(await plan.locator('article').count(),4,id+' four milestones');
+    const texts=await plan.locator('article p').allTextContents();
+    assert.deepEqual(texts,ACTION_PLANS[id].steps.map(s=>s[lang]),id+' localized milestones');
+    assert.equal(await plan.locator('a').getAttribute('href'),ACTION_PLANS[id].url,id+' official reference');
+    counts.actionPlans++;
+    if(id==='science'||id==='pilot'){
+     const [download]=await Promise.all([page.waitForEvent('download'),plan.locator('button').click()]);
+     assert.equal(download.suggestedFilename(),'gyansetu-'+id+'-'+lang+'.txt');
+     assert.equal((await readFile(await download.path(),'utf8')).replace(/^\uFEFF/,''),buildActionChecklist(id,lang));
+     counts.checklistDownloads++;
     }
     for(const width of widths)await check(page,id,lang,width,'expanded');
     // Exercise genuine phase controls and check collapse and expansion on a phone width.
