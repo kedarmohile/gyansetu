@@ -1,0 +1,26 @@
+name: Opportunity calendar validation
+on:
+  pull_request:
+    paths:
+      - 'knowledge/calendar*'
+      - 'opportunities*'
+      - '.github/workflows/calendar-validation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'knowledge/calendar*'
+      - 'opportunities*'
+      - '.github/workflows/calendar-validation.yml'
+permissions:
+  contents: read
+jobs:
+  calendar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test knowledge/calendar.test.mjs
+      - run: node --check opportunities.mjs
