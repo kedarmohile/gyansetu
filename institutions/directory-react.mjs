@@ -18,7 +18,7 @@ function Directory(){
  const run=useRef(0),pinRun=useRef(0);
  const t=w[lang],p=pt[lang],states=m?.kinds[kind].states||[],districts=state===''?[]:states[Number(state)]?.districts||[];
  const matches=matchPinDistricts(m,kind,pinRecords);
- useEffect(()=>{document.documentElement.lang=lang},[lang]);
+ useEffect(()=>{document.documentElement.lang=lang;document.querySelector('main')?.setAttribute?.('data-react-app','directory')},[lang]);
  useEffect(()=>{let active=true;nationalManifest().then(x=>{if(active){setManifest(x);setStatus('')}}).catch(()=>{if(active)setStatus('error')});return()=>{active=false}},[]);
  function clear(){run.current++;setRows(null);setQuery('');setStatus(m?'':'loading')}
  function resetPin(){pinRun.current++;setPinStatus(null);setPinRecords([]);setPinBusy(false)}
