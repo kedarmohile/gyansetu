@@ -1,4 +1,4 @@
-import {renderPracticalAudit} from './practical-audit.mjs?v=20261224-3';
+import {renderPracticalAudit} from './practical-audit.mjs?v=20261225-1';
 import {searchShortlist} from '../institutions/shortlist.mjs';
 import {directorySources,SOURCE_REGIONS} from '../institutions/sources.mjs';
 import {GROUPS,PROFILES} from '../knowledge/catalog.mjs';
