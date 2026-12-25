@@ -1,3 +1,4 @@
+import {visualComponents} from './assets/visual-experience.mjs?v=20261225-visual1';
 import {FeeEvidencePanel,CostFactorsPanel} from './institutions/fee-panels-react.mjs';
 import {DEFAULTS,PRESETS,LIVING,estimate} from './fee-estimator.mjs';
 const words={
@@ -19,6 +20,7 @@ const keys=['years','months','fee','exam','books','equipment','housing','utiliti
 
 import {React, createRoot} from './assets/react-runtime.mjs';
 const h=React.createElement;
+const {Funding}=visualComponents(React);
 const money=n=>'₹'+Math.round(n).toLocaleString('en-IN');
 const q=new URLSearchParams(location.search).get('lang');
 const links=[
@@ -50,7 +52,7 @@ function FeeApp(){
  h('div',{id:'fields',className:'fee-grid'},keys.map((k,i)=>h('label',{key:k},t.labels[i],h('input',{type:'number',min:['years','months'].includes(k)?1:0,max:k==='years'?10:k==='months'?12:k==='buffer'?50:k==='inflation'?25:10000000,step:1,value:Number.isNaN(values[k])?'':values[k],inputMode:'numeric',onChange:e=>apply({[k]:e.target.value===''?NaN:Number(e.target.value)})})))),h('p',{id:'error',role:'alert'},result?'':t.error)),
  h('section',{className:'fee-card','aria-live':'polite'},h('h2',{id:'summary-title'},t.summary),
  h('div',{id:'summary',className:'fee-summary'},result&&[[t.first,result.first.gross],[t.cash,result.firstCash],[c.firstNetCash,result.firstNetCash],[t.gross,result.gross],[t.total,result.total],[c.courseCashAfterAid,result.courseCashAfterAid]].map(([label,n])=>h('div',{key:label},h('span',null,label),h('strong',null,money(n))))),
- h('p',{id:'cash-note',className:'fee-note'},t.note),h('h3',{id:'breakdown-title'},t.breakdown),
+ h(Funding,{result,lang}),h('p',{id:'cash-note',className:'fee-note'},t.note),h('h3',{id:'breakdown-title'},t.breakdown),
  h('table',{'aria-labelledby':'breakdown-title'},header('expense-head',[c.item,c.amount]),h('tbody',{id:'breakdown'},result&&[...Object.entries(result.rows).map(([k,n])=>tr(a[k]??t.labels[keys.indexOf(k)],n,k)),tr(t.once,result.once,'once'),tr(t.reserve,result.first.reserve,'reserve'),tr(t.deposit,result.deposit,'deposit'),tr(t.award,-result.first.award,'award')])),
  h('h3',{id:'year-title'},c.yearTable),h('div',{className:'fee-table-scroll',tabIndex:0,role:'region','aria-labelledby':'year-title'},h('table',{'aria-labelledby':'year-title'},header('year-head',c.headers),h('tbody',{id:'years'},result&&result.years.map(y=>h('tr',{key:y.year},h('th',{scope:'row'},t.yr+' '+y.year),...[y.gross,y.award,y.net,y.deposit,y.cashAfterAid].map((n,i)=>h('td',{key:i},money(n)))))))),h('p',{className:'fee-note',id:'payment-timing'},c.timing)),
  h('section',{className:'fee-card'},h('h2',{id:'sources-title'},t.sources),h('p',{id:'sources-note'},t.sourceNote),h('ul',null,links.map(([url,label])=>h('li',{key:url},h('a',{href:url},label))))));
@@ -65,4 +67,5 @@ class Boundary extends React.Component {
  render(){return this.state.failed?null:this.props.children}
 }
 createRoot(rootNode).render(h(Boundary,null,h(FeeApp)));
+
 

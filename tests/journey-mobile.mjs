@@ -12,6 +12,7 @@ import a from '../journeys/content-a.mjs';
 import b from '../journeys/content-b.mjs';
 import {PHASE_ACTIONS} from '../journeys/phase-actions.mjs';
 import {ACTION_PLANS,buildActionChecklist} from '../journeys/first-job.mjs';
+import '../journeys/study-panels.test.mjs';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.svg':'image/svg+xml'};
@@ -111,6 +112,19 @@ async function worker(){
      await phaseButtons.nth(0).evaluate(e=>e.click());counts.interactions++;
      assert.equal(await page.locator('.journey-list details[open]').count(),await page.locator('.journey-list details').count(),id+' phase expansion');
     }
+    // Every emitted study panel is React-owned, with retained section/label IDs.
+    for(const sectionId of ['costs','scholarships','funding','institution-directory','regional']){
+     const panel=page.locator('#'+sectionId);
+     if(await panel.count())assert.equal(await panel.getAttribute('data-react-owned'),'true',id+':'+lang+' '+sectionId);
+    }
+    const directory=page.locator('#institution-query');
+    if((id==='science'||id==='abroad')&&await directory.count()){
+     const results=page.locator('#institution-directory .cards-small').last();
+     await directory.fill('zzzz-no-such-institution-zzzz');
+     assert.equal(await results.locator('details').count(),0,id+' empty shortlist');
+     await directory.fill('');
+     counts.interactions+=2;
+    }
     // Verify every emitted interactive select can update, without navigating external links.
     for(const select of await page.locator('#app select').all()){
      const value=await select.locator('option').last().getAttribute('value');
@@ -119,11 +133,16 @@ async function worker(){
     const cost=page.locator('#cost-fee');
     if(await cost.count()){
      // Clear all estimate fields, then exercise actual calculator input and output.
-     await page.locator('.cost-form input[type=number]').evaluateAll(es=>es.forEach(e=>{e.value='0';e.dispatchEvent(new Event('input',{bubbles:true}))}));
+     assert.ok(await page.locator('.cost-form input[type=number]').evaluateAll(es=>es.every(e=>e.value==='0')),id+' blank calculator '+lang);
      await cost.fill('12345');counts.interactions++;
      const total=await page.locator('.cost-totals output').first().innerText();
      const ascii=total.replace(/[०-९]/g,c=>String(c.charCodeAt(0)-0x966)).replace(/[^0-9]/g,'');
      assert.equal(Number(ascii),12345,id+' calculator '+lang+': '+total);
+     await page.locator('#cost-grant').fill('1000');
+     await page.locator('#cost-family').fill('2000');
+     const remaining=await page.locator('.cost-totals output').last().innerText();
+     assert.equal(Number(remaining.replace(/[०-९]/g,c=>String(c.charCodeAt(0)-0x966)).replace(/[^0-9]/g,'')),9345,id+' shortfall '+lang);
+     counts.interactions+=2;
     }
    }
    counts.profiles++;

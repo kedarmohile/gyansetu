@@ -1,3 +1,4 @@
+import {visualComponents,connectionModel} from '../assets/visual-experience.mjs?v=20261225-visual1';
 import {calculatorComponents} from './react-calculators.mjs?v=20261226-1';
 import {practicalComponents} from './react-practical.mjs?v=20261225-4';
 // React-owned journey presentation. Runtime is shared with other website pages;
@@ -5,6 +6,7 @@ import {practicalComponents} from './react-practical.mjs?v=20261225-4';
 import {actionPlanView,downloadActionChecklist} from './first-job.mjs?v=20261225-3';
 export function createJourneyReact(React,createRoot,flushSync){
  const h=React.createElement, Fragment=React.Fragment;
+ const {Timeline,Connections,ProgressSummary,ProgressCheck}=visualComponents(React);
  const {AuditIntro,Progression,PilotDetail}=practicalComponents(React);
  const {CareerEconomics,HourBuilding}=calculatorComponents(React);
  function Sources({items}){
@@ -23,17 +25,23 @@ export function createJourneyReact(React,createRoot,flushSync){
   // Native details retains keyboard/accessibility behavior and requires no
   // synthetic disclosure state. React handles the controls and the markup.
   function setExpanded(open){for(const d of list.current?.querySelectorAll('details')||[])d.open=open}
+  function jump(i){const target=list.current?.querySelectorAll('details')?.[i];if(!target)return;target.open=true;const summary=target.querySelector('summary');summary?.focus();summary?.scrollIntoView?.({block:'nearest'})}
+  const connections=connectionModel(model.tree||[],model.pathId,model.lang,model.phases);
   return h(Fragment,null,h('h2',{id:'phases-title',className:'section-title'},model.title),
    h('div',{className:'phase-actions'},h('button',{type:'button',className:'secondary',onClick:()=>setExpanded(true)},model.expand),h('button',{type:'button',className:'secondary',onClick:()=>setExpanded(false)},model.collapse)),
+   h(Timeline,{phases:model.phases,lang:model.lang,onJump:jump}),
    model.notice?h('p',{className:'muted'},model.notice):null,
    h('ol',{className:'journey-list',ref:list},...model.phases.map((p,i)=>h('li',{className:'phase',key:i},
     h('span',{className:'phase-num','aria-hidden':'true'},String(i+1)),
-    h('details',{open:i===0},h('summary',null,p.title),h('div',{className:'phase-body'},p.step?h(PhaseChecklist,{step:p.step,labels:model.labels}):h('p',null,p.body)))))));
+    h('details',{open:i===0},h('summary',null,p.title),h('div',{className:'phase-body'},p.step?h(PhaseChecklist,{step:p.step,labels:model.labels}):h('p',null,p.body)))))),h(Connections,{model:connections}));
  }
  function ActionPlan({profileId,lang}){
+  const [done,setDone]=React.useState(()=>new Set());
   const view=actionPlanView(profileId,lang);if(!view)return null;
+  function toggle(i,checked){setDone(old=>{const next=new Set(old);checked?next.add(i):next.delete(i);return next})}
   return h(Fragment,null,h('h3',null,view.title),h('p',null,view.note),
-   h('div',{className:'progression-grid'},...view.steps.map((step,i)=>h('article',{key:i,className:'progression-card'},h('h4',null,step.label),h('p',null,step.text)))),
+   h(ProgressSummary,{lang,done:done.size,total:view.steps.length}),
+   h('div',{className:'progression-grid'},...view.steps.map((step,i)=>h('article',{key:i,className:'progression-card'},h('h4',null,step.label),h('p',null,step.text),h(ProgressCheck,{lang,checked:done.has(i),onChange:v=>toggle(i,v),label:step.label})))),
    h('div',{className:'actions'},h('a',{href:view.sourceUrl,target:'_blank',rel:'noopener noreferrer'},view.sourceLabel),h('button',{type:'button',className:'action alt',onClick:()=>downloadActionChecklist(profileId,lang)},view.downloadLabel)));
  }
  function BranchCards({model}){
