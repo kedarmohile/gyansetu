@@ -24,12 +24,16 @@ import contentB from './content-b.mjs';
 import {tr,local,getLang,hrefFor,safeUrl,calculateCosts,validCost,walk,findById,search} from './journey-core.mjs';
 // Keep the existing DOM implementation as a progressive fallback if the
 // shared React runtime cannot be loaded. The catalog and APIs are untouched.
-let journeyReact=null;
+let journeyReact=null,studyReact=null;
 try{
  const [{React,createRoot,flushSync},{createJourneyReact}]=await Promise.all([
   import('../assets/react-runtime.mjs?v=20261225-3'),import('./react-journey.mjs?v=20261226-visual1')
  ]);
- if(document.createElement('div').nodeType===1)journeyReact=createJourneyReact(React,createRoot,flushSync);
+ if(document.createElement('div').nodeType===1){
+  journeyReact=createJourneyReact(React,createRoot,flushSync);
+  try{const {createStudyPanels}=await import('./react-study-panels.mjs?v=20261226-study1');studyReact=createStudyPanels(React,createRoot,flushSync)}
+  catch(error){console.info('Study panels unavailable in React; using the existing renderer.')}
+ }
 }catch(error){console.info('Journey React unavailable; using the existing page renderer.')}
 
 
@@ -297,7 +301,7 @@ function routeEvidence(id,profile,record){
 function branchNav(n){return n.children||[]}
 function render(){
  document.documentElement.dataset.journeyRelease='20261223-5';document.documentElement.dataset.actionPlanRelease='20261225-2';document.documentElement.lang=lang;document.getElementById('skip').textContent=t('skip');document.getElementById('all-paths').textContent=t('home');document.getElementById('all-paths').href=hrefFor(null,lang);document.getElementById('old-guide').textContent=t('guide');document.getElementById('old-guide').href='../guide.html?lang='+lang;document.querySelectorAll('#languages button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
- const id=params.get('path'),found=id?findById(tree,id):null;journeyReact?.unmountAll();app.replaceChildren();
+ const id=params.get('path'),found=id?findById(tree,id):null;studyReact?.unmountAll();journeyReact?.unmountAll();app.replaceChildren();
  const footer=document.getElementById('footer');footer.replaceChildren(h('p',t('foot')),a(t('home'),hrefFor(null,lang)),a(t('guide'),'../guide.html?lang='+lang));
  if(!found){delete app.dataset.journeyGroup;document.title=t('title')+' · GyanSetu';add(app,add(h('div',null,'hero'),h('h1',t('title')),h('p',t('intro'))));if(id)add(app,h('p',t('missing'),'notice warning'));searchBox(app);branchCards(app,tree);return}
  const {node,parents}=found,profileId=node.profileId,record=content.get(profileId||node.id),profile=profiles.get(profileId),title=L(record?.title||node.label);
@@ -327,8 +331,12 @@ function render(){
    if(profileId){journeyReact.mountPractical(main.querySelector('#practical-audit'),profileId,lang);journeyReact.mountActionPlan(main.querySelector('#first-job-plan'),profileId,lang);}
   }catch(error){
    console.info('Journey React mount unavailable; restoring existing page renderer.');
-   journeyReact.unmountAll();journeyReact=null;render();
+   journeyReact.unmountAll();journeyReact=null;render();return;
   }
+ }
+ if(studyReact){
+  try{studyReact.mountAll(main,{L,t,T,money,lang,record,b,stage:stageFor(profileId),dest:profileId==='abroad'?'abroad':profileId?'india':'all',field:college})}
+  catch(error){console.info('Study panels React mount unavailable; restoring existing renderer.');studyReact.unmountAll();studyReact=null;render();return;}
  }
 }
 for(const btn of document.querySelectorAll('#languages button'))btn.addEventListener('click',()=>{
