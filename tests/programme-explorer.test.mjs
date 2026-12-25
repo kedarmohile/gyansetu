@@ -38,3 +38,53 @@ test('all evidence IDs distinct and source links official HTTPS',()=>{
  assert.ok(RANKS.every(r=>r.rank>0&&r.source.startsWith('https://comedk.org/')));
  assert.ok(INTERNATIONAL.every(r=>r.source.startsWith('https://')&&r.requirements.every(q=>validScore(q.exam,q.min))));
 });
+
+import {DOMESTIC_ADMISSIONS} from '../institutions/domestic-admissions.mjs';
+import {validComponent,COMPONENT_FIELDS} from '../institutions/explorer-core.mjs';
+import {readFileSync} from 'node:fs';
+const vit=DOMESTIC_ADMISSIONS.find(r=>r.id==='vit-2027-vellore-cse-pcm');
+const vitBio=DOMESTIC_ADMISSIONS.find(r=>r.id==='vit-2027-vellore-biotech-pcb');
+const bits=DOMESTIC_ADMISSIONS.find(r=>r.id==='bits-2026-goa-cse');
+const pcm={physics:60,chemistry:60,mathematics:60};
+test('verified domestic evidence has distinct IDs and no invented fees',()=>{
+ assert.equal(DOMESTIC_ADMISSIONS.length,25);
+ assert.equal(new Set(DOMESTIC_ADMISSIONS.map(r=>r.id)).size,25);
+ assert.equal(assembleRows([],[],[],DOMESTIC_ADMISSIONS).length,25);
+ assert.ok(DOMESTIC_ADMISSIONS.every(r=>r.country==='India'&&r.amount==null&&r.source.startsWith('https://')&&r.requirements.every(q=>validScore(q.exam,q.min))));
+ assert.equal(DOMESTIC_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length,5);
+});
+test('VIT 2027 uses exact subject combination with required mathematics or biology',()=>{
+ assert.equal(scoreStatus(vit,{exam:'pcm',score:60,components:{mathematics:50}}),'minimum-met');
+ assert.equal(scoreStatus(vit,{exam:'pcm',score:60,components:{mathematics:49.9}}),'below-minimum');
+ assert.equal(scoreStatus(vit,{exam:'pcm',score:60,components:{}}),'incomplete');
+ assert.equal(scoreStatus(vit,{exam:'pcm',score:60,components:{mathematics:101}}),'incomplete');
+ assert.equal(scoreStatus(vit,{exam:'pcm',score:59.9,components:{mathematics:70}}),'below-minimum');
+ assert.equal(scoreStatus(vit,{exam:'board',score:90}),'unknown');
+ assert.equal(scoreStatus(vit,{exam:'pcb',score:90}),'unknown');
+ assert.equal(scoreStatus(vitBio,{exam:'pcb',score:60,components:{biology:50}}),'minimum-met');
+});
+test('BITS prior cycle requirements are distinguishable and all three subjects matter',()=>{
+ assert.equal(scoreStatus(bits,{exam:'pcm',score:75,components:pcm}),'prior-cycle-minimum-met');
+ assert.equal(scoreStatus(bits,{exam:'pcm',score:74.9,components:pcm}),'prior-cycle-below');
+ assert.equal(scoreStatus(bits,{exam:'pcm',score:75,components:{...pcm,physics:59.9}}),'prior-cycle-below');
+ assert.equal(scoreStatus(bits,{exam:'pcm',score:75,components:{mathematics:70}}),'incomplete');
+});
+test('domestic streams, geography, matches and missing fee controls',()=>{
+ const d=DOMESTIC_ADMISSIONS;
+ assert.equal(filterRows(d,{country:'India',state:'Goa',stream:'engineering',exam:'pcm',score:75,components:pcm,onlyMatches:true}).length,1);
+ assert.equal(filterRows(d,{country:'India',state:'Goa',stream:'engineering',exam:'pcm',score:74,components:pcm,includeBelow:false}).length,0);
+ assert.equal(filterRows(d,{stream:'school'}).length,0);
+ assert.equal(filterRows(d,{budget:100000,includeUnknownFee:false}).length,0);
+ assert.equal(filterRows(d,{budget:100000,includeUnknownFee:true}).length,25);
+ assert.equal(scoreStatus(d.find(r=>r.id==='mahe-met-manipal'),{exam:'pcm',score:50}),'minimum-met');
+ assert.equal(scoreStatus(d.find(r=>r.id==='srm-2027-engineering'),{exam:'pcm',score:60}),'minimum-met');
+});
+test('all score component controls exist and invalid components do not match',()=>{
+ const page=readFileSync(new URL('../institutions/explore.html',import.meta.url),'utf8');
+ for(const field of new Set(Object.values(COMPONENT_FIELDS).flat()))assert.match(page,new RegExp('id="'+field+'"'));
+ assert.equal(validComponent('ielts',7.25),false);
+ assert.equal(validComponent('pcm',59.9),true);
+ assert.equal(validComponent('pcb',-1),false);
+ const ox=INTERNATIONAL.find(r=>r.id==='oxford-advanced-cs');
+ assert.equal(scoreStatus(ox,{exam:'ielts',score:8,components:{listening:7,reading:7,speaking:7,writing:9.5}}),'incomplete');
+});
