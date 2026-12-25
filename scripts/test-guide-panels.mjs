@@ -38,3 +38,16 @@ test('steps and source notices retain guidance, evidence and navigation',()=>{
  assert.ok(render('sources').includes('Exam notice • 2026'));
  const doc=render('docs');assert.ok(doc.includes('Document checklist'));assert.ok(doc.includes('checklistNote'));
 });
+
+
+const searchSource=source.slice(source.indexOf('function ReactSearchResults('),source.indexOf('function renderSearchResults('));
+test('React search results preserve pathway selection, empty state and localized help',()=>{
+ const calls=[];const p={id:'pilot',label:{en:'Pilot',mr:'पायलट',hi:'पायलट'},overview:{en:'Flying',mr:'उड्डाण',hi:'उड़ान'}};
+ const ctx=vm.createContext({reactRuntime:{React:{createElement:h,Fragment:'fragment'}},searchMode:'matches',matching:['pilot'],PROFILES:[p],language:'en',label:x=>x,selectView:(...args)=>calls.push(args),unknownSearchHelp:()=>calls.push('help')});
+ vm.runInContext(searchSource+';globalThis.render=ReactSearchResults;',ctx);
+ for(const lang of ['en','mr','hi']){
+  ctx.language=lang;const nodes=flat(ctx.render());assert.ok(nodes.includes(p.label[lang]));assert.ok(nodes.includes(p.overview[lang]));nodes.find(x=>x.type==='button').props.onClick();assert.deepEqual(Array.from(calls.at(-1)),['pilot','overview']);
+ }
+ ctx.searchMode='unknown';const unknown=flat(ctx.render());assert.ok(unknown.includes('unknown'));unknown.find(x=>x.type==='button').props.onClick();assert.equal(calls.at(-1),'help');
+ ctx.searchMode='';assert.equal(ctx.render(),null);
+});
