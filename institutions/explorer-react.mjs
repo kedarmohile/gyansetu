@@ -34,6 +34,7 @@ const select=(id,value,onChange,options)=>h('select',{id,value,onChange},options
 const asOptions=(xs)=>xs.map(x=>option(x,x));
 const labels={listening:'Listening',reading:'Reading',speaking:'Speaking',writing:'Writing',physics:'Physics (%)',chemistry:'Chemistry (%)',mathematics:'Mathematics (%)',biology:'Biology (%)'};
 function Explorer(){
+ useEffect(()=>{document.querySelector('main')?.setAttribute?.('data-react-app','programmes')},[]);
  const [f,setF]=useState(defaults),[rows,setRows]=useState(initialRows),[manifest,setManifest]=useState(null),[loadNote,setLoadNote]=useState('Loading fee snapshots…'),[limit,setLimit]=useState(24);
  const [district,setDistrict]=useState(''),[directoryResults,setDirectoryResults]=useState([]),[districtStatus,setDistrictStatus]=useState('');
  const [pin,setPin]=useState(''),[pinStatus,setPinStatus]=useState(''),[pinBusy,setPinBusy]=useState(false);
