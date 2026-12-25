@@ -1,5 +1,6 @@
+import {renderFirstJob} from './first-job.mjs?v=20261225-2';
 import {renderCareerEconomics} from './career-economics.mjs?v=20261224-1';
-import {renderProgression} from './career-progression.mjs?v=20261225-1';
+import {renderProgression} from './career-progression.mjs?v=20261225-2';
 import {renderHourBuilding} from './pilot-hour-building.mjs?v=20261224-1';
 import {EDUCATION} from './practical-education.mjs?v=20261224-1';
 import {CAREERS} from './practical-careers.mjs?v=20261224-1';
@@ -38,6 +39,6 @@ export function renderPracticalAudit({profileId,lang,h,add,ext}){
  ranked.append(h('p','Directory dated 11 November 2026; grades are April 2026 (not a current recommendation). Open the official directory for validity, fleet and operating remarks. Request programme-specific eligibility and fees; unquoted school fees are not invented.'));
  const search=h('input');search.type='search';search.placeholder='Filter by flying school, city or state';search.setAttribute('aria-label','Filter flying schools');ranked.append(search);
  const directoryList=h('ul');const filter=()=>{directoryList.replaceChildren();for(const [name,region,grade,url] of PILOT_DIRECTORY.filter(x=>x.join(' ').toLowerCase().includes(search.value.toLowerCase().trim())))add(directoryList,add(h('li'),ext(name,url),h('span',' — '+region+' · '+grade+' · '+(PILOT_FEES.some(f=>f.name.includes(name))?'Published fee above':'Request current written fee'))));};search.addEventListener('input',filter);filter();ranked.append(directoryList);detail.append(ranked);
- box.append(detail,renderHourBuilding({h,add,ext}));return box;
+ box.append(detail,renderHourBuilding({h,add,ext}),renderFirstJob({profileId,lang,h,add}));return box;
 }
 function fmt(v){return new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(v)}

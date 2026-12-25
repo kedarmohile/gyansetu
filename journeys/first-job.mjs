@@ -1,3 +1,7 @@
+import {EDUCATION_PLANS} from './action-plans-education.mjs?v=20261225-2';
+import {CAREER_PLANS} from './action-plans-careers.mjs?v=20261225-2';
+import {OTHER_PLANS} from './action-plans-other.mjs?v=20261225-2';
+import {AVIATION_PLAN} from './action-plan-pilot.mjs?v=20261225-2';
 // Learner-created checklists and proposed work artefacts, not hiring guarantees.
 // Official resource links checked 2026-12-25; live vacancies and individual eligibility
 // must be confirmed with the relevant regulator and employer.
@@ -55,6 +59,7 @@ export const FIRST_JOB={
  tr('First month: agree classroom expectations with the mentor; prepare one lesson plan and anonymized formative assessment using approved school materials.','पहिला महिना: मार्गदर्शकाशी वर्गातील अपेक्षा ठरवा; मंजूर शालेय साहित्यातून एक पाठयोजना व विद्यार्थ्यांची ओळख न दर्शवणारे आकारिक मूल्यमापन तयार करा.','पहला महीना: मार्गदर्शक के साथ कक्षा अपेक्षाएँ तय करें; अनुमोदित स्कूल सामग्री से एक पाठ योजना और पहचान-रहित रचनात्मक मूल्यांकन तैयार करें।'),
  tr('By day 90: request observation feedback, compare your revised lesson and aggregate learning progress, and choose an eligible professional development course. Never publish identifiable student work.','९० दिवसांत: अध्यापन निरीक्षण अभिप्राय घ्या, सुधारित पाठयोजना व एकत्रित अध्ययन प्रगती तुलना करा आणि पात्र व्यावसायिक विकास अभ्यासक्रम निवडा. विद्यार्थ्यांची ओळख असलेले काम प्रकाशित करू नका.','90 दिनों में: कक्षा अवलोकन प्रतिक्रिया लें, संशोधित पाठ और समेकित सीखने की प्रगति तुलना करें तथा योग्य पेशेवर विकास पाठ्यक्रम चुनें। पहचान योग्य छात्र कार्य कभी प्रकाशित न करें।'))
 };
+export const ACTION_PLANS=Object.freeze({...FIRST_JOB,...EDUCATION_PLANS,...CAREER_PLANS,...OTHER_PLANS,pilot:AVIATION_PLAN});
 const ui={
  title:tr('First-job action plan — qualification to the first 90 days','पहिल्या नोकरीची कृतीयोजना — पात्रतेपासून ९० दिवसांपर्यंत','पहली नौकरी की कार्ययोजना — योग्यता से पहले 90 दिन तक'),
  note:tr('These are planning milestones, not compulsory legal deadlines or promises of employment. Check current recruitment and professional requirements. Keep personal documents private.','हे नियोजनाचे टप्पे आहेत; कायदेशीर अंतिम मुदत किंवा नोकरीची हमी नाही. सध्याचे भरती व व्यावसायिक नियम तपासा. वैयक्तिक कागदपत्रे खाजगीत ठेवा.','ये नियोजन पड़ाव हैं, अनिवार्य कानूनी समयसीमा या नौकरी की गारंटी नहीं। वर्तमान भर्ती और पेशेवर नियम जाँचें। निजी दस्तावेज़ निजी रखें।'),
@@ -63,16 +68,40 @@ const ui={
  tr('2. Compare the written offer','२. लेखी ऑफरची तुलना','2. लिखित ऑफर की तुलना'),
  tr('3. First 30 days','३. पहिले ३० दिवस','3. पहले 30 दिन'),
  tr('4. Review by day 90','४. ९० दिवसांत आढावा','4. 90 दिन में समीक्षा')],
- source:tr('Official reference','अधिकृत संदर्भ','आधिकारिक संदर्भ')
+ source:tr('Official reference','अधिकृत संदर्भ','आधिकारिक संदर्भ'),
+ download:tr('Save this checklist (.txt)','ही तपासणी यादी जतन करा (.txt)','यह जाँच सूची सहेजें (.txt)')
 };
-export function renderFirstJob({profileId,lang,h,add}){
- const item=FIRST_JOB[profileId];if(!item)return null;
+function presentationFor(item){
+ const kind=item.kind||'career';
+ return {
+  education:{title:tr('Your next 90 days — from preparation to progress','पुढील ९० दिवस — तयारीपासून प्रगतीपर्यंत','अगले 90 दिन — तैयारी से प्रगति तक'),labels:[tr('1. Check eligibility and prepare','१. पात्रता तपासा व तयारी करा','1. पात्रता जाँचें और तैयारी करें'),tr('2. Compare routes and costs','२. पर्याय व खर्च तुलना करा','2. रास्तों और खर्च की तुलना'),ui.labels[2],ui.labels[3]]},
+  support:{title:tr('Your next 90 days — practical support plan','पुढील ९० दिवस — प्रत्यक्ष सहाय्य योजना','अगले 90 दिन — व्यावहारिक सहायता योजना'),labels:[tr('1. Gather evidence and set goals','१. पुरावे गोळा करा व उद्दिष्ट ठरवा','1. प्रमाण जुटाएँ और लक्ष्य तय करें'),tr('2. Compare options and commitments','२. पर्याय व जबाबदाऱ्या तुलना करा','2. विकल्प और जिम्मेदारियाँ तुलना करें'),ui.labels[2],ui.labels[3]]},
+  enterprise:{title:tr('Your next 90 days — prepare, validate and grow','पुढील ९० दिवस — तयारी, पडताळणी व वाढ','अगले 90 दिन — तैयारी, सत्यापन और विकास'),labels:[tr('1. Prepare a viable plan','१. व्यवहार्य योजना तयार करा','1. व्यवहार्य योजना बनाएँ'),tr('2. Compare costs and commitments','२. खर्च व अटी तुलना करा','2. खर्च और शर्तों की तुलना'),ui.labels[2],ui.labels[3]]},
+  career:{title:ui.title,labels:ui.labels}
+ }[kind]||{title:ui.title,labels:ui.labels};
+}
+export function buildActionChecklist(profileId,lang){
+ const item=ACTION_PLANS[profileId];if(!item)return null;
  const L=v=>v[lang]||v.en;
+ const presentation=presentationFor(item);
+ return ['GyanSetu — '+profileId,L(presentation.title),L(ui.note),'',...item.steps.flatMap((step,i)=>['[ ] '+L(presentation.labels[i]),L(step),'']),L(ui.source)+': '+item.source,item.url,''].join('\n');
+}
+export function renderFirstJob({profileId,lang,h,add}){
+ const item=ACTION_PLANS[profileId];if(!item)return null;
+ const L=v=>v[lang]||v.en;
+ const presentation=presentationFor(item);
  const box=h('section',null,'progression-panel');box.id='first-job-plan';
- add(box,h('h3',L(ui.title)),h('p',L(ui.note)));
+ add(box,h('h3',L(presentation.title)),h('p',L(ui.note)));
  const grid=h('div',null,'progression-grid');
- item.steps.forEach((step,i)=>add(grid,add(h('article',null,'progression-card'),h('h4',L(ui.labels[i])),h('p',L(step)))));
+ item.steps.forEach((step,i)=>add(grid,add(h('article',null,'progression-card'),h('h4',L(presentation.labels[i])),h('p',L(step)))));
  const source=h('a',L(ui.source)+': '+item.source);source.href=item.url;source.target='_blank';source.rel='noopener noreferrer';
- add(box,grid,source);
+ const button=h('button',L(ui.download),'action alt');button.type='button';
+ button.addEventListener('click',()=>{
+  const contents=buildActionChecklist(profileId,lang);
+  const url=URL.createObjectURL(new Blob(['\ufeff',contents],{type:'text/plain;charset=utf-8'}));
+  const anchor=document.createElement('a');anchor.href=url;anchor.download='gyansetu-'+profileId+'-'+(['en','mr','hi'].includes(lang)?lang:'en')+'.txt';
+  document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ });
+ add(box,grid,add(h('div',null,'actions'),source,button));
  return box;
 }
