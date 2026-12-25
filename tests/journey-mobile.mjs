@@ -65,10 +65,14 @@ async function worker(){
    const id=selectedIds[index];active=id;
    await page.goto(origin+'/journeys/index.html?path='+encodeURIComponent(id)+'&lang=en',{waitUntil:'domcontentloaded'});
    await page.locator('#evidence').waitFor();
+   await page.locator('#phases[data-react-owned=true]').waitFor();
+   await page.locator('#first-job-plan[data-react-owned=true]').waitFor();
    for(const lang of langs){
     // Real language buttons, not URL-only rendering; verify active state and layout.
     if(lang!=='en'){await page.locator('#languages button[data-lang='+lang+']').click();counts.interactions++}
     assert.equal(await page.locator('#languages button[data-lang='+lang+']').getAttribute('aria-pressed'),'true',id+':'+lang);
+    await page.locator('#phases[data-react-owned=true]').waitFor();
+    await page.locator('#first-job-plan[data-react-owned=true]').waitFor();
     // Expand every disclosure to expose long multilingual content and validate responsive containment.
     await page.evaluate(()=>document.querySelectorAll('#app details').forEach(d=>{d.open=true}));
     if(PHASE_ACTIONS[id]){
