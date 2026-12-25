@@ -27,7 +27,7 @@ import {tr,local,getLang,hrefFor,safeUrl,calculateCosts,validCost,walk,findById,
 let journeyReact=null;
 try{
  const [{React,createRoot,flushSync},{createJourneyReact}]=await Promise.all([
-  import('../assets/react-runtime.mjs?v=20261225-3'),import('./react-journey.mjs?v=20261225-4')
+  import('../assets/react-runtime.mjs?v=20261225-3'),import('./react-journey.mjs?v=20261226-1')
  ]);
  if(document.createElement('div').nodeType===1)journeyReact=createJourneyReact(React,createRoot,flushSync);
 }catch(error){console.info('Journey React unavailable; using the existing page renderer.')}
@@ -335,3 +335,4 @@ for(const btn of document.querySelectorAll('#languages button'))btn.addEventList
  lang=getLang(btn.dataset.lang);try{localStorage.setItem('gsJourneyLanguage',lang)}catch{}params.set('lang',lang);history.replaceState(null,'','?'+params.toString());render()
 });
 document.getElementById('loading')?.remove();render();
+

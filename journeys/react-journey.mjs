@@ -1,3 +1,4 @@
+import {calculatorComponents} from './react-calculators.mjs?v=20261226-1';
 import {practicalComponents} from './react-practical.mjs?v=20261225-4';
 // React-owned journey presentation. Runtime is shared with other website pages;
 // pure models, links and text come from the existing multilingual catalog.
@@ -5,6 +6,7 @@ import {actionPlanView,downloadActionChecklist} from './first-job.mjs?v=20261225
 export function createJourneyReact(React,createRoot,flushSync){
  const h=React.createElement, Fragment=React.Fragment;
  const {AuditIntro,Progression,PilotDetail}=practicalComponents(React);
+ const {CareerEconomics,HourBuilding}=calculatorComponents(React);
  function Sources({items}){
   return items.length?h('ul',{className:'source-list'},...items.map((s,i)=>h('li',{key:i},h('a',{href:s.url,...(s.external?{target:'_blank',rel:'noopener noreferrer'}:{})},s.label),s.period?h('small',{className:'reference'},s.period):null))):null;
  }
@@ -73,12 +75,15 @@ export function createJourneyReact(React,createRoot,flushSync){
   const intro=[...audit.children].filter(e=>['H2','P','DL'].includes(e.tagName));
   mount(hostFor(audit,intro),AuditIntro,{profileId,lang});
   if(profileId==='pilot'){
+   mount(audit.querySelector('#pilot-hour-building'),HourBuilding,{});
    const detail=[...audit.children].find(e=>e.classList.contains('record-body'));
    mount(detail,PilotDetail,{});
   }else{
+   mount(audit.querySelector('#career-economics'),CareerEconomics,{profileId,lang});
    const progression=audit.querySelector('#career-progression');
    if(progression){const content=[...progression.children].filter(e=>e.id!=='first-job-plan');mount(hostFor(progression,content),Progression,{profileId,lang})}
   }
  }
  return {mountPractical,mountBranches:(node,model)=>mount(node,BranchCards,{model}),mountSearch:(node,model)=>mount(node,JourneySearch,{model}),mountPhases:(node,model)=>mount(node,PhaseList,{model}),mountActionPlan:(node,profileId,lang)=>mount(node,ActionPlan,{profileId,lang}),unmountAll};
 }
+
