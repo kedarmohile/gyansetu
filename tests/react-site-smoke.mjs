@@ -30,6 +30,14 @@ try{
  await page.goto(origin+'/institutions/directory.html?kind=school&lang=en');await page.locator('main[data-react-app=directory]').waitFor();assert.equal(await page.locator('#kind').inputValue(),'school');
  await page.locator('#language').selectOption('hi');assert.equal(await page.locator('html').getAttribute('lang'),'hi');
  await page.goto(origin+'/institutions/explore.html?path=doctor&lang=en');await page.locator('main[data-react-app=programmes]').waitFor();assert.ok(await page.locator('select').count()>3);
+ await page.locator('#stream').selectOption('all');const compare=page.locator('.compare-toggle');await compare.first().waitFor();assert.ok(await compare.count()>=3);
+ for(let i=0;i<3;i++)await compare.nth(i).click();
+ assert.equal(await page.locator('#programme-compare .compare-table thead th').count(),4);
+ assert.ok(await compare.nth(3).isDisabled());assert.ok(await page.locator('#programme-compare').innerText().then(t=>t.includes('3 / 3 selected')));
+ await page.locator('#query').fill('unmatched-programme-xyz');assert.equal(await page.locator('#programme-compare .compare-table thead th').count(),4);
+ await page.locator('#compare-remove-0').click();assert.equal(await page.locator('#programme-compare .compare-table thead th').count(),3);
+ await page.locator('#compare-clear').click();assert.equal(await page.locator('#programme-compare .compare-table').count(),0);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2));
  assert.deepEqual(errors,[]);console.log(width+'px fees, dashboard, guide, school directory, programme explorer passed');await page.close();
  }
 }finally{await browser?.close();server.close();}
