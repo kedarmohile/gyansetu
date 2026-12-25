@@ -27,7 +27,7 @@ import {tr,local,getLang,hrefFor,safeUrl,calculateCosts,validCost,walk,findById,
 let journeyReact=null;
 try{
  const [{React,createRoot,flushSync},{createJourneyReact}]=await Promise.all([
-  import('../assets/react-runtime.mjs?v=20261225-3'),import('./react-journey.mjs?v=20261225-4')
+  import('../assets/react-runtime.mjs?v=20261225-3'),import('./react-journey.mjs?v=20261225-visual1')
  ]);
  if(document.createElement('div').nodeType===1)journeyReact=createJourneyReact(React,createRoot,flushSync);
 }catch(error){console.info('Journey React unavailable; using the existing page renderer.')}
@@ -141,9 +141,9 @@ function searchBox(parent){
  add(wrap,label,input);add(parent,wrap,results)
 }
 
-function phaseView(phases,profileId){
+function phaseView(phases,profileId,pathId){
  const checklist=PHASE_ACTIONS[profileId];
- return {title:t('journey'),expand:t('expand'),collapse:t('collapse'),notice:checklist?L(PA.notice):null,
+ return {pathId,lang,tree,title:t('journey'),expand:t('expand'),collapse:t('collapse'),notice:checklist?L(PA.notice):null,
   labels:Object.fromEntries(['when','tasks','done','sources','next'].map(key=>[key,L(PA[key])])),
   phases:phases.map((p,i)=>{
    const step=checklist?.[i];if(!step)return {title:L(p.title),body:L(p.body)};
@@ -323,7 +323,7 @@ function render(){
  // both surfaces, with the existing section IDs retained for direct links.
  if(journeyReact){
   try{
-   journeyReact.mountPhases(main.querySelector('#phases'),phaseView(phases,profileId));
+   journeyReact.mountPhases(main.querySelector('#phases'),phaseView(phases,profileId,profileId||node.id));
    if(profileId){journeyReact.mountPractical(main.querySelector('#practical-audit'),profileId,lang);journeyReact.mountActionPlan(main.querySelector('#first-job-plan'),profileId,lang);}
   }catch(error){
    console.info('Journey React mount unavailable; restoring existing page renderer.');
@@ -335,3 +335,4 @@ for(const btn of document.querySelectorAll('#languages button'))btn.addEventList
  lang=getLang(btn.dataset.lang);try{localStorage.setItem('gsJourneyLanguage',lang)}catch{}params.set('lang',lang);history.replaceState(null,'','?'+params.toString());render()
 });
 document.getElementById('loading')?.remove();render();
+
