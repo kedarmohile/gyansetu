@@ -1,5 +1,5 @@
 import {renderCareerEconomics} from './career-economics.mjs?v=20261224-1';
-import {renderProgression} from './career-progression.mjs?v=20261224-1';
+import {renderProgression} from './career-progression.mjs?v=20261225-1';
 import {renderHourBuilding} from './pilot-hour-building.mjs?v=20261224-1';
 import {EDUCATION} from './practical-education.mjs?v=20261224-1';
 import {CAREERS} from './practical-careers.mjs?v=20261224-1';
