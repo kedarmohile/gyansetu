@@ -31,7 +31,8 @@ jobs:
         with:
           node-version: '24'
       - run: |
-          node --test journeys/pathway-photos.test.mjs journeys/first-job.test.mjs journeys/react-journey.test.mjs scripts/test-institution-react.mjs
+          node --test journeys/pathway-photos.test.mjs journeys/first-job.test.mjs journeys/react-journey.test.mjs scripts/test-institution-react.mjs journeys/react-practical.test.mjs scripts/test-guide-panels.mjs
+          DATA_ONLY=1 node tests/react-fee-panels.mjs
           node --check fee-react.mjs
           node --check dashboard-react.mjs
           node --check guide.mjs
@@ -42,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [journey-mobile, react-journey-browser, react-secondary, react-site-smoke]
+        suite: [journey-mobile, react-journey-browser, react-secondary, react-site-smoke, react-fee-panels]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

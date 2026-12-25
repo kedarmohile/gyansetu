@@ -1,5 +1,5 @@
 import {pathwayPhoto} from './pathway-photos.mjs?v=20261225-photos1';
-import {renderPracticalAudit} from './practical-audit.mjs?v=20261225-3';
+import {renderPracticalAudit} from './practical-audit.mjs?v=20261225-4';
 import {searchShortlist} from '../institutions/shortlist.mjs';
 import {directorySources,SOURCE_REGIONS} from '../institutions/sources.mjs';
 import {GROUPS,PROFILES} from '../knowledge/catalog.mjs';
@@ -27,7 +27,7 @@ import {tr,local,getLang,hrefFor,safeUrl,calculateCosts,validCost,walk,findById,
 let journeyReact=null;
 try{
  const [{React,createRoot,flushSync},{createJourneyReact}]=await Promise.all([
-  import('../assets/react-runtime.mjs?v=20261225-3'),import('./react-journey.mjs?v=20261225-3')
+  import('../assets/react-runtime.mjs?v=20261225-3'),import('./react-journey.mjs?v=20261225-4')
  ]);
  if(document.createElement('div').nodeType===1)journeyReact=createJourneyReact(React,createRoot,flushSync);
 }catch(error){console.info('Journey React unavailable; using the existing page renderer.')}
@@ -324,7 +324,7 @@ function render(){
  if(journeyReact){
   try{
    journeyReact.mountPhases(main.querySelector('#phases'),phaseView(phases,profileId));
-   if(profileId)journeyReact.mountActionPlan(main.querySelector('#first-job-plan'),profileId,lang);
+   if(profileId){journeyReact.mountPractical(main.querySelector('#practical-audit'),profileId,lang);journeyReact.mountActionPlan(main.querySelector('#first-job-plan'),profileId,lang);}
   }catch(error){
    console.info('Journey React mount unavailable; restoring existing page renderer.');
    journeyReact.unmountAll();journeyReact=null;render();
