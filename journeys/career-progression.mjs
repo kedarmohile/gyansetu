@@ -1,3 +1,4 @@
+import {renderFirstJob} from './first-job.mjs?v=20261225-1';
 // Practical progression records. Validate employment and licensing against official
 // references on the existing audit panel; these are not provider fee quotations.
 export const CAREER_PROGRESSION = {
@@ -375,5 +376,6 @@ export function renderProgression({profileId,lang,h,add}){
  if(lang!=='en')box.append(h('p',tr('','सविस्तर कृती इंग्रजीत दिल्या आहेत.','विस्तृत कार्य अंग्रेज़ी में दिए गए हैं.')));
  const titles=[tr('Build qualifications and evidence','पात्रता आणि पुरावे तयार करा','योग्यता और प्रमाण बनाएँ'),tr('Get real experience and progress','प्रत्यक्ष अनुभव व प्रगती','व्यावहारिक अनुभव और प्रगति'),tr('Budget until income starts','उत्पन्न सुरू होईपर्यंत खर्च','आय शुरू होने तक खर्च')];
  const grid=h('div',null,'progression-grid');row.forEach((s,i)=>add(grid,add(h('article',null,'progression-card'),h('h4',titles[i]),h('p',s))));box.append(grid);
+ const firstJob=renderFirstJob({profileId,lang,h,add});if(firstJob)box.append(firstJob);
  return box;
 }
