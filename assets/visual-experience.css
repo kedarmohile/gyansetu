@@ -1,0 +1,31 @@
+/* Shared, accessible visual analytics. No external images, no animation. */
+.gs-visual{position:relative;isolation:isolate;box-sizing:border-box;min-width:0;max-width:100%;margin:16px 0;padding:clamp(12px,2vw,20px);border:1px solid #bccfc4;border-radius:18px 5px;background:linear-gradient(135deg,#f3f8f4 0 75%,#ebf2e9 75%);color:#123b32}
+.gs-visual h3,.gs-visual h4{color:#143e33;margin:0 0 10px}
+.gs-visual h3{font-size:1.06rem}
+.gs-visual-note{color:#435e54;font-size:.88rem;margin:8px 0;line-height:1.5}
+.gs-timeline ol,.gs-constellation ul{list-style:none;margin:0;padding:0}
+.gs-timeline ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:10px}
+.gs-timeline li{position:relative;min-width:0;display:flex}
+.gs-timeline button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;width:100%;min-width:0;min-height:100%;background:#fff;color:#173c32;padding:10px;border:1px solid #adc5b8;border-radius:10px 3px;line-height:1.4;overflow-wrap:anywhere;font:inherit}
+.gs-timeline button:hover,.gs-connection-cluster a:hover{background:#e1efe8;border-color:#275d49}
+.gs-timeline button:focus-visible,.gs-connection-cluster a:focus-visible{outline:3px solid #906315;outline-offset:2px}
+.gs-phase-index{display:grid;place-items:center;width:2rem;height:2rem;flex:none;background:#1d6652;color:white;border-radius:3px 10px 3px 10px;font-weight:700;font-variant-numeric:tabular-nums}
+.gs-timeline li:nth-child(3n+2) .gs-phase-index{background:#8a4b27}
+.gs-timeline li:nth-child(3n) .gs-phase-index{background:#355e85}
+.gs-constellation-hub{width:fit-content;max-width:100%;box-sizing:border-box;margin:0 auto 12px;text-align:center;color:white;background:#164d3f;border-radius:18px 4px;padding:12px 20px}
+.gs-constellation-hub small,.gs-constellation-hub strong{display:block;overflow-wrap:anywhere}.gs-constellation-hub small{color:#cbe5d9}
+.gs-connection-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:12px}
+.gs-connection-cluster{box-sizing:border-box;min-width:0;border-top:2px dashed #819f91;padding-top:10px}
+.gs-connection-cluster ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(112px,100%),1fr));gap:6px}
+.gs-connection-cluster a{display:flex;justify-content:space-between;align-items:center;gap:6px;height:100%;box-sizing:border-box;padding:10px 8px;border:1px solid #adc5b8;border-radius:3px 10px;background:white;color:#174b38;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere;line-height:1.4;font-size:.9rem}
+.gs-connection-cluster a span{flex:none;color:#6a571f}.gs-connection-cluster li{min-width:0}
+.gs-funding-row{margin:14px 0}.gs-funding-bar{display:flex;overflow:hidden;height:18px;border-radius:8px 3px;border:1px solid #415d4f;background:#f9faf8}
+.gs-funding-aid{background:#17654d}.gs-funding-net{background:repeating-linear-gradient(135deg,#97602e,#97602e 6px,#b37c45 6px,#b37c45 12px)}
+.gs-funding-row dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:8px;margin:8px 0}
+.gs-funding-row dl>div{border-inline-start:4px solid #17654d;padding-inline-start:8px;min-width:0}.gs-funding-row dl>div+div{border-color:#97602e}
+.gs-funding-row dt{font-size:.85rem}.gs-funding-row dd{font-weight:700;margin:2px 0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.gs-visual-deposit{font-size:.88rem;padding:8px;border:1px dashed #748d80;border-radius:3px}
+@media(max-width:480px){.gs-visual{margin:12px 0;padding:10px;border-radius:12px 3px}.gs-timeline ol{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.gs-timeline button{padding:8px;font-size:.86rem}.gs-phase-index{width:1.7rem;height:1.7rem}.gs-connection-grid{grid-template-columns:1fr}}
+@media(forced-colors:active){.gs-visual,.gs-timeline button,.gs-connection-cluster a,.gs-funding-bar{border:1px solid CanvasText}.gs-phase-index,.gs-constellation-hub{border:1px solid CanvasText}.gs-funding-aid,.gs-funding-net{border-inline-end:1px solid CanvasText}}
+@media(prefers-contrast:more){.gs-visual,.gs-timeline button,.gs-connection-cluster a{border-color:#204e3e}.gs-visual-note{color:#173c32}}
+.gs-progress progress{display:block;width:100%;height:1rem;accent-color:#17654d;margin:8px 0}.gs-progress-check{display:flex;align-items:center;gap:8px;font-size:.88rem;font-weight:600;color:#174b38}.gs-progress-check input{accent-color:#17654d;width:1.25rem;height:1.25rem;flex:none}
