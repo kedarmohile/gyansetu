@@ -49,3 +49,22 @@ test('funding visuals are exact estimator amounts, with deposit excluded and aid
  assert.equal(fundingModel(null),null);assert.equal(fundingModel({first:{gross:10,net:11},years:[],gross:10,total:11,deposit:0}),null);
  assert.equal(percent(2,0),0);assert.equal(percent(-1,3),0);
 });
+
+test('every homepage channel has its own photograph, not a shared selector or repeated asset', async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const css=await readFile(new URL('../journeys/journey-photos.css',import.meta.url),'utf8');
+ const expected=['streams','careers','exams','study','farm','business','work','digital','community'];
+ const rules=[...css.matchAll(/\[data-photo="([^"]+)"\]\s*\{\s*background-image:url\(([^)]+)\)\s*\}/g)];
+ assert.deepEqual(rules.map(r=>r[1]).sort(),expected.sort());
+ assert.equal(new Set(rules.map(r=>r[2])).size,expected.length);
+ assert.doesNotMatch(css,/\[data-photo="[^"]+"\]\s*,\s*\[data-photo=/);
+ for(const html of ['../index.html','../journeys/index.html']){
+   const source=await readFile(new URL(html,import.meta.url),'utf8');
+   assert.match(source,/journey-photos\.css\?v=20261226-photos2/);
+ }
+ for(const [,id,src] of rules)if(!src.startsWith('data:')){
+   const image=await readFile(new URL('../journeys/'+src,import.meta.url));
+   assert.equal(image.subarray(0,4).toString(),'RIFF',id);
+   assert.equal(image.subarray(8,12).toString(),'WEBP',id);
+ }
+});

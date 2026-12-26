@@ -36,6 +36,24 @@ try{
    views++;
   }
  }
+ // Validate the actual rendered homepage photos at mobile and desktop widths in all languages.
+ for(const width of [375,1440]){
+  await page.setViewportSize({width,height:850});
+  for(const lang of ['mr','hi','en']){
+   await page.goto(origin+'/index.html?lang='+lang);
+   await page.locator('.journey-card [data-photo]').first().waitFor();
+   const cards=await page.locator('.journey-card [data-photo]').evaluateAll(async els=>Promise.all(els.map(async el=>{
+    const background=getComputedStyle(el).backgroundImage;
+    const src=background.match(/^url\(["']?(.*?)["']?\)$/)?.[1];
+    if(!src)return {id:el.dataset.photo,background,loaded:false};
+    const img=new Image();img.src=src;
+    try{await img.decode();return {id:el.dataset.photo,background,loaded:img.naturalWidth>0}}catch{return {id:el.dataset.photo,background,loaded:false}}
+   })));
+   assert.equal(cards.length,9,lang+' '+width);
+   assert.equal(new Set(cards.map(c=>c.background)).size,9,lang+' '+width+' duplicate photos');
+   assert.ok(cards.every(c=>c.loaded),lang+' '+width+' broken photos');
+  }
+ }
  // Verify actual controls, not merely DOM existence.
  await page.setViewportSize({width:1440,height:900});
  await page.goto(origin+'/journeys/index.html?path=pilot&lang=en');
