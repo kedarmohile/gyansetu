@@ -1,5 +1,5 @@
 import {React,createRoot} from './react-runtime.mjs';
-import {VERIFIED_ON,SOURCES,CATEGORIES,TYPES,PORTALS,selectEvents,calendarICS,indiaDate} from '../knowledge/calendar.mjs';
+import {VERIFIED_ON,SOURCES,CATEGORIES,TYPES,PORTALS,selectEvents,calendarICS,indiaDate} from '../knowledge/calendar.mjs?v=20261226-1';
 const {createElement:h,useEffect,useMemo,useState}=React;
 const tr=(en,mr,hi)=>({en,mr,hi});
 const copy={

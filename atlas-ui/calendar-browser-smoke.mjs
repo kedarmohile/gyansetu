@@ -9,8 +9,13 @@ try{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url+'?lang=en');
   await page.locator('.cal-card').first().waitFor();
-  assert.equal(await page.locator('.cal-card').count(),32);
+  assert.equal(await page.locator('.cal-card').count(),57);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await page.locator('#category').selectOption('business');
+  await page.locator('#type').selectOption('counselling');
+  assert.equal(await page.locator('.cal-card').count(),2);
+  await page.locator('#category').selectOption('');
+  await page.locator('#type').selectOption('');
   await page.locator('#search').fill('COMEDK');
   assert.equal(await page.locator('.cal-card').count(),1);
   await page.locator('#type').selectOption('application');
