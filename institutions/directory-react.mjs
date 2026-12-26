@@ -1,3 +1,4 @@
+import {loadStateContacts,directoryContact,contactName,contactBlock} from './institution-contacts.mjs?v=1';
 import {nationalManifest,districtRecords,findRecords,official} from './national-directory.mjs';
 import {lookupPin,matchPinDistricts,validPin} from './pin-directory.mjs?v=20261224-1';
 import {React, createRoot} from "../assets/react-runtime.mjs";
@@ -12,6 +13,7 @@ function Directory(){
  const [lang,setLang]=useState(w[initial.get('lang')]?initial.get('lang'):'mr');
  const [kind,setKind]=useState(['school','college'].includes(initial.get('kind'))?initial.get('kind'):'college');
  const [m,setManifest]=useState(null),[state,setState]=useState(''),[district,setDistrict]=useState('');
+ const [contacts,setContacts]=useState(null);
  const [rows,setRows]=useState(null),[query,setQuery]=useState(''),[status,setStatus]=useState('loading');
  const [pin,setPin]=useState(validPin(region.get('pin')||'')?region.get('pin'):'');
  const [pinStatus,setPinStatus]=useState(null),[pinRecords,setPinRecords]=useState([]),[pinBusy,setPinBusy]=useState(false);
@@ -20,12 +22,12 @@ function Directory(){
  const matches=matchPinDistricts(m,kind,pinRecords);
  useEffect(()=>{document.documentElement.lang=lang;document.querySelector('main')?.setAttribute?.('data-react-app','directory')},[lang]);
  useEffect(()=>{let active=true;nationalManifest().then(x=>{if(active){setManifest(x);setStatus('')}}).catch(()=>{if(active)setStatus('error')});return()=>{active=false}},[]);
- function clear(){run.current++;setRows(null);setQuery('');setStatus(m?'':'loading')}
+ function clear(){run.current++;setContacts(null);setRows(null);setQuery('');setStatus(m?'':'loading')}
  function resetPin(){pinRun.current++;setPinStatus(null);setPinRecords([]);setPinBusy(false)}
  function resetLists(){clear();setState('');setDistrict('')}
  function languageChanged(e){setLang(e.target.value);resetLists();resetPin()}
  function kindChanged(e){setKind(e.target.value);resetLists();resetPin()}
- async function load(d){if(!d)return;const id=++run.current;setRows(null);setQuery('');setStatus('loading');try{const data=await districtRecords(kind,d);if(id===run.current){setRows(data);setStatus('')}}catch{if(id===run.current)setStatus('error')}}
+ async function load(d,stateName=states[Number(state)]?.name){if(!d)return;const id=++run.current;setContacts(null);setRows(null);setQuery('');setStatus('loading');try{const data=await districtRecords(kind,d);if(id===run.current){setRows(data);setStatus('')}if(kind==='college'){const index=await loadStateContacts(stateName);if(id===run.current)setContacts(index)}}catch{if(id===run.current)setStatus('error')}}
  async function findPin(){resetPin();const id=pinRun.current, value=pin.trim();if(!validPin(value)){setPinStatus(4);return}setPinStatus(5);setPinBusy(true);
  try{const data=await lookupPin(value);if(id!==pinRun.current)return;setPinRecords(data);setPinStatus(matchPinDistricts(m,kind,data).length?7:8)}catch{if(id===pinRun.current)setPinStatus(6)}finally{if(id===pinRun.current)setPinBusy(false)}}
  const hits=rows===null?null:findRecords(rows,query);
@@ -38,7 +40,7 @@ function Directory(){
   h('section',{'aria-labelledby':'pin-title'},h('h2',{id:'pin-title'},p[0]),h('p',{id:'pin-note'},p[1]),label('pin-label',p[2],h('input',{id:'pin',inputMode:'numeric',autoComplete:'off',maxLength:6,type:'text',value:pin,onChange:e=>{setPin(e.target.value);resetPin()}})),
    h('button',{type:'button',id:'pin-find',disabled:pinBusy,onClick:findPin},p[3]),h('p',{id:'pin-status',role:'status','aria-live':'polite'},pinStatus===null?'':p[pinStatus]),
    h('div',{id:'pin-results'},pinRecords.length?h('p',null,[...new Set(pinRecords.map(x=>x.district+', '+x.state))].join(' · ')):null,
-    ...matches.map(match=>h('button',{key:match.stateIndex+':'+match.districtIndex,type:'button',onClick:()=>{setState(String(match.stateIndex));setDistrict(String(match.districtIndex));load(states[match.stateIndex]?.districts[match.districtIndex])}},p[10]+': '+match.district+' ('+match.count.toLocaleString('en-IN')+')'))),
+    ...matches.map(match=>h('button',{key:match.stateIndex+':'+match.districtIndex,type:'button',onClick:()=>{setState(String(match.stateIndex));setDistrict(String(match.districtIndex));load(states[match.stateIndex]?.districts[match.districtIndex],states[match.stateIndex]?.name)}},p[10]+': '+match.district+' ('+match.count.toLocaleString('en-IN')+')'))),
    h('a',{id:'pin-source',href:'https://github.com/IndiaPost/pin'},p[9])),
   label('kind-label',t[1],select('kind',kind,kindChanged,[h('option',{key:'college',value:'college'},t[11]),h('option',{key:'school',value:'school'},t[12])])),
   label('state-label',t[2],select('state',state,e=>{clear();setState(e.target.value);setDistrict('')},options(states,t[13]))),
@@ -46,7 +48,7 @@ function Directory(){
   h('button',{type:'button',id:'load',onClick:()=>load(district===''?null:districts[Number(district)])},t[4]),
   label('search-label',t[5],h('input',{id:'query',type:'search',value:query,onChange:e=>setQuery(e.target.value)})),
   h('p',{id:'count','aria-live':'polite'},hits?hits.count.toLocaleString('en-IN')+' · '+t[9]:''),
-  h('ol',{id:'records'},...(hits?.rows||[]).map((x,i)=>h('li',{key:x[0]+':'+i},h('strong',null,x[1]),' · '+[x[0],x[2],x[3]].filter(Boolean).join(' · ')))),
+  h('ol',{id:'records'},...(hits?.rows||[]).map((x,i)=>h('li',{key:x[0]+':'+i},h('strong',null,contactName(h,directoryContact(x,states[Number(state)]?.name,districts[Number(district)]?.name,contacts))),' · '+[x[0],x[2],x[3]].filter(Boolean).join(' · '),contactBlock(h,directoryContact(x,states[Number(state)]?.name,districts[Number(district)]?.name,contacts),lang)))),
   h('p',{id:'coverage'},m?m.sources[kind].edition+' · '+m.kinds[kind].count.toLocaleString('en-IN')+' · '+m.built:''),
   h('p',null,h('a',{id:'official',href:official[kind]},t[10]))
  )
