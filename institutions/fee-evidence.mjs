@@ -25,7 +25,7 @@ export async function fetchFRAFees(fetcher=fetch){
   if(!/^fra26-[a-z0-9]{4,12}$/.test(r.id)||seen.has(r.id)||r.source!==FRA_SOURCE||r.year!==data.academicYear||r.state!=='Maharashtra'||!Number.isSafeInteger(r.amount)||r.amount<=0||r.amount>10000000||![r.institution,r.program,r.route,r.district].every(v=>typeof v==='string'&&v.length>0&&v.length<300)||!((r.tuition===null&&r.other===null)||(Number.isSafeInteger(r.tuition)&&Number.isSafeInteger(r.other)&&r.tuition>=0&&r.other>=0&&r.tuition+r.other===r.amount)))throw Error('Invalid fee quote');
   seen.add(r.id);
  }
- return data;
+ return {...data,rows:data.rows.filter(r=>/\p{L}/u.test(r.institution)),excludedInvalidNames:data.rows.filter(r=>!/\p{L}/u.test(r.institution)).length};
 }
 
 const COMEDK_SOURCE='https://comedk.org/uploads/Engineering-Final-Seat-Availability%20%26%20Fee-before-start-of-Round-1.%20Notified-on-14.07.2026.pdf';
@@ -45,3 +45,4 @@ export async function fetchCOMEDKFees(fetcher=fetch){
 export function combineFeeQuotes({fra=[],comedk=[]}={}){
  return [...FEE_QUOTES.filter(r=>!comedk.length||!r.id.startsWith('comedk26-')),...fra,...comedk];
 }
+

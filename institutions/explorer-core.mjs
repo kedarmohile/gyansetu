@@ -79,5 +79,5 @@ export function filterRows(rows,f){
 export function assembleRows(fees,ranks=[],international=[],domestic=[]){
  const index=new Map();
  for(const rank of ranks){const key=rank.code+'|'+rank.courseCode;const arr=index.get(key)||[];arr.push(rank);index.set(key,arr)}
- return [...fees.map(r=>({...r,country:'India',ranks:r.code&&r.courseCode?index.get(r.code+'|'+r.courseCode)||[]:[]})),...international,...domestic];
+ return [...fees.filter(r=>typeof r.institution==='string'&&/\p{L}/u.test(r.institution)).map(r=>({...r,country:'India',ranks:r.code&&r.courseCode?index.get(r.code+'|'+r.courseCode)||[]:[]})),...international,...domestic];
 }
