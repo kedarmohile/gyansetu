@@ -6,7 +6,11 @@ export const SOURCES={
  upsc:{name:'UPSC annual calendar 2027',publication:'2026-05-20',url:'https://www.upsc.gov.in/uploads/2026/06/Calendar-Year-2027-Engl-200526.pdf',portal:'https://www.upsc.gov.in/examination-calendar/'},
  advanced:{name:'JEE Advanced 2027 — IIT Delhi',publication:'2026-11-13',url:'https://jeeadv.ac.in/index.html',portal:'https://jeeadv.ac.in/'},
  comedk:{name:'COMEDK UGET 2027 notification',publication:'2026-12-14',url:'https://www.comedk.org/uploads/Notification-of-UG-Entrance-Test-Date.pdf',portal:'https://comedk.org/about-uget-and-notification-2027'},
- cet:{name:'Maharashtra CET Cell press release',publication:'2026-11-16',url:'https://cetcell.mahacet.org/wp-content/uploads/2026/11/DATES-OF-COMMENCEMENT-OF-MAHA-CET-2027-16-NOV-2026.pdf',portal:'https://cetcell.mahacet.org/'}
+ cet:{name:'Maharashtra CET Cell press release',publication:'2026-11-16',url:'https://cetcell.mahacet.org/wp-content/uploads/2026/11/DATES-OF-COMMENCEMENT-OF-MAHA-CET-2027-16-NOV-2026.pdf',portal:'https://cetcell.mahacet.org/'},
+ bv:{name:'Bharati Vidyapeeth UG CET schedule 2027–28',publication:'2026-11-16',url:'https://www.bvuniversity.edu.in/Uploads/moduleimg/ug-cet-schedule-2027-28_16Nov2026_latest.pdf#page=1',portal:'https://www.bvuniversity.edu.in/'},
+ ipmat:{name:'IIM Indore IPM admissions 2027',publication:'2026-11-09',url:'https://iimidr.ac.in/programmes/academic-programmes/five-year-integrated-programme-in-management-ipm/ipm-admissions-details/',portal:'https://iimidr.ac.in/programmes/academic-programmes/five-year-integrated-programme-in-management-ipm/ipm-admissions-details/'},
+ nlsba:{name:'NLSIU BA (Hons) admissions 2027',publication:'2026-10-09',url:'https://www.nls.ac.in/programme/b-a-hons/',portal:'https://www.nls.ac.in/programme/b-a-hons/'},
+ nlsllb:{name:'NLSIU three-year LLB admissions 2027',publication:'2026-10-09',url:'https://www.nls.ac.in/programme/3-year-llb-hons/',portal:'https://www.nls.ac.in/programme/3-year-llb-hons/'}
 };
 const data=[
  ['nda1','defence','NDA & NA I','NDA व NA I','NDA और NA I','upsc','2026-12-02','2026-12-22','2027-04-11','2027-04-11'],
@@ -26,19 +30,31 @@ const data=[
  ['ifs-main','public','Indian Forest Service Main','भारतीय वन सेवा मुख्य परीक्षा','भारतीय वन सेवा मुख्य परीक्षा','upsc',null,null,'2027-11-21',null],
  ['jee-advanced','engineering','JEE Advanced','JEE Advanced','JEE Advanced','advanced',null,null,'2027-05-23','2027-05-23'],
  ['comedk','engineering','COMEDK UGET (Karnataka)','COMEDK UGET (कर्नाटक)','COMEDK UGET (कर्नाटक)','comedk',null,null,'2027-05-08','2027-05-08'],
- ['mht-pcm1','engineering','MHT CET PCM — first attempt','MHT CET PCM — पहिला प्रयत्न','MHT CET PCM — पहला प्रयास','cet',null,null,'2027-04-16','2027-04-26']
+ ['mht-pcm1','engineering','MHT CET PCM — first attempt','MHT CET PCM — पहिला प्रयत्न','MHT CET PCM — पहला प्रयास','cet',null,null,'2027-04-16','2027-04-26'],
+ ["bv-law","law","BV-LAWUG (BA LLB / BBA LLB)","BV-LAWUG (कायदा)","BV-LAWUG (कानून)","bv",null,"2027-05-07","2027-05-16","2027-05-16","2027-05-24","2027-06-08","2027-06-08"],
+ ["bv-art","arts","BVA-AA (visual arts)","BVA-AA (दृश्यकला)","BVA-AA (दृश्य कला)","bv",null,"2027-05-15","2027-05-16","2027-05-16","2027-06-20","2027-06-21","2027-06-21"],
+ ["bv-bumat","business","BUMAT (BBA / BCA)","BUMAT (BBA / BCA)","BUMAT (BBA / BCA)","bv",null,"2027-05-22","2027-05-29","2027-05-29","2027-06-08","2027-06-14","2027-06-15"],
+ ["bv-hotel","hospitality","BV-HotelMgmt (BSc H&HA)","BV-HotelMgmt (हॉटेल व्यवस्थापन)","BV-HotelMgmt (होटल प्रबंधन)","bv",null,"2027-05-22","2027-05-29","2027-05-29","2027-06-08","2027-06-14","2027-06-15"],
+ ["bv-bcom","business","BV-BCom (Commerce / Accounting & Finance)","BV-BCom (वाणिज्य / लेखा व वित्त)","BV-BCom (वाणिज्य / लेखा और वित्त)","bv",null,"2027-05-22","2027-05-29","2027-05-29","2027-06-08","2027-06-14","2027-06-15"],
+ ["ipmat","business","IPMAT (IIM Indore)","IPMAT (IIM इंदूर)","IPMAT (IIM इंदौर)","ipmat",null,null,"2027-04-24","2027-04-24"],
+ ["nlsat-ba","arts","NLSAT-BA (NLSIU Bengaluru)","NLSAT-BA (NLSIU बेंगळुरू)","NLSAT-BA (NLSIU बेंगलुरु)","nlsba",null,"2027-03-23","2027-04-25","2027-04-25"],
+ ["nlsat-llb","law","NLSAT-LLB (NLSIU Bengaluru)","NLSAT-LLB (NLSIU बेंगळुरू)","NLSAT-LLB (NLSIU बेंगलुरु)","nlsllb",null,"2027-03-23","2027-04-25","2027-04-25"]
 ];
-export const EVENTS=data.flatMap(([id,category,en,mr,hi,source,notice,deadline,start,end])=>{
- const base={exam:id,category,title:tr(en,mr,hi),source,certainty:source==='upsc'||source==='cet'?'provisional':'announced'};
- return [[notice,'notification'],[deadline,'application'],[start,'exam']].filter(([date])=>date).map(([date,type])=>({...base,id:id+'-'+type,type,date,end:type==='exam'?end:date}));
+export const EVENTS=data.flatMap(([id,category,en,mr,hi,source,notice,deadline,start,end,result,counselling,counsellingEnd])=>{
+ const base={exam:id,category,title:tr(en,mr,hi),source,certainty:['upsc','cet','bv'].includes(source)?'provisional':'announced'};
+ return [[notice,'notification'],[deadline,'application'],[start,'exam'],[result,'result'],[counselling,'counselling']].filter(([date])=>date).map(([date,type])=>({...base,id:id+'-'+type,type,date,end:type==='exam'?end:type==='counselling'?(counsellingEnd||date):date}));
 });
 export const CATEGORIES={
  engineering:tr('Engineering & technology','अभियांत्रिकी व तंत्रज्ञान','इंजीनियरिंग और प्रौद्योगिकी'),
  public:tr('Public services','लोकसेवा','लोक सेवा'),
  defence:tr('Defence examinations','संरक्षण परीक्षा','रक्षा परीक्षाएँ'),
- health:tr('Health & medicine','आरोग्य व वैद्यकीय','स्वास्थ्य और चिकित्सा')
+ health:tr('Health & medicine','आरोग्य व वैद्यकीय','स्वास्थ्य और चिकित्सा'),
+ law:tr('Law','कायदा','कानून'),
+ business:tr('Business & commerce','व्यवसाय व वाणिज्य','व्यवसाय और वाणिज्य'),
+ arts:tr('Arts & design','कला व रचना','कला और डिजाइन'),
+ hospitality:tr('Hospitality','आतिथ्य','आतिथ्य')
 };
-export const TYPES={notification:tr('Planned notification','नियोजित अधिसूचना','नियोजित अधिसूचना'),application:tr('Planned application deadline','नियोजित अर्ज अंतिम तारीख','नियोजित आवेदन अंतिम तिथि'),exam:tr('Exam date / window','परीक्षा तारीख / कालावधी','परीक्षा तिथि / अवधि')};
+export const TYPES={notification:tr('Planned notification','नियोजित अधिसूचना','नियोजित अधिसूचना'),application:tr('Planned application deadline','नियोजित अर्ज अंतिम तारीख','नियोजित आवेदन अंतिम तिथि'),exam:tr('Exam date / window','परीक्षा तारीख / कालावधी','परीक्षा तिथि / अवधि'),result:tr('Planned result','नियोजित निकाल','नियोजित परिणाम'),counselling:tr('Planned counselling','नियोजित समुपदेशन','नियोजित काउंसलिंग')};
 export const PORTALS=[
  {name:'National Testing Agency (JEE Main, NEET, CUET)',url:'https://nta.ac.in/'},
  {name:'National Scholarship Portal',url:'https://scholarships.gov.in/'},
@@ -47,7 +63,11 @@ export const PORTALS=[
  {name:'Maharashtra CET Cell',url:'https://cetcell.mahacet.org/'},
  {name:'COMEDK',url:'https://www.comedk.org/'},
  {name:'UPSC',url:'https://www.upsc.gov.in/examination-calendar/'},
- {name:'Staff Selection Commission',url:'https://ssc.gov.in/'}
+ {name:'Staff Selection Commission',url:'https://ssc.gov.in/'},
+ {name:'Bharati Vidyapeeth',url:SOURCES.bv.portal},
+ {name:'IIM Indore IPM',url:SOURCES.ipmat.portal},
+ {name:'NLSIU BA (Hons)',url:SOURCES.nlsba.portal},
+ {name:'NLSIU LLB (Hons)',url:SOURCES.nlsllb.portal}
 ];
 export function indiaDate(now=new Date()){
  return new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Kolkata'}).format(now);
