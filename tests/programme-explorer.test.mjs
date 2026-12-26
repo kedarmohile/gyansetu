@@ -88,3 +88,18 @@ test('all score component controls exist and invalid components do not match',()
  const ox=INTERNATIONAL.find(r=>r.id==='oxford-advanced-cs');
  assert.equal(scoreStatus(ox,{exam:'ielts',score:8,components:{listening:7,reading:7,speaking:7,writing:9.5}}),'incomplete');
 });
+
+test('invalid fee institution names never appear as programmes; acronyms searchable',()=>{
+ assert.equal(assembleRows([{...fee,institution:'0'},{...fee,institution:'   '},{...fee,institution:'123' },fee],RANKS).length,1);
+ assert.equal(filterRows(DOMESTIC_ADMISSIONS,{query:'NLSIU'}).length,1);
+ assert.equal(filterRows(DOMESTIC_ADMISSIONS,{query:'SCMS'}).length,1);
+});
+test('malformed name in FRA snapshot is quarantined without losing all valid quotes',async()=>{
+ const {fetchFRAFees}=await import('../institutions/fee-evidence.mjs');
+ const source='https://ay26-27.mahafraportal.org/ssi_prp_25/admin/reports/ajax/get_report_ajax.php?district=all&institute=&sub_type=ENGG&type=HT';
+ const rows=Array.from({length:250},(_,i)=>({id:'fra26-'+String(i).padStart(4,'0'),institution:i===0?'0':'Example College '+i,program:'Engineering',route:'Approved',district:'Pune',source,year:'2026-27',state:'Maharashtra',amount:100000,tuition:null,other:null}));
+ const result=await fetchFRAFees(async()=>({ok:true,json:async()=>({schema:1,academicYear:'2026-27',source,observed:'2026-12-26',rows})}));
+ assert.equal(result.rows.length,249);
+ assert.equal(result.excludedInvalidNames,1);
+ assert.equal(rows.length,250);
+});

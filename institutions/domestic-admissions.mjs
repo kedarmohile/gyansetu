@@ -1,4 +1,4 @@
-import {REGIONAL_ADMISSIONS} from './region-admissions-2027.mjs?v=1';
+import {REGIONAL_ADMISSIONS} from './region-admissions-2027.mjs?v=2';
 // Official programme/route-level marks requirements reviewed 2026-12-25.
 // Only compare the exact subject combination on the official marksheet.
 // A published marks requirement alone is neither an admission offer nor
