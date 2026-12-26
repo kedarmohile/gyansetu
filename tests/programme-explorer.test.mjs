@@ -47,11 +47,11 @@ const vitBio=DOMESTIC_ADMISSIONS.find(r=>r.id==='vit-2027-vellore-biotech-pcb');
 const bits=DOMESTIC_ADMISSIONS.find(r=>r.id==='bits-2026-goa-cse');
 const pcm={physics:60,chemistry:60,mathematics:60};
 test('verified domestic evidence has distinct IDs and no invented fees',()=>{
- assert.equal(DOMESTIC_ADMISSIONS.length,25);
- assert.equal(new Set(DOMESTIC_ADMISSIONS.map(r=>r.id)).size,25);
- assert.equal(assembleRows([],[],[],DOMESTIC_ADMISSIONS).length,25);
- assert.ok(DOMESTIC_ADMISSIONS.every(r=>r.country==='India'&&r.amount==null&&r.source.startsWith('https://')&&r.requirements.every(q=>validScore(q.exam,q.min))));
- assert.equal(DOMESTIC_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length,5);
+ assert.equal(DOMESTIC_ADMISSIONS.length,37);
+ assert.equal(new Set(DOMESTIC_ADMISSIONS.map(r=>r.id)).size,37);
+ assert.equal(assembleRows([],[],[],DOMESTIC_ADMISSIONS).length,37);
+ assert.ok(DOMESTIC_ADMISSIONS.every(r=>r.country==='India'&&(r.amount==null||(Number.isFinite(r.amount)&&r.amount>0&&r.kind))&&r.source.startsWith('https://')&&r.requirements.every(q=>validScore(q.exam,q.min))));
+ assert.equal(DOMESTIC_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length,7);
 });
 test('VIT 2027 uses exact subject combination with required mathematics or biology',()=>{
  assert.equal(scoreStatus(vit,{exam:'pcm',score:60,components:{mathematics:50}}),'minimum-met');
@@ -75,7 +75,7 @@ test('domestic streams, geography, matches and missing fee controls',()=>{
  assert.equal(filterRows(d,{country:'India',state:'Goa',stream:'engineering',exam:'pcm',score:74,components:pcm,includeBelow:false}).length,0);
  assert.equal(filterRows(d,{stream:'school'}).length,0);
  assert.equal(filterRows(d,{budget:100000,includeUnknownFee:false}).length,0);
- assert.equal(filterRows(d,{budget:100000,includeUnknownFee:true}).length,25);
+ assert.equal(filterRows(d,{budget:100000,includeUnknownFee:true}).length,28);
  assert.equal(scoreStatus(d.find(r=>r.id==='mahe-met-manipal'),{exam:'pcm',score:50}),'minimum-met');
  assert.equal(scoreStatus(d.find(r=>r.id==='srm-2027-engineering'),{exam:'pcm',score:60}),'minimum-met');
 });

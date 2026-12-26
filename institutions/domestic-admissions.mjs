@@ -1,3 +1,4 @@
+import {REGIONAL_ADMISSIONS} from './region-admissions-2027.mjs?v=1';
 // Official programme/route-level marks requirements reviewed 2026-12-25.
 // Only compare the exact subject combination on the official marksheet.
 // A published marks requirement alone is neither an admission offer nor
@@ -34,6 +35,7 @@ const mahe=(campus,institution)=>({
  note:'Recognized Class XII pass with Physics, Mathematics and English compulsory; Chemistry is one permitted optional subject, among others. For this PCM route the aggregate applies only to Physics, Mathematics and Chemistry. MET merit uses exam performance plus board marks; verify current intake, branch and entrance rules.'
 });
 export const DOMESTIC_ADMISSIONS=Object.freeze([
+ ...REGIONAL_ADMISSIONS,
  ...Object.keys(vitCampuses).flatMap(campus=>[
   vit(campus,'cse-pcm','B.Tech Computer Science and Engineering',pcm(60,{mathematics:50}),' PCM/PCMB candidates use the MPCEA entrance combination.'),
   vit(campus,'ece-pcm','B.Tech Electronics and Communication Engineering',pcm(60,{mathematics:50}),' PCM/PCMB candidates use the MPCEA entrance combination.')
