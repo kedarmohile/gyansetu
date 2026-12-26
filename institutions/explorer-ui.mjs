@@ -1,3 +1,4 @@
+import {loadStateContacts,directoryContact,programmeContact,contactDOM} from './institution-contacts.mjs?v=1';
 import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=3';
 import {combineFeeQuotes,fetchFRAFees,fetchCOMEDKFees} from './fee-evidence.mjs?v=20261226-2';
 import {RANKS} from './comedk-ranks.mjs?v=1';
@@ -33,9 +34,12 @@ function examChange(clear=true){const key=$('exam').value,e=EXAMS[key];if(clear)
  $('bands').querySelector('p').textContent=subjects?'Individual subject percentages (where required)':key==='ielts'?'IELTS individual bands (0–9)':key==='toefl'?'TOEFL individual scores (1–6)':'TOEFL legacy section scores (0–30)';
  $('score-help').textContent=e?(subjects?'Use the exact aggregate for the selected three subjects and individual marks including practicals, not your all-subject percentage. Convert marks to percentages using the marksheet maximum.':e.rank?'Enter the rank in the selected exam; lower is better. No marks-to-rank conversion.':'Enter the result in the published scale. Unknown requirements are not assumed to match.'):'Choose the exam relevant to your intended programme.';render()}
 function filters(){return {stream:$('stream').value,query:$('query').value,country:$('country').value,state:$('state').value,exam:$('exam').value,score:$('score').value,category:$('category').value,components:Object.fromEntries(fields.map(k=>[k,$(k).value])),budget:$('budget').value,includeUnknownFee:$('unknown-fee').checked,onlyMatches:$('matches').checked,includeBelow:$('below').checked,sort:$('sort').value}}
+const contacts=new Map();
+function contactTitle(d){const a=el('a',d.name);a.href=d.website||d.search;a.target='_blank';a.rel='noopener noreferrer';return a}
 function card(r,f){
+ const c=programmeContact(r,contacts.get(r.state));const title=el('h3');title.append(contactTitle(c));
  const article=el('article',undefined,'college'),left=el('div'),right=el('div',undefined,'money'),s=scoreStatus(r,f);
- left.append(el('div',[r.country,r.state].filter(Boolean).join(' · '),'meta'),el('h3',r.institution),el('p',r.program,'program'),el('span',statuses[s], 'tag '+(MATCHES.has(s)?'match':s.includes('below')||s.includes('outside')?'below':'')));
+ left.append(el('div',[r.country,r.state].filter(Boolean).join(' · '),'meta'),title,el('p',r.program,'program'),contactDOM(c),el('span',statuses[s], 'tag '+(MATCHES.has(s)?'match':s.includes('below')||s.includes('outside')?'below':'')));
  if(r.route)left.append(el('p',r.route+' · '+r.year,'meta'));
  if(r.amount!=null&&r.country==='India')right.append(el('div','₹'+r.amount.toLocaleString('en-IN'),'amount'),el('div','Annual academic fee','meta'));else right.append(el('div','Fee not verified','meta'));
  const details=el('details');details.append(el('summary','Evidence & next steps'));
@@ -56,6 +60,7 @@ function render(){
  $('results').replaceChildren(...hits.slice(0,limit).map(r=>card(r,f)));
  if(!hits.length)$('results').append(el('p',invalid||budgetInvalid?'Correct the filters to see results.':'No published observations match these filters. Broaden your search or use the nationwide directory.','info'));
  $('more').hidden=hits.length<=limit;
+ for(const state of new Set(hits.slice(0,limit).filter(r=>r.country==='India').map(r=>r.state))){if(!state||contacts.has(state))continue;contacts.set(state,null);loadStateContacts(state).then(index=>{contacts.set(state,index);render()})}
 }
 function resetRender(){limit=24;render()}
 function districts(){
@@ -64,7 +69,7 @@ function districts(){
  $('district').replaceChildren(opt('','Choose district'),...(s?.districts||[]).map((d,i)=>opt(String(i),d.name+' ('+d.count+')')));
  $('load-district').disabled=!s;
 }
-$('load-district').onclick=async()=>{const s=manifest?.kinds.college.states.find(x=>x.name===$('state').value),d=s?.districts[Number($('district').value)];if(!d||$('district').value==='')return;const id=++request;$('directory-results').replaceChildren();$('district-status').textContent='Loading district…';try{const data=await districtRecords('college',d);if(id!==request)return;$('district-status').textContent=data.length+' college directory records · first 100 shown. Programme, fee and admission evidence not verified.';$('directory-results').replaceChildren(...data.slice(0,100).map(x=>el('li',x[1]+' · '+x[0]+(x[2]?' · '+x[2]:''))))}catch{if(id===request)$('district-status').textContent='Directory snapshot unavailable. Use the official directory.'}};
+$('load-district').onclick=async()=>{const s=manifest?.kinds.college.states.find(x=>x.name===$('state').value),d=s?.districts[Number($('district').value)];if(!d||$('district').value==='')return;const id=++request;$('directory-results').replaceChildren();$('district-status').textContent='Loading district…';try{const data=await districtRecords('college',d);if(id!==request)return;$('district-status').textContent=data.length+' college directory records · first 100 shown. Programme, fee and admission evidence not verified.';const index=await loadStateContacts(s.name);if(id!==request)return;$('directory-results').replaceChildren(...data.slice(0,100).map(x=>{const c=directoryContact(x,s.name,d.name,index),li=el('li');li.append(contactTitle(c),document.createTextNode(' · '+x[0]+(x[2]?' · '+x[2]:'')),contactDOM(c));return li}))}catch{if(id===request)$('district-status').textContent='Directory snapshot unavailable. Use the official directory.'}};
 $('pin').oninput=()=>{pinRequest++;$('pin-status').textContent='';$('pin-find').disabled=false};
 $('pin-find').onclick=async()=>{const pin=$('pin').value.trim(),id=++pinRequest;if(!validPin(pin)){$('pin-status').textContent='Enter a valid six-digit Indian PIN.';return}$('pin-find').disabled=true;$('pin-status').textContent='Finding postal district…';try{const data=await lookupPin(pin);if(id!==pinRequest)return;const m=matchPinDistricts(manifest,'college',data);$('pin-status').textContent=[...new Set(data.map(r=>r.district+', '+r.state))].join(' · ')+'. '+(m.length===1?'District selected.':'Choose the appropriate district manually.')+' Exact distance unavailable.';if(m.length===1){$('country').value='India';updateLists();$('state').value=m[0].state;districts();$('district').value=String(m[0].districtIndex);resetRender();$('load-district').click()}}catch{if(id===pinRequest)$('pin-status').textContent='PIN lookup unavailable; choose state and district manually.'}finally{if(id===pinRequest)$('pin-find').disabled=false}};
 $('stream').onchange=()=>{examOptions();resetRender()};$('exam').onchange=()=>examChange();$('country').onchange=()=>{$('state').value='';updateLists();districts();resetRender()};$('state').onchange=()=>{districts();resetRender()};$('district').onchange=()=>{request++;$('directory-results').replaceChildren();$('district-status').textContent=''};for(const id of ['query','score','result','category','budget','unknown-fee','matches','below','sort',...fields])$(id).addEventListener('input',resetRender);
