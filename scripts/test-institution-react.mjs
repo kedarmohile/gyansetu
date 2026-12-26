@@ -77,3 +77,25 @@ test('programme explorer: path preset, score validation, component requirements,
  H.change('pin','590001');await H.click('pin-find');await flush();assert.equal(H.x('country').props.value,'India');assert.equal(H.x('state').props.value,'Karnataka');
  assert.match(H.text(H.x('directory-results')),/Fixture College/);
 });
+
+test('regional admissions: official published board minimum and annual fee filter; prior cycle and pass-only evidence stay distinct',async()=>{
+ const {DOMESTIC_ADMISSIONS}=await import('../institutions/domestic-admissions.mjs');
+ const {REGIONAL_ADMISSIONS}=await import('../institutions/region-admissions-2027.mjs');
+ const {filterRows,scoreStatus}=await import('../institutions/explorer-core.mjs');
+ assert.equal(REGIONAL_ADMISSIONS.length,12);
+ assert.equal(new Set(DOMESTIC_ADMISSIONS.map(x=>x.id)).size,DOMESTIC_ADMISSIONS.length);
+ assert.equal(REGIONAL_ADMISSIONS.filter(x=>Number.isFinite(x.amount)).length,9);
+ for(const row of REGIONAL_ADMISSIONS){assert.match(row.source,/^https:\/\//);assert.ok(row.note.length>80);}
+ const f={country:'India',state:'Maharashtra',stream:'law',exam:'board',score:'50',budget:'280000',onlyMatches:true,includeUnknownFee:false};
+ assert.deepEqual(filterRows(REGIONAL_ADMISSIONS,f).map(x=>x.id),['mitwpu-2027-ba-llb']);
+ const scms=REGIONAL_ADMISSIONS.find(x=>x.id==='scms-pune-2027-bba');
+ assert.equal(scoreStatus(scms,{exam:'board',score:49}),'below-minimum');
+ assert.equal(scoreStatus(scms,{exam:'board',score:50}),'minimum-met');
+ const goa=REGIONAL_ADMISSIONS.find(x=>x.id==='goa-2026-ballb-vms');
+ assert.equal(scoreStatus(goa,{exam:'board',score:60}),'prior-cycle-minimum-met');
+ assert.equal(scoreStatus(goa,{exam:'board',score:44}),'prior-cycle-below');
+ const christ=REGIONAL_ADMISSIONS.find(x=>x.id==='christ-2027-bba-karnataka');
+ assert.equal(scoreStatus(christ,{exam:'board',score:95}),'unknown');
+ const nls=REGIONAL_ADMISSIONS.find(x=>x.id==='nlsiu-2027-ballb');
+ assert.equal(nls.amount,undefined,'published total including deposits must not become annual academic fee');
+});
