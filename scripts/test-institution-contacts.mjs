@@ -4,3 +4,29 @@ import {details,directoryContact,programmeContact,indexContacts,safeWebsite} fro
 test('exact AISHE join and safe map fallback',()=>{const i=indexContacts([['C-1','Example College','Street 1','https://example.edu','Pune']]);const d=directoryContact(['C-1','Example College'],'Maharashtra','Pune',i);assert.equal(d.website,'https://example.edu/');assert.equal(d.address,'Street 1');assert.match(d.map,/Street%201/);assert.equal(d.email,'');assert.equal(directoryContact(['C-9','Other College'],'Goa','North Goa',i).website,'');assert.equal(safeWebsite('javascript:alert(1)'),'');assert.equal(safeWebsite('https://user:pass@example.edu'),'')});
 test('ambiguous programme names are never joined and country remains separate',()=>{const i=indexContacts([['C-1','Example','A','https://one.edu','Pune'],['C-2','Example','B','https://two.edu','Pune']]);assert.equal(programmeContact({institution:'Example',country:'India',state:'Maharashtra'},i).website,'');assert.equal(details('IIT Bombay','London','','UK').email,'')});
 test('official office contact and provenance',()=>{const d=details('IIT Bombay','Maharashtra');assert.equal(d.email,'dracad@iitb.ac.in');assert.equal(d.phone,'+912225767987');assert.match(d.source,/josaa/);assert.match(d.map,/Powai/);assert.match(details('Unknown & College','Goa').search,/%26/)});
+
+
+import {NEW_OFFICIAL_CONTACTS} from '../institutions/official-contacts-20261227.mjs';
+test('added official campus/office contacts use scoped exact names and secure evidence links',()=>{
+ assert.equal(NEW_OFFICIAL_CONTACTS.length,31);
+ for(const r of NEW_OFFICIAL_CONTACTS){
+  const d=details(r.name,r.state);
+  assert.equal(d.website,new URL(r.website).href);
+  assert.equal(d.address,r.address);
+  assert.equal(d.email,r.email);
+  assert.equal(d.phone,r.phone);
+  assert.ok(d.source.startsWith('https://'));
+  assert.ok(!d.phone||/^\+91\d{10}$/.test(d.phone));
+  assert.ok(!d.email||/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(d.email));
+  for(const alias of r.aliases)assert.equal(details(alias,r.state).source,r.source);
+ }
+ assert.equal(details('VIT Chennai','Maharashtra').email,'');
+ assert.equal(details('VIT Chennai','Tamil Nadu','','UK').email,'');
+ assert.equal(details('PES University','Karnataka').email,'');
+ assert.match(details('NSUT East Campus','Delhi').map,/Geeta%20Colony/);
+ assert.match(details('NSUT West Campus','Delhi').map,/Jaffarpur/);
+ assert.match(details('NSUT Main Campus','Delhi').map,/Dwarka/);
+ assert.match(details('NSUT West Campus','Delhi').addressSource,/202605261990309362/);
+ assert.equal(details('SRM Institute of Science and Technology (confirm campus)','Tamil Nadu').address,'');
+ assert.equal(details('VIT Bhopal','Madhya Pradesh').phone,'');
+});
