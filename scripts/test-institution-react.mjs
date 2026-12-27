@@ -79,6 +79,9 @@ test('programme explorer: path preset, score validation, component requirements,
  assert.match(H.text(H.x('directory-results')),/Get travel distance & directions/);
  assert.ok(!requests.some(x=>x.includes('google.com/maps/dir')), 'Maps not contacted before click');
  H.change('pin','590002');assert.doesNotMatch(H.text(H.x('directory-results')),/Get travel distance & directions/);
+ await H.click('pin-find');assert.match(H.text(H.x('pin-status')),/PIN not verified/);
+ assert.match(H.text(H.x('directory-results')),/Get travel distance & directions/);
+ H.change('pin','123');await H.click('pin-find');assert.doesNotMatch(H.text(H.x('directory-results')),/Get travel distance & directions/);
  await H.click('reset');H.change('stream','aviation');H.change('query','Indira Gandhi');H.change('budget','1000');
  assert.match(H.text(H.draw()),/Other published cost schedules/);
  assert.match(H.text(H.draw()),/55,00,000/);
