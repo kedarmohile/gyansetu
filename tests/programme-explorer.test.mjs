@@ -47,11 +47,11 @@ const vitBio=DOMESTIC_ADMISSIONS.find(r=>r.id==='vit-2027-vellore-biotech-pcb');
 const bits=DOMESTIC_ADMISSIONS.find(r=>r.id==='bits-2026-goa-cse');
 const pcm={physics:60,chemistry:60,mathematics:60};
 test('verified domestic evidence has distinct IDs and no invented fees',()=>{
- assert.equal(DOMESTIC_ADMISSIONS.length,37);
- assert.equal(new Set(DOMESTIC_ADMISSIONS.map(r=>r.id)).size,37);
- assert.equal(assembleRows([],[],[],DOMESTIC_ADMISSIONS).length,37);
+ assert.equal(DOMESTIC_ADMISSIONS.length,54);
+ assert.equal(new Set(DOMESTIC_ADMISSIONS.map(r=>r.id)).size,54);
+ assert.equal(assembleRows([],[],[],DOMESTIC_ADMISSIONS).length,54);
  assert.ok(DOMESTIC_ADMISSIONS.every(r=>r.country==='India'&&(r.amount==null||(Number.isFinite(r.amount)&&r.amount>0&&r.kind))&&r.source.startsWith('https://')&&r.requirements.every(q=>validScore(q.exam,q.min))));
- assert.equal(DOMESTIC_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length,7);
+ assert.equal(DOMESTIC_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length,8);
 });
 test('VIT 2027 uses exact subject combination with required mathematics or biology',()=>{
  assert.equal(scoreStatus(vit,{exam:'pcm',score:60,components:{mathematics:50}}),'minimum-met');
@@ -74,8 +74,8 @@ test('domestic streams, geography, matches and missing fee controls',()=>{
  assert.equal(filterRows(d,{country:'India',state:'Goa',stream:'engineering',exam:'pcm',score:75,components:pcm,onlyMatches:true}).length,1);
  assert.equal(filterRows(d,{country:'India',state:'Goa',stream:'engineering',exam:'pcm',score:74,components:pcm,includeBelow:false}).length,0);
  assert.equal(filterRows(d,{stream:'school'}).length,0);
- assert.equal(filterRows(d,{budget:100000,includeUnknownFee:false}).length,0);
- assert.equal(filterRows(d,{budget:100000,includeUnknownFee:true}).length,28);
+ assert.equal(filterRows(d,{budget:100000,includeUnknownFee:false}).length,5);
+ assert.equal(filterRows(d,{budget:100000,includeUnknownFee:true}).length,35);
  assert.equal(scoreStatus(d.find(r=>r.id==='mahe-met-manipal'),{exam:'pcm',score:50}),'minimum-met');
  assert.equal(scoreStatus(d.find(r=>r.id==='srm-2027-engineering'),{exam:'pcm',score:60}),'minimum-met');
 });
@@ -102,4 +102,31 @@ test('malformed name in FRA snapshot is quarantined without losing all valid quo
  assert.equal(result.rows.length,249);
  assert.equal(result.excludedInvalidNames,1);
  assert.equal(rows.length,250);
+});
+
+test('expanded fee evidence keeps Karnataka and other-state charges distinct',()=>{
+ const rows=DOMESTIC_ADMISSIONS.filter(r=>r.id.startsWith('sju-2027-ba-eps'));
+ assert.deepEqual(rows.map(r=>r.amount),[44000,48000]);
+ assert.equal(scoreStatus(rows[0],{exam:'board',score:50}),'minimum-met');
+ assert.equal(scoreStatus(rows[0],{exam:'board',score:49.9}),'below-minimum');
+ const mec=DOMESTIC_ADMISSIONS.find(r=>r.id==='sju-2027-bsc-mec-karnataka');
+ assert.equal(mec.amount,95000);
+ assert.equal(scoreStatus(mec,{exam:'board',score:90}),'unknown');
+});
+test('programme filters cover agriculture, design, hospitality and pharmacy conservatively',()=>{
+ const agriculture=DOMESTIC_ADMISSIONS.filter(r=>r.id.startsWith('vit-2027-agriculture'));
+ assert.deepEqual(agriculture.map(r=>r.amount),[110000,195000,225000]);
+ assert.equal(scoreStatus(agriculture[0],{exam:'pcb',score:59.9}),'below-minimum');
+ assert.equal(scoreStatus(agriculture[0],{exam:'pcb',score:60}),'minimum-met');
+ const pharmacy=DOMESTIC_ADMISSIONS.find(r=>r.id==='mitwpu-2027-bpharm');
+ assert.equal(scoreStatus(pharmacy,{exam:'board',score:98}),'unknown');
+ assert.equal(scoreStatus(pharmacy,{exam:'pcm',score:50}),'minimum-met');
+ assert.equal(scoreStatus(pharmacy,{exam:'pcb',score:50}),'minimum-met');
+ assert.equal(DOMESTIC_ADMISSIONS.find(r=>r.id==='mitwpu-2027-bdes').amount,445000);
+ const hospitality=DOMESTIC_ADMISSIONS.find(r=>r.id==='mitwpu-2027-hospitality');
+ assert.equal(hospitality.amount,undefined);
+ assert.match(hospitality.note,/different annual programme prices/);
+ const nursing=DOMESTIC_ADMISSIONS.find(r=>r.id==='msruas-2026-bsc-nursing');
+ assert.equal(nursing.amount,undefined);
+ assert.equal(scoreStatus(nursing,{exam:'pcb',score:45}),'prior-cycle-minimum-met');
 });
