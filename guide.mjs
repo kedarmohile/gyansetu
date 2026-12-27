@@ -1,3 +1,4 @@
+import {createVoiceSearch} from './voice-search.mjs?v=voice2';
 import {GROUPS,PROFILES,routeQuery,profileAnswer} from './knowledge/engine.mjs';
 import {buildPreviewTree,pathForNode,pathwayCount,contentId,buildTree} from './knowledge/tree.mjs?v=taxonomy1';
 import {roadmapFor} from './knowledge/roadmaps.mjs';
@@ -555,25 +556,28 @@ function languageChange(){
  else if(stage==='help'||selected){discoveryHome.hidden=true;discoveryPaths.hidden=true;discoveryAnswer.hidden=false;renderView();}
  renderSearchResults();
 }
-const SpeechRecognitionAPI=window.SpeechRecognition||window.webkitSpeechRecognition;
+
 const voiceButton=document.getElementById('voice-search');
-if(SpeechRecognitionAPI&&voiceButton){
- voiceButton.hidden=false;
- voiceStatus.textContent=language==='mr'?'आवाज ओळख तुमच्या ब्राउझर/डिव्हाइसवर अवलंबून आहे.':language==='hi'?'आवाज़ पहचान आपके ब्राउज़र/डिवाइस पर निर्भर है।':'Speech recognition is handled by your browser/device; availability and processing depend on it.';
- voiceButton.addEventListener('click',()=>{
-  const recognition=new SpeechRecognitionAPI();recognition.lang={mr:'mr-IN',hi:'hi-IN',en:'en-IN'}[language];recognition.interimResults=false;recognition.maxAlternatives=1;
-  voiceStatus.textContent=language==='mr'?'ऐकत आहे…':language==='hi'?'सुन रहा है…':'Listening…';
-  recognition.onresult=e=>{input.value=e.results[0][0].transcript;voiceStatus.textContent='';runSearch();};
-  recognition.onerror=()=>{voiceStatus.textContent=language==='mr'?'आवाज समजला नाही. पुन्हा प्रयत्न करा किंवा टाइप करा.':language==='hi'?'आवाज़ समझ नहीं आई। फिर कोशिश करें या टाइप करें।':'Could not recognise speech. Try again or type your question.';};
-  recognition.onend=()=>{if(!input.value.trim()&&!voiceStatus.textContent)voiceStatus.textContent=language==='mr'?'पुन्हा प्रयत्न करा.':language==='hi'?'फिर कोशिश करें।':'Try again.';};
-  try{recognition.start();}catch{voiceStatus.textContent=language==='mr'?'मायक्रोफोन सुरू करता आला नाही.':language==='hi'?'माइक्रोफ़ोन शुरू नहीं हो सका।':'Microphone could not start.';}
- });
-}
+const voice=createVoiceSearch({
+ Recognition:window.SpeechRecognition||window.webkitSpeechRecognition,
+ getLanguage:()=>language,
+ onState:({message,label,supported,listening})=>{
+  voiceStatus.textContent=message;
+  voiceButton.hidden=!supported;voiceButton.setAttribute('aria-label',label);
+  voiceButton.setAttribute('aria-pressed',String(listening));voiceButton.title=label;
+  voiceButton.textContent=listening?'■':'🎙';
+ },
+ onTranscript:text=>{input.value=text;input.focus();}
+});
+voiceButton.addEventListener('click',()=>voice.start());
+input.addEventListener('input',()=>{if(voice.isListening())voice.cancel();});
+window.addEventListener('pagehide',()=>{if(voice.isListening())voice.cancel();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&voice.isListening())voice.cancel();});
 document.getElementById('back-groups').addEventListener('click',()=>showHome());
 
-document.getElementById('search-form').addEventListener('submit',e=>{e.preventDefault();runSearch()});
-document.querySelectorAll('[data-language]').forEach(b=>b.addEventListener('click',()=>{language=b.dataset.language;languageChange()}));
-title();mountPanel();showHome();
+document.getElementById('search-form').addEventListener('submit',e=>{e.preventDefault();if(voice.isListening())voice.cancel();runSearch()});
+document.querySelectorAll('[data-language]').forEach(b=>b.addEventListener('click',()=>{language=b.dataset.language;languageChange();voice.syncLocale()}));
+title();voice.syncLocale();mountPanel();showHome();
 const topic=P.get('topic');if(GROUPS.some(g=>g.id===topic))showGroup(topic);
 
 
