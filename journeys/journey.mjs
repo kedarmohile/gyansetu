@@ -27,7 +27,7 @@ import {tr,local,getLang,hrefFor,safeUrl,calculateCosts,validCost,walk,findById,
 let journeyReact=null,studyReact=null;
 try{
  const [{React,createRoot,flushSync},{createJourneyReact}]=await Promise.all([
-  import('../assets/react-runtime.mjs?v=20261225-3'),import('./react-journey.mjs?v=20261226-visual1')
+  import('../assets/react-runtime.mjs?v=20261225-3'),import('./react-journey.mjs?v=20261227-quotes1')
  ]);
  if(document.createElement('div').nodeType===1){
   journeyReact=createJourneyReact(React,createRoot,flushSync);

@@ -21,6 +21,20 @@ let browser;try{
   for(const lang of ['mr','hi','en']){
    await page.goto(origin+'/journeys/index.html?path=doctor&lang='+lang);
    const cash=page.locator('#career-economics[data-react-owned=true]');await cash.waitFor();assert.equal(await cash.locator('input').count(),14);
+   const quote=page.locator('#provider-quote-compare');
+   await quote.locator('summary').click();
+   assert.equal(await quote.locator('input').count(),14);
+   for(const input of await quote.locator('input').all())await input.fill('0');
+   await quote.locator('#quote-a-base').fill('10000');
+   await quote.locator('#quote-a-extra0').fill('1500');
+   await quote.locator('#quote-a-deposit').fill('2000');
+   const quoteResult=await quote.locator('.progression-grid').textContent();
+   assert.match(quoteResult,/(13,500|१३,५००)/);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   await quote.locator('button').click();
+   assert.equal(await quote.locator('#quote-a-base').inputValue(),'');
+   await quote.locator('summary').click();
+
    await cash.locator('button').click();assert.ok((await cash.locator('.economics-results').textContent()).length>0);
    for(const input of await cash.locator('input').all())await input.fill('0');
    for(const [id,val] of Object.entries({fees:1000,living:100,months:12,delay:3,income:500,ongoing:200,savings:500}))await cash.locator('#economics-'+id).fill(String(val));
@@ -67,3 +81,4 @@ let browser;try{
  const fallback=await browser.newPage();await fallback.route('**/*',r=>r.request().url().includes('guide-specialized-react.mjs')?r.abort():r.request().url().startsWith(origin+'/')?r.continue():r.abort());
  await fallback.goto(origin+'/guide.html?lang=en&topic=study');await fallback.locator('.pathway-card').first().waitFor({state:'attached'});await fallback.close();
 }finally{await browser?.close();server.close();}
+

@@ -29,9 +29,12 @@ try{
   const {React,createRoot,flushSync}=await import('/assets/react-runtime.mjs');
   const {createJourneyReact}=await import('/journeys/react-journey.mjs');
   const {ACTION_PLANS,actionPlanView}=await import('/journeys/first-job.mjs');
+  const {createProviderQuote}=await import('/journeys/provider-quotes.mjs');
+  const ProviderQuote=createProviderQuote(React);
   const renderer=createJourneyReact(React,createRoot,flushSync);
   const target=document.querySelector('#first-job-plan'),phase=document.querySelector('#phases');
-  let plans=0,downloads=0,phaseActions=0;
+  let plans=0,downloads=0,phaseActions=0,quotes=0;
+  const quoteTarget=document.createElement('div');document.body.append(quoteTarget);const quoteRoot=createRoot(quoteTarget);
   for(const profileId of Object.keys(ACTION_PLANS))for(const lang of ['en','mr','hi']){
    renderer.mountActionPlan(target,profileId,lang);
    const view=actionPlanView(profileId,lang);
@@ -42,9 +45,12 @@ try{
    const link=target.querySelector('a');
    if(link.getAttribute('href')!==view.sourceUrl||link.rel!=='noopener noreferrer')throw Error(profileId+' source mismatch');
    if(target.querySelector('button').textContent!==view.downloadLabel)throw Error(profileId+' missing download');
+   flushSync(()=>quoteRoot.render(React.createElement(ProviderQuote,{profileId,lang,key:profileId+lang})));
+   if(quoteTarget.querySelectorAll('#provider-quote-compare input').length!==14)throw Error(profileId+' '+lang+' quote input mismatch');quotes++;
    plans++;renderer.unmountAll();
    if(target.childNodes.length||target.dataset.reactOwned)throw Error('React cleanup failed');
   }
+  quoteRoot.unmount();quoteTarget.remove();if(quotes!==222)throw Error('Quote route coverage');
   const model={title:'Journey',expand:'Open all',collapse:'Collapse all',notice:'Plan carefully',labels:{when:'When',tasks:'Tasks',done:'Complete',sources:'Official resources',next:'Continue'},phases:Array.from({length:6},(_,i)=>({title:'Phase '+(i+1),step:{when:'Before applying',tasks:['Task A','Task B'],done:'Verified evidence',hasLinks:true,links:[{url:'https://example.org/',label:'Official resource',external:true,period:'2026'}],routes:[{url:'/journeys/index.html?path=science',label:'Science'}]}}))};
   renderer.mountPhases(phase,model);
   if(phase.querySelectorAll('.phase-checklist').length!==6||phase.querySelectorAll('.phase-task-list li').length!==12||phase.querySelectorAll('.phase-done').length!==6)throw Error('Missing phase actions');
@@ -64,3 +70,4 @@ try{
  assert.deepEqual(errors,[]);
  console.log(JSON.stringify({...result,downloads:1,runtimeErrors:errors.length}));
 }finally{await browser.close();server.close()}
+
