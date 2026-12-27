@@ -89,8 +89,13 @@ test('owner alert selects only unique unresolved cases with completed private br
  vm.runInContext(readFileSync(new URL('./form-triage-runner.gs',import.meta.url),'utf8'),script);
  const select=vm.runInContext('gsP0PendingAlerts_',script);
  const row=(id,link='private-link',state='HUMAN REQUIRED')=>[id,state,'mr','brief',link];
- const cases=['GS-READY','GS-NOLINK','GS-TEST','GS-SENT','GS-DUPL','GS-CONFLICT','GS-CLOSED'].map(id=>[id,id==='GS-CLOSED'?'RESOLVED':'HUMAN REQUIRED']);
+ const cases=['GS-READY','GS-NOLINK','GS-TEST','GS-SENT','GS-DUPL','GS-CONFLICT','GS-CLOSED','GS-UNVERIFIED'].map(id=>[id,id==='GS-CLOSED'?'RESOLVED':'HUMAN REQUIRED','english','human-request']);
  cases.push(['GS-CONFLICT','RESOLVED']);
- const briefs=[row('GS-READY'),row('GS-NOLINK',''),row('GS-TEST'),row('GS-SENT'),row('GS-DUPL'),row('GS-DUPL'),row('GS-CONFLICT'),row('GS-CLOSED')];
- assert.deepEqual(Array.from(select(briefs,cases,new Set(['GS-TEST']),id=>id==='GS-SENT'),r=>r[0]),['GS-READY']);
+ const briefs=[row('GS-READY'),row('GS-NOLINK',''),row('GS-TEST'),row('GS-SENT'),row('GS-DUPL'),row('GS-DUPL'),row('GS-CONFLICT'),row('GS-CLOSED'),row('GS-UNVERIFIED','arbitrary-link')];
+ const checked=[];
+ const verify=(id,language,link,caseRow)=>{checked.push(id);assert.equal(language,'mr');assert.equal(caseRow[0],id);assert.equal(caseRow[1],'HUMAN REQUIRED');return id==='GS-READY'&&link==='private-link';};
+ assert.deepEqual(Array.from(select(briefs,cases,new Set(['GS-TEST']),id=>id==='GS-SENT',verify),r=>r[0]),['GS-READY']);
+ assert.deepEqual(checked,['GS-READY','GS-UNVERIFIED']);
+ // No exporter/verifier must fail closed rather than accept unverified links.
+ assert.equal(select(briefs,cases,new Set(['GS-TEST']),id=>id==='GS-SENT').length,0);
 });

@@ -62,6 +62,7 @@ function gsP0ConfigureAlerts(){
 // Select uniquely registered unresolved cases whose private brief is ready.
 // Exclusions are owner-maintained test ticket IDs; do not infer from applicant text.
 function gsP0PendingAlerts_(briefRows,caseRows,excluded,alreadyMarked,privateFileReady){
+ if(typeof privateFileReady!=='function')return [];
  const cases=new Map(),counts=new Map();
  for(const row of caseRows){const [ticket]=row;cases.set(ticket,cases.has(ticket)?null:row);}
  for(const [ticket] of briefRows){counts.set(ticket,(counts.get(ticket)||0)+1);}
