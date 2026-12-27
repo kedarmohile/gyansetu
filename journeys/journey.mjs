@@ -31,7 +31,7 @@ try{
  ]);
  if(document.createElement('div').nodeType===1){
   journeyReact=createJourneyReact(React,createRoot,flushSync);
-  try{const {createStudyPanels}=await import('./react-study-panels.mjs?v=20261226-study1');studyReact=createStudyPanels(React,createRoot,flushSync)}
+  try{const {createStudyPanels}=await import('./react-study-panels.mjs?v=20261227-loans1');studyReact=createStudyPanels(React,createRoot,flushSync)}
   catch(error){console.info('Study panels unavailable in React; using the existing renderer.')}
  }
 }catch(error){console.info('Journey React unavailable; using the existing page renderer.')}

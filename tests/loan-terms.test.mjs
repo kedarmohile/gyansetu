@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {LOAN_TERMS,loanTerms} from '../journeys/loan-terms.mjs';
+test('five cited, localized products; destination filter never mixes domestic-only and foreign-only terms',()=>{assert.equal(LOAN_TERMS.length,5);assert.equal(loanTerms('india').length,4);assert.equal(loanTerms('abroad').length,3);for(const item of LOAN_TERMS){assert.match(item.url,/^https:\/\//);assert.equal(item.reviewed,'2026-12-27');for(const line of item.terms)for(const lang of ['en','mr','hi'])assert.ok(line[lang].length>20)}});
