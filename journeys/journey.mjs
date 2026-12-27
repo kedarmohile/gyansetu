@@ -16,7 +16,8 @@ import {EDUCATION_EVIDENCE} from './enrichment-education.mjs?v=20261227-outcomes
 import {LIVELIHOOD_EVIDENCE} from './enrichment-livelihood.mjs?v=20261227-outcomes1';
 import {LIVELIHOOD_GAP} from './livelihood-gap.mjs?v=20261223-2';
 import {EDUCATION_GAP} from './education-gap.mjs?v=20261223-2';
-import {PHASE_ACTIONS} from './phase-deliverables.mjs?v=20261224-1';
+import {CAREER_EVIDENCE_2026} from './career-evidence-2026.mjs?v=20261227-career1';
+import {PHASE_ACTIONS} from './phase-deliverables.mjs?v=20261227-career1';
 import {PHASE_ACTION_LABELS as PA} from './phase-actions.mjs?v=20261223-7';
 import {renderExamScholarship} from './exam-scholarship.mjs?v=20261227-exams2';
 import contentA from './content-a.mjs';
@@ -287,7 +288,7 @@ function preparationSection(id,group){
  table.append(tb);const scroll=add(h('div',null,'table-scroll'),table);scroll.tabIndex=0;scroll.setAttribute('role','region');scroll.setAttribute('aria-label',L(P.title));add(box,scroll,h('p',L(P.note),'smallprint'));return box;
 }
 function routeEvidence(id,profile,record){
- const records=[...(EDUCATION_EVIDENCE[id]||[]),...(LIVELIHOOD_EVIDENCE[id]||[]),...(LIVELIHOOD_GAP[id]||[]),...(EDUCATION_GAP[id]||[])];
+ const records=[...(EDUCATION_EVIDENCE[id]||[]),...(LIVELIHOOD_EVIDENCE[id]||[]),...(LIVELIHOOD_GAP[id]||[]),...(EDUCATION_GAP[id]||[]),...(CAREER_EVIDENCE_2026[id]||[])];
  const box=h('section',null,'section');box.id='evidence';add(box,h('h2',L(evidenceTitle),'section-title'),h('p',L(generalEvidenceNote),'smallprint'));
  for(const kind of ['case','scheme','cost','outcome']){
   const matches=records.filter(r=>r.kind===kind&&safeUrl(r.url));
@@ -343,4 +344,5 @@ for(const btn of document.querySelectorAll('#languages button'))btn.addEventList
  lang=getLang(btn.dataset.lang);try{localStorage.setItem('gsJourneyLanguage',lang)}catch{}params.set('lang',lang);history.replaceState(null,'','?'+params.toString());render()
 });
 document.getElementById('loading')?.remove();render();
+
 

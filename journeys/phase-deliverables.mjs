@@ -528,6 +528,7 @@ export const PHASE_DELIVERABLES = Object.fromEntries(Object.entries(raw).map(([s
 // Preserve existing stage timing, actions, official links, routes and milestones.
 // Introduce the pathway-specific evidence item before the original actions.
 import { PHASE_ACTIONS as BASE_ACTIONS } from './phase-actions.mjs';
+import {addCareerEvidenceToPhase} from './career-evidence-2026.mjs?v=20261227-career1';
 const prefix = {
  en:'Make and keep this evidence privately: ',
  mr:'हा पुरावा तयार करा व खाजगी ठेवा: ',
@@ -545,6 +546,7 @@ export const PHASE_ACTIONS = Object.fromEntries(Object.entries(BASE_ACTIONS).map
   const evidence=deliverables[index];
   const step=Object.fromEntries(Object.keys(prefix).map(lang=>[lang,prefix[lang]+evidence[lang]+'.']));
   const done=Object.fromEntries(Object.keys(milestone).map(lang=>[lang,milestone[lang]+evidence[lang]+'. '+phase.done[lang]]));
-  return {...phase, steps:[step,...phase.steps], done};
+  return addCareerEvidenceToPhase(slug,index,{...phase, steps:[step,...phase.steps], done});
  })];
 }));
+
