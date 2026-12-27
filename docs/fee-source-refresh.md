@@ -1,6 +1,6 @@
 # Official fee source refresh review
 
-This weekly GitHub Actions workflow supplements the existing static evidence inventory with real retrieval of two published sources and comparison against the data currently served by GyanSetu. It does not update live fees, applicant eligibility, credentials, databases, or WhatsApp.
+This weekly GitHub Actions workflow supplements the existing static evidence inventory with real retrieval of two published sources and comparison against the data currently served by GyanSetu. It does not update live fees, applicant eligibility, credentials, databases, or WhatsApp. It replaces the previous unattended FRA publish job (which held write permission and pushed directly to the production data branch) with review artifacts, because even structurally-valid data can change meaning, remove rows, or include invalid institution names. Existing `institutions/test_fra.py` regression coverage and the weekly schedule remain in place.
 
 | Public source | Existing snapshot | Method |
 | --- | --- | --- |
