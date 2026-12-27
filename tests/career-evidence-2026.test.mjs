@@ -3,16 +3,16 @@ import assert from 'node:assert/strict';
 import {CAREER_EVIDENCE_2026 as E,addCareerEvidenceToPhase} from '../journeys/career-evidence-2026.mjs';
 import {PHASE_ACTIONS} from '../journeys/phase-deliverables.mjs';
 test('all additional examples are rooted in official sources and translated',()=>{
- const ids=Object.keys(E);assert.equal(ids.length,18);
+ const ids=Object.keys(E);assert.equal(ids.length,36);
  for(const id of ids){
   assert.equal(PHASE_ACTIONS[id].length,6,id);
   for(const r of E[id]){
    assert.ok(['scheme','outcome'].includes(r.kind));
    const url=new URL(r.url);
    assert.equal(url.protocol,'https:');
-   assert.ok(['dte.maharashtra.gov.in','www.online-inspire.gov.in','www.barti.in','ssc.gov.in','www.ibps.in','data.tourism.gov.in'].includes(url.hostname));
+   assert.ok(['dte.maharashtra.gov.in','www.online-inspire.gov.in','www.barti.in','ssc.gov.in','www.ibps.in','data.tourism.gov.in','nats.education.gov.in','www.msde.gov.in','dgt.gov.in','indiannursingcouncil.org','coa.gov.in','icai-call-sahayata.icai.org','www.allindiabarexamination.com','ctet.nic.in','vci.dahd.gov.in','sdmis.nios.ac.in','www.nisd.gov.in','udyamregistration.gov.in','www.startupindia.gov.in','www.fssai.gov.in','www.pib.gov.in','www.tourism.gov.in'].includes(url.hostname));
    for(const lang of ['en','mr','hi']){assert.ok(r.title[lang].length>10);assert.ok(r.body[lang].length>100);}
-   const idx=r.kind==='scheme'?2:4;
+   const idx=r.stage??(r.kind==='scheme'?2:4);
    const phase=addCareerEvidenceToPhase(id,idx,PHASE_ACTIONS[id][idx]);
    assert.ok(phase.steps.some(s=>s.en===r.body.en),id);
    assert.equal(phase.links.filter(l=>l.url===r.url).length,1,id);
@@ -37,4 +37,15 @@ test('new stages do not mutate original stage or unrelated pathways',()=>{
  assert.equal(augmented.steps.length,1);
  assert.equal(orig.steps.length,0);
  assert.equal(orig.links.length,0);
+});
+
+
+test('stage-directed additions retain prior sources and cover the intended next action',()=>{
+ assert.match(E.nurse.find(r=>r.stage===1).body.en,/PCB.*45%/);
+ assert.match(E.nurse.find(r=>r.stage===5).body.en,/registration.*one-year/);
+ assert.match(E.iti.find(r=>r.kind==='scheme').body.en,/not the full employer stipend/);
+ assert.match(E.iti.find(r=>r.stage===5).body.en,/CITS/);
+ assert.match(E.food.find(r=>r.stage===1).body.en,/obsolete ₹12 lakh/);
+ assert.match(E.adult.find(r=>r.kind==='scheme').body.en,/deadline has passed/);
+ assert.equal(addCareerEvidenceToPhase('nurse',2,PHASE_ACTIONS.nurse[2]),PHASE_ACTIONS.nurse[2]);
 });
