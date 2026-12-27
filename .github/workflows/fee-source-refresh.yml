@@ -1,67 +1,62 @@
-name: Refresh verified Maharashtra FRA fees
+name: Official fee source refresh review
 on:
   pull_request:
-    paths:
-      - 'institutions/build-fra-fees.py'
-      - 'institutions/test_fra.py'
-      - '.github/workflows/fee-source-refresh.yml'
+    paths: ['scripts/check_fee_sources.py', 'tests/test_fee_source_refresh.py', 'institutions/build-fra-fees.py', 'institutions/test_fra.py', '.github/workflows/fee-source-refresh.yml']
   push:
     branches: [main]
-    paths:
-      - 'institutions/build-fra-fees.py'
-      - 'institutions/test_fra.py'
-      - '.github/workflows/fee-source-refresh.yml'
+    paths: ['scripts/check_fee_sources.py', 'tests/test_fee_source_refresh.py', 'institutions/build-fra-fees.py', 'institutions/test_fra.py', '.github/workflows/fee-source-refresh.yml']
   schedule:
     - cron: '43 1 * * 1'
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: fra-fee-refresh-${{ github.ref }}
+  group: fee-source-review-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  build:
+  tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 institutions/test_fra.py
-      - name: Download public FRA report and validate
-        run: |
-          curl -fLsS --retry 2 --max-time 90 'https://ay26-27.mahafraportal.org/ssi_prp_25/admin/reports/ajax/get_report_ajax.php?district=all&institute=&sub_type=ENGG&type=HT' -o /tmp/fra.html
-          python3 institutions/build-fra-fees.py /tmp/fra.html /tmp/fra-fees.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/setup-python@v5
         with:
-          name: fra-fees
-          path: /tmp/fra-fees.json
-          retention-days: 3
-  publish:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build
+          python-version: '3.12'
+      - run: python institutions/test_fra.py
+      - run: python -m unittest discover -s tests -p test_fee_source_refresh.py -v
+  review:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: tests
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
         with:
-          name: fra-fees
-          path: /tmp/fra-fees
-      - name: Publish verified fee records, retaining old data if build fails
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch public source documents and compare to published snapshots
+        run: python scripts/check_fee_sources.py --output fee-source-review
+      - name: Publish review summary
+        if: always()
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if git ls-remote --exit-code --heads origin refs/heads/fee-evidence-data; then
-            git fetch --depth=1 origin fee-evidence-data
-            git switch -c fee-evidence-data FETCH_HEAD
-          else
-            git switch --orphan fee-evidence-data
-          fi
-          cp /tmp/fra-fees/fra-fees.json fra-fees.json
-          git add fra-fees.json
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'Refresh published Maharashtra FRA approved engineering fees'
-          git push origin HEAD:refs/heads/fee-evidence-data
+          if test -f fee-source-review/summary.md; then cat fee-source-review/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fee-source-review
+          path: fee-source-review/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Notify on drift or unavailable/invalid source (main or scheduled runs)
+        if: github.event_name != 'pull_request'
+        run: |
+          python - <<'PY'
+          import json, sys
+          with open('fee-source-review/report.json') as f:
+              report = json.load(f)
+          sys.exit(any(x['status'] != 'unchanged' for x in report['sources'].values()))
+          PY
