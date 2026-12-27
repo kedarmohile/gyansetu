@@ -1,6 +1,7 @@
 import {SOUTHWEST_ADMISSIONS} from './southwest-admissions-2027.mjs?v=1';
 import {NATIONAL_ADMISSIONS,JAC_ADMISSIONS} from './national-admissions-2027.mjs?v=1';
 import {EXPANDED_ADMISSIONS} from './admissions-expanded-2027.mjs?v=1';
+import {NEXT_INTAKE_ADMISSIONS} from './next-intake-admissions-2027.mjs?v=1';
 import {REGIONAL_ADMISSIONS} from './region-admissions-2027.mjs?v=2';
 // Official programme/route-level marks requirements reviewed 2026-12-25.
 // Only compare the exact subject combination on the official marksheet.
@@ -38,7 +39,7 @@ const mahe=(campus,institution)=>({
  note:'Recognized Class XII pass with Physics, Mathematics and English compulsory; Chemistry is one permitted optional subject, among others. For this PCM route the aggregate applies only to Physics, Mathematics and Chemistry. MET merit uses exam performance plus board marks; verify current intake, branch and entrance rules.'
 });
 export const DOMESTIC_ADMISSIONS=Object.freeze([
- ...NATIONAL_ADMISSIONS,...JAC_ADMISSIONS,...REGIONAL_ADMISSIONS,...EXPANDED_ADMISSIONS,...SOUTHWEST_ADMISSIONS,
+ ...NEXT_INTAKE_ADMISSIONS,...NATIONAL_ADMISSIONS,...JAC_ADMISSIONS,...REGIONAL_ADMISSIONS,...EXPANDED_ADMISSIONS,...SOUTHWEST_ADMISSIONS,
  ...Object.keys(vitCampuses).flatMap(campus=>[
   vit(campus,'cse-pcm','B.Tech Computer Science and Engineering',pcm(60,{mathematics:50}),' PCM/PCMB candidates use the MPCEA entrance combination.'),
   vit(campus,'ece-pcm','B.Tech Electronics and Communication Engineering',pcm(60,{mathematics:50}),' PCM/PCMB candidates use the MPCEA entrance combination.')
