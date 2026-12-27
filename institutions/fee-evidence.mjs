@@ -1,3 +1,5 @@
+import {NATIONAL_FEE_QUOTES,NATIONAL_COST_RECORDS} from './national-fee-evidence-2027.mjs?v=20261227-1';
+export {NATIONAL_COST_RECORDS};
 import {GOA_FEE_QUOTES} from './goa-fees.mjs?v=20261224-1';
 // Reviewed official observations, not institution availability or personal eligibility.
 // Keep academic year and quota separate; never substitute a different campus/route.
@@ -8,6 +10,7 @@ const degree=[['BCA',90000],['BBA',76000],['B.Com.',35000],['B.Com. with ACCA',7
 const comedk=[['E065','KLE Technological University, Belagavi campus','Electrical & Electronics Engineering',200000,20000],['E065','KLE Technological University, Belagavi campus','Mechanical Engineering',160000,20000],['E066','KLE College of Engineering and Technology, Chikodi','AI & Data Science',215000,20000],['E066','KLE College of Engineering and Technology, Chikodi','Computer Science & Engineering',215000,20000],['E066','KLE College of Engineering and Technology, Chikodi','Civil Engineering',215000,20000],['E066','KLE College of Engineering and Technology, Chikodi','Mechanical Engineering',215000,20000],['E067','K.S. School of Engineering and Management, Bengaluru','AI & Data Science',215000,20000],['E067','K.S. School of Engineering and Management, Bengaluru','Computer Science & Engineering',215000,20000],['E068','K.S. Institute of Technology, Bengaluru','AI & Machine Learning',215000,20000],['E068','K.S. Institute of Technology, Bengaluru','Computer Science & Engineering',215000,20000],['E068','K.S. Institute of Technology, Bengaluru','Electronics & Communication Engineering',215000,20000]];
 export const FEE_QUOTES=Object.freeze([
  ...GOA_FEE_QUOTES,
+ ...NATIONAL_FEE_QUOTES,
  ...kle.flatMap(([program,...amounts],i)=>amounts.map((amount,j)=>({id:'kle-'+i+'-'+j,institution:'KLE Technological University (university published schedule; confirm campus)',program,year:'2025-26',route:['KCET','COMEDK','Management'][j],amount,source:kleSource,kind:'published annual fee',state:'Karnataka'}))),
  ...degree.map(([program,amount],i)=>({id:'kle-degree-'+i,institution:'KLE Technological University (university published schedule; confirm campus)',program,year:'2025-26',route:'Published non-engineering fee',amount,source:kleSource,kind:'published annual fee',state:'Karnataka'})),
  ...comedk.map(([code,institution,program,tuition,other],i)=>({id:'comedk26-'+i,code,institution,program,year:'2026-27',route:'COMEDK Round 1 (14 July 2026)',tuition,other,amount:tuition+other,source:comedkSource,kind:'tuition + other fees',state:'Karnataka'}))
