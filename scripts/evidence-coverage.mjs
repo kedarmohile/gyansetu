@@ -1,6 +1,6 @@
 // Read-only evidence inventory. Historical observations are not live eligibility.
 // Never refresh a review date or overwrite source data from this report.
-import { FEE_QUOTES } from '../institutions/fee-evidence.mjs';
+import { FEE_QUOTES, NATIONAL_COST_RECORDS } from '../institutions/fee-evidence.mjs';
 import { DOMESTIC_ADMISSIONS } from '../institutions/domestic-admissions.mjs';
 import { INTERNATIONAL } from '../institutions/international-programmes.mjs';
 import { OFFICIAL_CONTACTS } from '../institutions/official-contacts.mjs';
@@ -9,6 +9,7 @@ import { EDUCATION_EVIDENCE } from '../journeys/enrichment-education.mjs';
 import { LIVELIHOOD_EVIDENCE } from '../journeys/enrichment-livelihood.mjs';
 import { EDUCATION_GAP } from '../journeys/education-gap.mjs';
 import { LIVELIHOOD_GAP } from '../journeys/livelihood-gap.mjs';
+import { CAREER_EVIDENCE_2026 } from '../journeys/career-evidence-2026.mjs';
 import { LOAN_TERMS } from '../journeys/loan-terms.mjs';
 import { EXAM_PACKS, SCHOLARSHIP_ROUTES } from '../journeys/exam-scholarship.mjs';
 import { pathToFileURL } from 'node:url';
@@ -47,7 +48,7 @@ export function summarize(rows,date,type='live') {
 }
 const pathways=(o)=>Object.entries(o).flatMap(([pathway,rows])=>rows.map(r=>({...r,pathway})));
 export function buildReport(date=new Date()){
-  const outcome=[...pathways(EDUCATION_EVIDENCE),...pathways(LIVELIHOOD_EVIDENCE),...pathways(EDUCATION_GAP),...pathways(LIVELIHOOD_GAP)];
+  const outcome=[...pathways(EDUCATION_EVIDENCE),...pathways(LIVELIHOOD_EVIDENCE),...pathways(EDUCATION_GAP),...pathways(LIVELIHOOD_GAP),...pathways(CAREER_EVIDENCE_2026)];
   const exams=Object.entries(EXAM_PACKS).flatMap(([id,p])=>p.links.map(r=>({...r,id})));
   const scholarships=SCHOLARSHIP_ROUTES.flatMap(s=>s.refs.map(r=>({...r,name:s.name})));
   return {generatedAt:date.toISOString(),referenceCycle:cycle(date),notes:[
@@ -57,7 +58,7 @@ export function buildReport(date=new Date()){
     'Historical ranks/outcomes are retained with scope; no claim of future admission or employment.',
     'No network calls, applicant data, or automated content changes.'
   ],datasets:{
-    embeddedFees:summarize(FEE_QUOTES,date),domesticAdmissions:summarize(DOMESTIC_ADMISSIONS,date),internationalAdmissions:summarize(INTERNATIONAL,date),officialContacts:summarize(OFFICIAL_CONTACTS,date),
+    embeddedFees:summarize(FEE_QUOTES,date),otherCostSchedules:summarize(NATIONAL_COST_RECORDS,date),domesticAdmissions:summarize(DOMESTIC_ADMISSIONS,date),internationalAdmissions:summarize(INTERNATIONAL,date),officialContacts:summarize(OFFICIAL_CONTACTS,date),
     comedkHistoricalRanks:summarize(RANKS,date,'historical'),pathwayEvidence:summarize(outcome,date,'mixed'),loanTerms:summarize(LOAN_TERMS,date),examReferences:summarize(exams,date),scholarshipReferences:summarize(scholarships,date)
   },pathwayEvidenceKeys:[...new Set(outcome.map(r=>r.pathway))].sort(),examPackCount:Object.keys(EXAM_PACKS).length,scholarshipRouteCount:SCHOLARSHIP_ROUTES.length};
 }
