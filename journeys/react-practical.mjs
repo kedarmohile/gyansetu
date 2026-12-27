@@ -1,3 +1,4 @@
+import {createProviderQuote} from './provider-quotes.mjs?v=20261227-quotes1';
 import {AUDITS} from './practical-audit.mjs?v=20261225-4';
 import {CAREER_PROGRESSION} from './career-progression.mjs?v=20261225-4';
 import {PILOT_SOURCES,PILOT_FEES,PILOT_CHECKS,PILOT_DIRECTORY,PILOT_PROVIDER_ELIGIBILITY,PILOT_CONVERSION_PROVIDERS,pilotTotal} from './practical-pilot.mjs?v=20261224-1';
@@ -24,11 +25,12 @@ export function pilotFieldsFor(id){
 }
 export function practicalComponents(React){
  const h=React.createElement,F=React.Fragment;
+ const ProviderQuote=createProviderQuote(React);
  const link=(label,url,key)=>{const uri=safeUrl(url);return uri?h('a',{key,href:uri,...(uri.startsWith('https:')?{target:'_blank',rel:'noopener noreferrer'}:{})},label):null};
  function AuditIntro({profileId,lang}){
   const v=auditView(profileId,lang);if(!v)return null;
   return h(F,null,h('h2',{className:'section-title'},v.title),h('p',null,v.note),v.translationNote?h('p',null,v.translationNote):null,
-   h('dl',null,...v.items.map((item,i)=>h(F,{key:i},h('dt',null,item.label),h('dd',null,...item.parts.map((part,k)=>part.startsWith('https://')?link(v.source,part,k):h('span',{key:k},part)))))));
+   h('dl',null,...v.items.map((item,i)=>h(F,{key:i},h('dt',null,item.label),h('dd',null,...item.parts.map((part,k)=>part.startsWith('https://')?link(v.source,part,k):h('span',{key:k},part)))))),h(ProviderQuote,{profileId,lang,key:profileId}));
  }
  function Progression({profileId,lang}){
   const v=progressionView(profileId,lang);if(!v)return null;
@@ -56,3 +58,4 @@ export function practicalComponents(React){
  }
  return {AuditIntro,Progression,PilotDetail};
 }
+

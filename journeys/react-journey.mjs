@@ -1,6 +1,6 @@
 import {visualComponents,connectionModel} from '../assets/visual-experience.mjs?v=20261225-visual1';
 import {calculatorComponents} from './react-calculators.mjs?v=20261226-1';
-import {practicalComponents} from './react-practical.mjs?v=20261225-4';
+import {practicalComponents} from './react-practical.mjs?v=20261227-quotes1';
 // React-owned journey presentation. Runtime is shared with other website pages;
 // pure models, links and text come from the existing multilingual catalog.
 import {actionPlanView,downloadActionChecklist} from './first-job.mjs?v=20261225-3';
