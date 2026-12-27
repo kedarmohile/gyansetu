@@ -4,6 +4,7 @@ import {findColleges,REGIONS} from '../knowledge/enrichment/study/regional.mjs';
 import {searchShortlist} from '../institutions/shortlist.mjs';
 import {directorySources,SOURCE_REGIONS} from '../institutions/sources.mjs';
 import {COST_ROWS,BUDGET_LABELS} from './budget.mjs';
+import {loanTerms,LOAN_TITLE,LOAN_NOTE} from './loan-terms.mjs?v=20261227-loans1';
 
 // Pure cost scenario conversion shared by every route; amounts remain local.
 export function scenarioAmounts(b,index){
@@ -48,7 +49,9 @@ export function createStudyPanels(React,createRoot,flushSync){
    ...GOV_FUNDING.map((g,i)=>h(Record,{key:'g'+i,title:L(g.title)},p(L(g.detail)),p(L(g.action)),h(Sources,{entries:sourceOf(g),L}))),
    h('h3',null,t('lenders')),h('div',{className:'filter-row'},h(Filter,{id:ids[0],label:SUPPORT_UI.where,options:DESTINATIONS,value:where,setValue:setWhere,L}),h(Filter,{id:ids[1],label:SUPPORT_UI.security,options:SECURITY,value:security,setValue:setSecurity,L})),
    results(items.map((l,i)=>h(Record,{key:i,title:l.name},p(L(l.summary)),p(L(l.condition)),p(L(l.check),'notice'),h(Sources,{entries:sourceOf(l),L}))),t('noMatch')),
-   h(Record,{title:L(WMS.title)},p(L(WMS.detail)),p(L(WMS.action)),h(Sources,{entries:[WMS.contact,WMS.intake],L})));
+   h(Record,{title:L(WMS.title)},p(L(WMS.detail)),p(L(WMS.action)),h(Sources,{entries:[WMS.contact,WMS.intake],L})),
+   h('h3',null,L(LOAN_TITLE)),p(L(LOAN_NOTE),'smallprint'),
+   ...loanTerms(where,security).map(item=>h(Record,{key:item.name,title:item.name},...item.terms.map((term,i)=>h('p',{key:i},L(term))),h(Sources,{entries:[{url:item.url,label:item.name,reviewed:item.reviewed}],L}))));
  }
  function InstitutionDirectory({L,t,ids,lang}){
   const [state,setState]=React.useState('all'),[query,setQuery]=React.useState('');
