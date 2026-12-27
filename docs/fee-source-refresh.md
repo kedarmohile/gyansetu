@@ -4,7 +4,7 @@ This weekly GitHub Actions workflow supplements the existing static evidence inv
 
 | Public source | Existing snapshot | Method |
 | --- | --- | --- |
-| Maharashtra Fees Regulating Authority, 2026–27 Engineering report | `fee-evidence-data:fra-fees.json` | Validate academic year, exact columns, serial sequence, institution IDs, assembly of total tuition/development fees, duplicates, approval status, dates and minimum row count. Compare additions, removals and field-level revisions. Invalid names are quarantined. |
+| Maharashtra Fees Regulating Authority, 2026–27 Engineering report | `fee-evidence-data:fra-fees.json` | Validate academic year, exact columns, serial sequence, institution IDs, assembly of total tuition/development fees, duplicates, approval status, dates and minimum row count. Compare additions, removals and field-level revisions. Interim High Court-order entries are reported separately and excluded from the approved-fee candidate (same publication rule as before); unknown statuses fail validation. Invalid names are quarantined. |
 | COMEDK 14 July 2026 Round 1 engineering fee PDF | `comedk-fee-data:comedk-fees.json` | Confirm same dated PDF, compare complete document SHA-256 with recorded source input hash. A changed hash warrants manual assessment; it is not itself evidence that fees changed. |
 
 Run `python -m unittest discover -s tests -p test_fee_source_refresh.py -v` to validate the parser and failure handling without network calls. A maintainer may run `python scripts/check_fee_sources.py --output fee-source-review --strict` from a network-enabled workstation. URL choices are fixed in code; access is unauthenticated, response sizes and requests are bounded; no raw provider content is executed or printed. Output is local-only.
