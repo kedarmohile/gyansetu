@@ -10,6 +10,7 @@ export const SOURCES={
  bv:{name:'Bharati Vidyapeeth UG CET schedule 2027–28',publication:'2026-11-16',url:'https://www.bvuniversity.edu.in/Uploads/moduleimg/ug-cet-schedule-2027-28_16Nov2026_latest.pdf#page=1',portal:'https://www.bvuniversity.edu.in/'},
  ipmat:{name:'IIM Indore IPM admissions 2027',publication:'2026-11-09',url:'https://iimidr.ac.in/programmes/academic-programmes/five-year-integrated-programme-in-management-ipm/ipm-admissions-details/',portal:'https://iimidr.ac.in/programmes/academic-programmes/five-year-integrated-programme-in-management-ipm/ipm-admissions-details/'},
  nlsba:{name:'NLSIU BA (Hons) admissions 2027',publication:'2026-10-09',url:'https://www.nls.ac.in/programme/b-a-hons/',portal:'https://www.nls.ac.in/programme/b-a-hons/'},
+ nsp:{name:'National Scholarship Portal — observed 27 Dec 2026',publication:'2026-11',url:'https://scholarships.gov.in/All-Scholarships',portal:'https://scholarships.gov.in/All-Scholarships'},
  nlsllb:{name:'NLSIU three-year LLB admissions 2027',publication:'2026-10-09',url:'https://www.nls.ac.in/programme/3-year-llb-hons/',portal:'https://www.nls.ac.in/programme/3-year-llb-hons/'}
 };
 const data=[
@@ -38,10 +39,16 @@ const data=[
  ["bv-bcom","business","BV-BCom (Commerce / Accounting & Finance)","BV-BCom (वाणिज्य / लेखा व वित्त)","BV-BCom (वाणिज्य / लेखा और वित्त)","bv",null,"2027-05-22","2027-05-29","2027-05-29","2027-06-08","2027-06-14","2027-06-15"],
  ["ipmat","business","IPMAT (IIM Indore)","IPMAT (IIM इंदूर)","IPMAT (IIM इंदौर)","ipmat",null,null,"2027-04-24","2027-04-24"],
  ["nlsat-ba","arts","NLSAT-BA (NLSIU Bengaluru)","NLSAT-BA (NLSIU बेंगळुरू)","NLSAT-BA (NLSIU बेंगलुरु)","nlsba",null,"2027-03-23","2027-04-25","2027-04-25"],
- ["nlsat-llb","law","NLSAT-LLB (NLSIU Bengaluru)","NLSAT-LLB (NLSIU बेंगळुरू)","NLSAT-LLB (NLSIU बेंगलुरु)","nlsllb",null,"2027-03-23","2027-04-25","2027-04-25"]
+ ["nlsat-llb","law","NLSAT-LLB (NLSIU Bengaluru)","NLSAT-LLB (NLSIU बेंगळुरू)","NLSAT-LLB (NLSIU बेंगलुरु)","nlsllb",null,"2027-03-23","2027-04-25","2027-04-25"],
+["nsp-aicte-pragati","scholarships","AICTE Pragati (degree/diploma) — student application","AICTE प्रगती (पदवी/पदविका) — विद्यार्थी अर्ज","AICTE प्रगति (डिग्री/डिप्लोमा) — छात्र आवेदन","nsp",null,"2026-12-31",null,null],
+["nsp-aicte-saksham","scholarships","AICTE Saksham (degree/diploma) — student application","AICTE सक्षम (पदवी/पदविका) — विद्यार्थी अर्ज","AICTE सक्षम (डिग्री/डिप्लोमा) — छात्र आवेदन","nsp",null,"2026-12-31",null,null],
+["nsp-aicte-swanath","scholarships","AICTE Swanath (degree/diploma) — student application","AICTE स्वनाथ (पदवी/पदविका) — विद्यार्थी अर्ज","AICTE स्वनाथ (डिग्री/डिप्लोमा) — छात्र आवेदन","nsp",null,"2026-12-31",null,null],
+["nsp-ugc-pg","scholarships","UGC National PG Scholarship — student application","UGC राष्ट्रीय पदव्युत्तर शिष्यवृत्ती — विद्यार्थी अर्ज","UGC राष्ट्रीय स्नातकोत्तर छात्रवृत्ति — छात्र आवेदन","nsp",null,"2026-12-31",null,null],
+["nsp-csss","scholarships","PM-USP CSSS — student application","PM-USP CSSS — विद्यार्थी अर्ज","PM-USP CSSS — छात्र आवेदन","nsp",null,"2026-12-31",null,null],
+["nsp-icar","scholarships","ICAR NTS UG/PG and PG scholarship — check individual listing","ICAR NTS UG/PG व PG शिष्यवृत्ती — स्वतंत्र योजना तपासा","ICAR NTS UG/PG और PG छात्रवृत्ति — अलग योजना देखें","nsp",null,"2026-12-31",null,null]
 ];
 export const EVENTS=data.flatMap(([id,category,en,mr,hi,source,notice,deadline,start,end,result,counselling,counsellingEnd])=>{
- const base={exam:id,category,title:tr(en,mr,hi),source,certainty:['upsc','cet','bv'].includes(source)?'provisional':'announced'};
+ const base={exam:id,category,title:tr(en,mr,hi),source,certainty:['upsc','cet','bv','nsp'].includes(source)?'provisional':'announced'};
  return [[notice,'notification'],[deadline,'application'],[start,'exam'],[result,'result'],[counselling,'counselling']].filter(([date])=>date).map(([date,type])=>({...base,id:id+'-'+type,type,date,end:type==='exam'?end:type==='counselling'?(counsellingEnd||date):date}));
 });
 export const CATEGORIES={
@@ -52,6 +59,7 @@ export const CATEGORIES={
  law:tr('Law','कायदा','कानून'),
  business:tr('Business & commerce','व्यवसाय व वाणिज्य','व्यवसाय और वाणिज्य'),
  arts:tr('Arts & design','कला व रचना','कला और डिजाइन'),
+ scholarships:tr('Scholarships','शिष्यवृत्ती','छात्रवृत्ति'),
  hospitality:tr('Hospitality','आतिथ्य','आतिथ्य')
 };
 export const TYPES={notification:tr('Planned notification','नियोजित अधिसूचना','नियोजित अधिसूचना'),application:tr('Planned application deadline','नियोजित अर्ज अंतिम तारीख','नियोजित आवेदन अंतिम तिथि'),exam:tr('Exam date / window','परीक्षा तारीख / कालावधी','परीक्षा तिथि / अवधि'),result:tr('Planned result','नियोजित निकाल','नियोजित परिणाम'),counselling:tr('Planned counselling','नियोजित समुपदेशन','नियोजित काउंसलिंग')};
