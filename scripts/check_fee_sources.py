@@ -10,7 +10,6 @@ from datetime import date, datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 FRA = 'https://ay26-27.mahafraportal.org/ssi_prp_25/admin/reports/ajax/get_report_ajax.php?district=all&institute=&sub_type=ENGG&type=HT'
@@ -145,7 +144,7 @@ def index_rows(rows, minimum=250):
     return out
 
 
-def parse_fra_html(raw, minimum=250):
+def parse_fra_report(raw, minimum=250):
     parser = FeeTable()
     parser.feed(raw.decode('utf-8-sig', errors='strict'))
     if not re.search(r'Academic\s+Year\s+2026\s*[-–]\s*27\b', clean(' '.join(parser.visible)), re.I):
@@ -153,15 +152,20 @@ def parse_fra_html(raw, minimum=250):
     headers = [i for i, row in enumerate(parser.rows) if tuple(map(norm_header, row)) == HEADER]
     if len(headers) != 1:
         raise InvalidSource('expected fee table header not found exactly once')
-    rows = []
+    rows, excluded, seen = [], [], set()
+    serial = 0
     for cells in parser.rows[headers[0] + 1:]:
         if not cells or not re.fullmatch(r'\d+', cells[0]):
             if len(cells) == 10:
                 raise InvalidSource('unexpected fee row format')
             continue
-        if len(cells) != 10 or int(cells[0]) != len(rows) + 1:
+        if len(cells) != 10 or int(cells[0]) != serial + 1:
             raise InvalidSource('fee table serial or shape mismatch')
+        serial += 1
         _, code, name, district, stream, status, meeting, tuition, other, amount = cells
+        if not re.fullmatch('[A-Z]{2}[A-Z0-9]{2,10}', code) or code in seen:
+            raise InvalidSource('invalid or duplicate source institution code')
+        seen.add(code)
         if stream != 'ENGG':
             raise InvalidSource('non-engineering record in engineering schedule')
         try:
@@ -171,12 +175,21 @@ def parse_fra_html(raw, minimum=250):
         t, o, total = map(parse_number, (tuition, other, amount))
         if t == o == 0 and total > 0:  # published total without component breakdown
             t = o = None
+        if status == 'Interim Order of High Court':
+            # The regulator marks these as interim, not approved fee rows. The
+            # previous publisher also excluded them; report for manual follow-up.
+            excluded.append({'code': code, 'status': status, 'meeting': valid_meeting})
+            continue
         rows.append(validate_row({'id': 'fra26-' + code.lower(), 'code': code, 'institution': name, 'district': district,
             'state': 'Maharashtra', 'program': 'Engineering stream (FRA institution level; confirm specific course)',
             'year': YEAR, 'route': 'Maharashtra FRA — ' + status, 'meeting': valid_meeting,
             'tuition': t, 'other': o, 'amount': total, 'source': FRA, 'kind': 'approved tuition + development fee (or published total)'}))
     index_rows(rows, minimum)
-    return rows
+    return {'rows': rows, 'excludedByStatus': excluded, 'sourceRows': serial}
+
+
+def parse_fra_html(raw, minimum=250):
+    return parse_fra_report(raw, minimum)['rows']
 
 
 def parse_fra_snapshot(raw, minimum=250):
@@ -251,8 +264,11 @@ def run(output, getter=fetch_source):
         try:
             before, raw = getter(snapshot), getter(source)
             if id == 'fra-engineering':
-                result_body, candidate = compare_fra(parse_fra_snapshot(before), parse_fra_html(raw))
+                current = parse_fra_report(raw)
+                result_body, candidate = compare_fra(parse_fra_snapshot(before), current['rows'])
                 result.update(result_body)
+                result['sourceRows'] = current['sourceRows']
+                result['excludedByStatus'] = current['excludedByStatus']
                 if result['status'] == 'drift-review':
                     (output / 'fra-candidate.json').write_text(json.dumps({'schema': 1, 'academicYear': YEAR, 'observed': now.date().isoformat(), 'source': FRA, 'rows': candidate}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
                     result['candidateArtifact'] = 'fra-candidate.json'
@@ -267,7 +283,7 @@ def run(output, getter=fetch_source):
         lines.append(f"| {id} | {result['status']} | {result.get('baselineRows', '—')} | {result.get('observedRows', '—')} |")
     fra = report['sources']['fra-engineering']
     if 'changed' in fra:
-        lines += ['', f"FRA: {len(fra['addedCodes'])} additions, {len(fra['removedCodes'])} removals, {len(fra['changed'])} revisions, {len(fra['quarantinedCodes'])} quarantined names. See artifact for codes, field differences, and any candidate."]
+        lines += ['', f"FRA: {fra['sourceRows']} total source rows; {len(fra['excludedByStatus'])} excluded interim statuses. Approved schedule comparison: {len(fra['addedCodes'])} additions, {len(fra['removedCodes'])} removals, {len(fra['changed'])} revisions, {len(fra['quarantinedCodes'])} quarantined names. See artifact for codes, field differences, and any candidate."]
     lines += ['', *report['notes']]
     (output / 'summary.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     return report
