@@ -26,15 +26,28 @@ export function journeyLink(id,lang) {
   return '../journeys/?path='+encodeURIComponent(id)+'&lang='+encodeURIComponent(normalizeProfile({language:lang}).language);
 }
 export function profileStore(client) {
-  const user = async () => {
+  const user = async (expectedSubject) => {
     const {data,error}=await client.auth.getUser();
     if(error || !data?.user?.id) throw new Error('Sign in is required');
+    if (expectedSubject && data.user.id !== expectedSubject) throw new Error('Account changed');
     return data.user.id;
   };
   const check=({data,error})=>{if(error) throw new Error('Profile service unavailable');return data;};
   return {
-    async load(){const user_id=await user();return normalizeProfile(check(await client.from('learner_preferences').select('language,interests,saved_paths').eq('user_id',user_id).maybeSingle())||{});},
-    async save(value){const user_id=await user();const p=normalizeProfile(value);check(await client.from('learner_preferences').upsert({user_id,...p},{onConflict:'user_id'}));return p;},
-    async remove(){const user_id=await user();check(await client.from('learner_preferences').delete().eq('user_id',user_id));},
+    async load(expectedSubject){const user_id=await user(expectedSubject);return normalizeProfile(check(await client.from('learner_preferences').select('language,interests,saved_paths').eq('user_id',user_id).maybeSingle())||{});},
+    async save(value,expectedSubject){const user_id=await user(expectedSubject);const p=normalizeProfile(value);check(await client.from('learner_preferences').upsert({user_id,...p},{onConflict:'user_id'}));return p;},
+    async remove(expectedSubject){const user_id=await user(expectedSubject);check(await client.from('learner_preferences').delete().eq('user_id',user_id));},
   };
+}
+
+// Guard UI against late asynchronous responses after logout or account changes.
+export function sessionFence() {
+ let subject=null, generation=0;
+ return {
+  subject:()=>subject,
+  start(id){subject=id||null;return {subject,generation:++generation};},
+  snapshot(){return {subject,generation};},
+  current(token){return Boolean(token?.subject && token.subject===subject && token.generation===generation);},
+  clear(){subject=null;generation++;},
+ };
 }

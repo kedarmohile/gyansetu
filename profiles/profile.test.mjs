@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {journeys,normalizeProfile,recommendations,savedJourneys,journeyLink,profileStore} from './profile-core.mjs';
+import {journeys,normalizeProfile,recommendations,savedJourneys,journeyLink,profileStore,sessionFence} from './profile-core.mjs';
 import {config} from './config.mjs';
 test('all 74 live journeys can be saved',()=>{
  assert.equal(journeys.length,74);assert.equal(new Set(journeys.map(j=>j.id)).size,74);
@@ -66,4 +66,29 @@ test('failed account verification prevents load and deletion',async()=>{
 test('failed service save does not report success',async()=>{
  const c={auth:{getUser:async()=>({data:{user:{id:'A'}}})},from(){return {upsert:async()=>({error:new Error('unavailable')})}}};
  await assert.rejects(profileStore(c).save({language:'en'}),/Profile service unavailable/);
+});
+
+test('expected account prevents a stale UI action from writing a different account',async()=>{
+ const c={auth:{getUser:async()=>({data:{user:{id:'B'}}})},from(){assert.fail('Must not query under switched account')}};
+ const store=profileStore(c);
+ await assert.rejects(store.load('A'),/Account changed/);
+ await assert.rejects(store.save({saved_paths:['science']},'A'),/Account changed/);
+ await assert.rejects(store.remove('A'),/Account changed/);
+});
+test('late responses after logout or account switch cannot update current UI',()=>{
+ const f=sessionFence(), a=f.start('A');assert.ok(f.current(a));
+ f.clear();assert.equal(f.current(a),false);assert.equal(f.subject(),null);
+ const b=f.start('B');assert.ok(f.current(b));assert.equal(f.current(a),false);
+ const a2=f.start('A');assert.ok(f.current(a2));assert.equal(f.current(a),false);assert.equal(f.current(b),false);
+});
+test('profile shell remains unavailable until explicit feature activation',()=>{
+ const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+ const app=readFileSync(new URL('./app.mjs',import.meta.url),'utf8');
+ assert.match(html,/name="robots" content="noindex"/);
+ assert.match(html,/id="editor" hidden/);
+ assert.match(app,/flowType:'pkce',storage:sessionStorage/);
+ assert.match(app,/onAuthStateChange/);
+ assert.match(app,/select_account/);
+ assert.match(app,/pagehide/);
+ assert.equal(config.enabled,false);
 });

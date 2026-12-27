@@ -32,3 +32,9 @@ Local checks: node --test profiles/profile.test.mjs. These checks prove catalog 
 ## Automated release evidence
 
 Run `npm ci`, `npm test`, `npm run build` and `npm audit --audit-level=high` in `profiles/`. The profile-validation workflow repeats these checks and rejects drift in the committed browser bundle. Passing these checks does not establish real user sign-in or cross-account isolation; keep activation gated until the live checks above pass.
+
+## 27 December 2026 — session safety acceptance preparation
+
+- Mumbai project `ap-south-1` is active and healthy. Rechecked RLS enabled, the four owner-only authenticated policies and authenticated-only table grants, and zero security advisor lints. Metadata alone does not demonstrate authenticated runtime isolation.
+- Explicit account selection during OAuth; keep PKCE and same-tab sessionStorage. Reactivate profile display only after verified account ownership, clear rendered preferences immediately when signing out or switching account, reject stale responses and stale account mutations, and clear cached profile DOM when navigating away. If sign-out fails, the profile stays hidden and a retry is offered. Twelve local tests pass, including all 74 journeys, two-account mocked operation isolation and late-response protection.
+- The public configuration remains disabled and the page remains noindex. No production deployment, private data access or database mutation was performed for this change. No new Google identity authenticated during this review; live consent, exact allowlist confirmation and functional two-account acceptance are still required.
