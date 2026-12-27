@@ -12,7 +12,8 @@ test('all additional examples are rooted in official sources and translated',()=
    assert.equal(url.protocol,'https:');
    assert.ok(['dte.maharashtra.gov.in','www.online-inspire.gov.in','www.barti.in','ssc.gov.in','www.ibps.in','data.tourism.gov.in'].includes(url.hostname));
    for(const lang of ['en','mr','hi']){assert.ok(r.title[lang].length>10);assert.ok(r.body[lang].length>100);}
-   const phase=PHASE_ACTIONS[id][r.kind==='scheme'?2:4];
+   const idx=r.kind==='scheme'?2:4;
+   const phase=addCareerEvidenceToPhase(id,idx,PHASE_ACTIONS[id][idx]);
    assert.ok(phase.steps.some(s=>s.en===r.body.en),id);
    assert.equal(phase.links.filter(l=>l.url===r.url).length,1,id);
   }

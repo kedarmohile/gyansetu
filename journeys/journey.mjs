@@ -16,8 +16,8 @@ import {EDUCATION_EVIDENCE} from './enrichment-education.mjs?v=20261227-outcomes
 import {LIVELIHOOD_EVIDENCE} from './enrichment-livelihood.mjs?v=20261227-outcomes1';
 import {LIVELIHOOD_GAP} from './livelihood-gap.mjs?v=20261223-2';
 import {EDUCATION_GAP} from './education-gap.mjs?v=20261223-2';
-import {CAREER_EVIDENCE_2026} from './career-evidence-2026.mjs?v=20261227-career1';
-import {PHASE_ACTIONS} from './phase-deliverables.mjs?v=20261227-career1';
+import {CAREER_EVIDENCE_2026,addCareerEvidenceToPhase} from './career-evidence-2026.mjs?v=20261227-career1';
+import {PHASE_ACTIONS} from './phase-deliverables.mjs?v=20261224-1';
 import {PHASE_ACTION_LABELS as PA} from './phase-actions.mjs?v=20261223-7';
 import {renderExamScholarship} from './exam-scholarship.mjs?v=20261227-exams2';
 import contentA from './content-a.mjs';
@@ -151,7 +151,7 @@ function phaseView(phases,profileId,pathId){
  return {pathId,lang,tree,title:t('journey'),expand:t('expand'),collapse:t('collapse'),notice:checklist?L(PA.notice):null,
   labels:Object.fromEntries(['when','tasks','done','sources','next'].map(key=>[key,L(PA[key])])),
   phases:phases.map((p,i)=>{
-   const step=checklist?.[i];if(!step)return {title:L(p.title),body:L(p.body)};
+   const baseline=checklist?.[i],step=baseline?addCareerEvidenceToPhase(profileId,i,baseline):null;if(!step)return {title:L(p.title),body:L(p.body)};
    const links=step.links.flatMap(s=>{const url=safeUrl(s?.url);return url?[{url,label:L(s?.label)||L(s?.name)||s.url,external:url.startsWith('https:'),period:[s.cycle,s.checked||s.reviewed].filter(Boolean).join(' · ')}]:[]});
    const routes=step.routes.flatMap(id=>{const target=findById(tree,id);return target?[{url:hrefFor(target.node.profileId||target.node.id,lang),label:L(target.node.label)}]:[]});
    return {title:L(p.title),step:{when:L(step.when),tasks:step.steps.map(L),done:L(step.done),hasLinks:step.links.length>0,links,routes}};
@@ -165,7 +165,7 @@ function phaseList(phases,profileId){
  box.append(list);
  phases.forEach((p,i)=>{
   const li=h('li',null,'phase'),num=h('span',String(i+1),'phase-num'),details=h('details'),body=h('div',null,'phase-body');num.setAttribute('aria-hidden','true');details.open=i===0;
-  const step=checklist?.[i];
+  const baseline=checklist?.[i],step=baseline?addCareerEvidenceToPhase(profileId,i,baseline):null;
   if(step){
    const block=h('div',null,'phase-checklist');
    add(block,h('p',L(PA.when)+': '+L(step.when),'phase-when'),h('h3',L(PA.tasks)));
