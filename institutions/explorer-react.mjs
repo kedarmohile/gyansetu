@@ -1,9 +1,9 @@
 import {loadStateContacts,directoryContact,programmeContact,contactName,contactBlock} from './institution-contacts.mjs?v=1';
-import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=3';
+import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=4';
 import {combineFeeQuotes,fetchFRAFees,fetchCOMEDKFees} from './fee-evidence.mjs?v=20261226-2';
 import {RANKS} from './comedk-ranks.mjs?v=1';
 import {INTERNATIONAL} from './international-programmes.mjs?v=1';
-import {DOMESTIC_ADMISSIONS} from './domestic-admissions.mjs?v=4';
+import {DOMESTIC_ADMISSIONS} from './domestic-admissions.mjs?v=5';
 import {nationalManifest,districtRecords,official} from './national-directory.mjs';
 import {lookupPin,matchPinDistricts,validPin} from './pin-directory.mjs';
 import {React, createRoot} from "../assets/react-runtime.mjs";
@@ -27,7 +27,7 @@ function ProgrammeCard({r,f,chosen,full,onCompare,contacts}){
   h('details',null,h('summary',null,'Evidence & next steps'),
    r.amount!=null?h('p',null,'Fee observation: '+(r.kind||'published academic fee')+' · '+r.year+'. Hostel, food, transport and other charges may be extra.'):null,
    ...(r.ranks||[]).map((rank,i)=>h(React.Fragment,{key:'rank'+i},h('p',null,'COMEDK '+rank.year+' · Round '+rank.round+' · '+rank.category+' closing rank: '+rank.rank.toLocaleString('en-IN')),link(rank.source,'Official closing-rank report'))),
-   ...(r.requirements||[]).map((rule,i)=>h('p',{key:'rule'+i},(EXAMS[rule.exam]?.label||rule.exam)+': '+rule.min+(rule.components?' · '+Object.entries(rule.components).map(([k,v])=>k+' '+v).join(', '):'')+(rule.qualifier?' · '+rule.qualifier:'')+(rule.priorCycle?' · Prior cycle only':''))),
+   ...(r.requirements||[]).map((rule,i)=>h('p',{key:'rule'+i},(EXAMS[rule.exam]?.label||rule.exam)+': '+(rule.historicalRank?'2026 closing rank '+rule.max:rule.min)+(rule.components?' · '+Object.entries(rule.components).map(([k,v])=>k+' '+v).join(', '):'')+(rule.qualifier?' · '+rule.qualifier:'')+(rule.priorCycle?' · Prior cycle only':''))),
    r.note?h('p',null,r.note):null,link(r.source,r.country==='India'?(r.amount==null?'Official admission evidence':'Official fee / programme evidence'):'Official programme & admissions'),
    ...(r.additionalSources||[]).map((extra,i)=>typeof extra==='string'?link(extra,'Additional official source',i):extra.url?link(extra.url,extra.label||'Additional official source',i):null),
    r.country==='India'?h(React.Fragment,null,link(official.college,'Verify in AISHE'),link('../fees.html','Estimate total cost')):null))
@@ -51,7 +51,7 @@ function Explorer(){
   const fra=settled[0].status==='fulfilled'?settled[0].value.rows:[],comedk=settled[1].status==='fulfilled'?settled[1].value.records:[];
   setManifest(settled[2].status==='fulfilled'?settled[2].value:null);
   setRows(assembleRows(combineFeeQuotes({fra,comedk}),RANKS,INTERNATIONAL,DOMESTIC_ADMISSIONS));
-  setLoadNote((fra.length&&comedk.length?'Published fee snapshots loaded':'Some fee snapshots unavailable')+' · '+RANKS.length+' rank observations · '+DOMESTIC_ADMISSIONS.length+' domestic admission observations')
+  setLoadNote((fra.length&&comedk.length?'Published fee snapshots loaded':'Some fee snapshots unavailable')+' · '+(RANKS.length+DOMESTIC_ADMISSIONS.flatMap(r=>r.requirements).filter(q=>q.historicalRank).length)+' rank observations · '+DOMESTIC_ADMISSIONS.length+' domestic admission observations')
  });return()=>{active=false}},[]);
  const countries=[...new Set(rows.map(r=>r.country))].sort();
  const states=[...new Set([...rows.filter(x=>!f.country||x.country===f.country).map(r=>r.state).filter(Boolean),...(!f.country||f.country==='India'?(manifest?.kinds.college.states||[]).map(s=>s.name):[])])].sort();
@@ -118,3 +118,4 @@ function Explorer(){
  h('ul',{id:'directory-results'},...directoryResults.map((x,i)=>h('li',{key:x[0]+':'+i},contactName(h,directoryContact(x,f.state,districts[Number(district)]?.name,contacts[f.state])),' · '+x[0]+(x[2]?' · '+x[2]:''),contactBlock(h,directoryContact(x,f.state,districts[Number(district)]?.name,contacts[f.state]))))),h('a',{href:'directory.html'},'Open full college and school directory'))))
 }
 createRoot(document.querySelector('main')).render(h(Explorer));
+
