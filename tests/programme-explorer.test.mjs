@@ -39,6 +39,7 @@ test('all evidence IDs distinct and source links official HTTPS',()=>{
  assert.ok(INTERNATIONAL.every(r=>r.source.startsWith('https://')&&r.requirements.every(q=>validScore(q.exam,q.historicalRank?q.max:q.min))));
 });
 
+import {SOUTHWEST_ADMISSIONS} from '../institutions/southwest-admissions-2027.mjs';
 import {DOMESTIC_ADMISSIONS} from '../institutions/domestic-admissions.mjs';
 import {validComponent,COMPONENT_FIELDS} from '../institutions/explorer-core.mjs';
 import {readFileSync} from 'node:fs';
@@ -47,7 +48,7 @@ const vitBio=DOMESTIC_ADMISSIONS.find(r=>r.id==='vit-2027-vellore-biotech-pcb');
 const bits=DOMESTIC_ADMISSIONS.find(r=>r.id==='bits-2026-goa-cse');
 const pcm={physics:60,chemistry:60,mathematics:60};
 test('verified domestic evidence has distinct IDs and no invented fees',()=>{
- assert.equal(DOMESTIC_ADMISSIONS.length,54+NATIONAL_ADMISSIONS.length+JAC_ADMISSIONS.length);
+ assert.equal(DOMESTIC_ADMISSIONS.length,54+NATIONAL_ADMISSIONS.length+JAC_ADMISSIONS.length+SOUTHWEST_ADMISSIONS.length);
  assert.equal(new Set(DOMESTIC_ADMISSIONS.map(r=>r.id)).size,DOMESTIC_ADMISSIONS.length);
  assert.equal(assembleRows([],[],[],DOMESTIC_ADMISSIONS).length,DOMESTIC_ADMISSIONS.length);
  assert.ok(DOMESTIC_ADMISSIONS.every(r=>r.country==='India'&&(r.amount==null||(Number.isFinite(r.amount)&&r.amount>0&&r.kind))&&r.source.startsWith('https://')&&r.requirements.every(q=>validScore(q.exam,q.historicalRank?q.max:q.min))));
@@ -72,10 +73,10 @@ test('BITS prior cycle requirements are distinguishable and all three subjects m
 test('domestic streams, geography, matches and missing fee controls',()=>{
  const d=DOMESTIC_ADMISSIONS;
  assert.equal(filterRows(d,{country:'India',state:'Goa',stream:'engineering',exam:'pcm',score:75,components:pcm,onlyMatches:true}).length,1);
- assert.equal(filterRows(d,{country:'India',state:'Goa',stream:'engineering',exam:'pcm',score:74,components:pcm,includeBelow:false}).length,0);
+ assert.deepEqual(filterRows(d,{country:'India',state:'Goa',stream:'engineering',exam:'pcm',score:74,components:pcm,includeBelow:false}).map(r=>r.id),['xaviers-goa-2026-bca']);
  assert.equal(filterRows(d,{stream:'school'}).length,0);
- assert.equal(filterRows(d,{budget:100000,includeUnknownFee:false}).length,5+NATIONAL_ADMISSIONS.filter(r=>Number.isFinite(r.amount)&&r.amount<=100000).length);
- assert.equal(filterRows(d,{budget:100000,includeUnknownFee:true}).length,35+NATIONAL_ADMISSIONS.filter(r=>!Number.isFinite(r.amount)||r.amount<=100000).length+JAC_ADMISSIONS.length);
+ assert.equal(filterRows(d,{budget:100000,includeUnknownFee:false}).length,5+NATIONAL_ADMISSIONS.filter(r=>Number.isFinite(r.amount)&&r.amount<=100000).length+SOUTHWEST_ADMISSIONS.filter(r=>Number.isFinite(r.amount)&&r.amount<=100000).length);
+ assert.equal(filterRows(d,{budget:100000,includeUnknownFee:true}).length,35+NATIONAL_ADMISSIONS.filter(r=>!Number.isFinite(r.amount)||r.amount<=100000).length+JAC_ADMISSIONS.length+SOUTHWEST_ADMISSIONS.filter(r=>!Number.isFinite(r.amount)||r.amount<=100000).length);
  assert.equal(scoreStatus(d.find(r=>r.id==='mahe-met-manipal'),{exam:'pcm',score:50}),'minimum-met');
  assert.equal(scoreStatus(d.find(r=>r.id==='srm-2027-engineering'),{exam:'pcm',score:60}),'minimum-met');
 });
@@ -165,4 +166,35 @@ test('every stream exam maps to a score definition; GPA and CGPA use distinct sc
  for(const stream of Object.keys(STREAMS)) for(const exam of examsFor(stream)) assert.ok(EXAMS[exam], 'Missing exam definition '+stream+'/'+exam);
  assert.equal(validScore('gpa',4),true);assert.equal(validScore('gpa',4.1),false);
  assert.equal(validScore('cgpa',10),true);assert.equal(validScore('cgpa',10.1),false);
+});
+
+
+test('southwest current tuition evidence is scoped to programme and board marks',()=>{
+ const rows=SOUTHWEST_ADMISSIONS.filter(r=>r.id.startsWith('kju-2027-'));
+ assert.equal(rows.length,50);
+ assert.ok(rows.every(r=>r.year==='2027-28'&&r.amount>0&&r.note.includes('not a selection cutoff')));
+ const art=rows.find(r=>r.id==='kju-2027-ba-history-political-science');
+ assert.equal(art.amount,71000);
+ assert.equal(scoreStatus(art,{exam:'board',score:39.9}),'below-minimum');
+ assert.equal(scoreStatus(art,{exam:'board',score:40}),'minimum-met');
+ assert.equal(scoreStatus(art,{exam:'pcm',score:90}),'unknown');
+ const avi=rows.find(r=>r.id==='kju-2027-bba-aviation-management');
+ assert.equal(avi.amount,151000);
+ assert.match(avi.note,/not pilot licence/);
+ const sci=rows.find(r=>r.id==='kju-2027-bsc-computer-science-mathematics');
+ assert.match(sci.note,/Mathematics required/);
+ assert.equal(sci.amount,71000);
+ assert.equal(filterRows(rows,{budget:100000,includeUnknownFee:false}).length,12);
+});
+test('Goa historical fees remain transparent but not numeric current-year price matches',()=>{
+ const rows=SOUTHWEST_ADMISSIONS.filter(r=>r.state==='Goa');
+ assert.equal(rows.length,6);
+ assert.ok(rows.every(r=>r.year==='2026-27'&&r.amount===undefined&&r.requirements.length===0));
+ assert.equal(filterRows(rows,{budget:100000,includeUnknownFee:false}).length,0);
+ const x=rows.find(r=>r.id==='xaviers-goa-2026-bca');
+ assert.match(x.note,/57,494/);
+ assert.equal(scoreStatus(x,{exam:'board',score:80}),'unknown');
+ const ihm=rows.find(r=>r.id==='ihm-goa-2026-bsc-hha');
+ assert.match(ihm.note,/96,500/);assert.match(ihm.note,/98,055/);
+ assert.match(ihm.note,/Uniforms/);
 });
