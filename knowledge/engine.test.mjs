@@ -22,3 +22,9 @@ test('no auto-resolved status without confirmation',()=>{assert.equal(resolution
 test('dated notices expire and do not reappear',()=>{assert(NOTICES.length>=3);const n=NOTICES[0];assert(freshNotices('defence',Date.parse('2026-12-21T12:00:00+05:30')).some(x=>x.id===n.id));assert(!freshNotices('defence',Date.parse('2026-12-23T00:00:00+05:30')).some(x=>x.id===n.id));for(const item of NOTICES){assert(SOURCES[item.source]);assert(Date.parse(item.expires)<Date.parse(item.deadline||item.eventDate));}});
 test('browser reference is fixed-format, no private input',()=>assert.equal(makeReference(Uint8Array.from([0,16,32,64,128,255])),'GS-0010204080FF'));
 test('source registry contains only relative project links or HTTPS',()=>{for(const s of Object.values(SOURCES))assert(s.kind==='project'||s.url.startsWith('https://'));});
+
+test('NSP current-cycle notices have a bounded same-day freshness and never imply verification extension',()=>{
+ const ids=['nsp-aicte-pragati','nsp-aicte-saksham','nsp-aicte-swanath','nsp-ugc-pg','nsp-csss','nsp-icar'];
+ const on=freshNotices('scholarship',Date.parse('2026-12-27T18:00:00+05:30'));
+ for(const id of ids){const item=on.find(n=>n.id===id);assert(item);assert.equal(item.deadline,'2026-12-31');assert.equal(item.source,'nsp');assert(!freshNotices('scholarship',Date.parse('2026-12-28T00:00:00+05:30')).some(n=>n.id===id));}
+});
