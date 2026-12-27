@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {assembleRows,filterRows,scoreStatus,streamFor,examsFor,validScore} from '../institutions/explorer-core.mjs';
+import {assembleRows,filterRows,scoreStatus,streamFor,examsFor,validScore,EXAMS,STREAMS} from '../institutions/explorer-core.mjs';
 import {RANKS} from '../institutions/comedk-ranks.mjs';
 import {INTERNATIONAL} from '../institutions/international-programmes.mjs';
 const r=RANKS.find(r=>r.code==='E095'&&r.courseCode==='CS');
@@ -36,7 +36,7 @@ test('score scales and pathway defaults',()=>{
 test('all evidence IDs distinct and source links official HTTPS',()=>{
  assert.equal(new Set(RANKS.map(r=>[r.code,r.courseCode,r.category].join('|'))).size,RANKS.length);assert.equal(new Set(INTERNATIONAL.map(r=>r.id)).size,INTERNATIONAL.length);
  assert.ok(RANKS.every(r=>r.rank>0&&r.source.startsWith('https://comedk.org/')));
- assert.ok(INTERNATIONAL.every(r=>r.source.startsWith('https://')&&r.requirements.every(q=>validScore(q.exam,q.min))));
+ assert.ok(INTERNATIONAL.every(r=>r.source.startsWith('https://')&&r.requirements.every(q=>validScore(q.exam,q.historicalRank?q.max:q.min))));
 });
 
 import {DOMESTIC_ADMISSIONS} from '../institutions/domestic-admissions.mjs';
@@ -47,11 +47,11 @@ const vitBio=DOMESTIC_ADMISSIONS.find(r=>r.id==='vit-2027-vellore-biotech-pcb');
 const bits=DOMESTIC_ADMISSIONS.find(r=>r.id==='bits-2026-goa-cse');
 const pcm={physics:60,chemistry:60,mathematics:60};
 test('verified domestic evidence has distinct IDs and no invented fees',()=>{
- assert.equal(DOMESTIC_ADMISSIONS.length,54);
- assert.equal(new Set(DOMESTIC_ADMISSIONS.map(r=>r.id)).size,54);
- assert.equal(assembleRows([],[],[],DOMESTIC_ADMISSIONS).length,54);
- assert.ok(DOMESTIC_ADMISSIONS.every(r=>r.country==='India'&&(r.amount==null||(Number.isFinite(r.amount)&&r.amount>0&&r.kind))&&r.source.startsWith('https://')&&r.requirements.every(q=>validScore(q.exam,q.min))));
- assert.equal(DOMESTIC_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length,8);
+ assert.equal(DOMESTIC_ADMISSIONS.length,54+NATIONAL_ADMISSIONS.length+JAC_ADMISSIONS.length);
+ assert.equal(new Set(DOMESTIC_ADMISSIONS.map(r=>r.id)).size,DOMESTIC_ADMISSIONS.length);
+ assert.equal(assembleRows([],[],[],DOMESTIC_ADMISSIONS).length,DOMESTIC_ADMISSIONS.length);
+ assert.ok(DOMESTIC_ADMISSIONS.every(r=>r.country==='India'&&(r.amount==null||(Number.isFinite(r.amount)&&r.amount>0&&r.kind))&&r.source.startsWith('https://')&&r.requirements.every(q=>validScore(q.exam,q.historicalRank?q.max:q.min))));
+ assert.equal(DOMESTIC_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length,9);
 });
 test('VIT 2027 uses exact subject combination with required mathematics or biology',()=>{
  assert.equal(scoreStatus(vit,{exam:'pcm',score:60,components:{mathematics:50}}),'minimum-met');
@@ -74,8 +74,8 @@ test('domestic streams, geography, matches and missing fee controls',()=>{
  assert.equal(filterRows(d,{country:'India',state:'Goa',stream:'engineering',exam:'pcm',score:75,components:pcm,onlyMatches:true}).length,1);
  assert.equal(filterRows(d,{country:'India',state:'Goa',stream:'engineering',exam:'pcm',score:74,components:pcm,includeBelow:false}).length,0);
  assert.equal(filterRows(d,{stream:'school'}).length,0);
- assert.equal(filterRows(d,{budget:100000,includeUnknownFee:false}).length,5);
- assert.equal(filterRows(d,{budget:100000,includeUnknownFee:true}).length,35);
+ assert.equal(filterRows(d,{budget:100000,includeUnknownFee:false}).length,5+NATIONAL_ADMISSIONS.filter(r=>Number.isFinite(r.amount)&&r.amount<=100000).length);
+ assert.equal(filterRows(d,{budget:100000,includeUnknownFee:true}).length,35+NATIONAL_ADMISSIONS.filter(r=>!Number.isFinite(r.amount)||r.amount<=100000).length+JAC_ADMISSIONS.length);
  assert.equal(scoreStatus(d.find(r=>r.id==='mahe-met-manipal'),{exam:'pcm',score:50}),'minimum-met');
  assert.equal(scoreStatus(d.find(r=>r.id==='srm-2027-engineering'),{exam:'pcm',score:60}),'minimum-met');
 });
@@ -129,4 +129,40 @@ test('programme filters cover agriculture, design, hospitality and pharmacy cons
  const nursing=DOMESTIC_ADMISSIONS.find(r=>r.id==='msruas-2026-bsc-nursing');
  assert.equal(nursing.amount,undefined);
  assert.equal(scoreStatus(nursing,{exam:'pcb',score:45}),'prior-cycle-minimum-met');
+});
+
+
+import {NATIONAL_ADMISSIONS,JAC_ADMISSIONS} from '../institutions/national-admissions-2027.mjs';
+
+test('official KIIT tuition normalisation preserves annual medical and diploma quotes',()=>{
+ const get=id=>NATIONAL_ADMISSIONS.find(r=>r.id===id);
+ assert.equal(get('kiit-2027-btech-cse').amount,440000);
+ assert.equal(get('kiit-2027-bsc-nursing').amount,160000);
+ assert.equal(get('kiit-2027-dpharm').amount,75000);
+ assert.equal(get('kiit-2027-mbbs').amount,2250000);
+ assert.equal(get('sharda-2027-cse').amount,295000);
+ assert.equal(scoreStatus(get('kiit-2027-btech-cse'),{exam:'pcm',score:60}),'minimum-met');
+ assert.equal(scoreStatus(get('kiit-2027-btech-cse'),{exam:'board',score:98}),'unknown');
+ assert.equal(scoreStatus(get('kiit-2027-msc-nursing'),{exam:'gradPercent',score:54}),'below-minimum');
+ assert.equal(scoreStatus(get('kiit-2027-mca'),{exam:'gradPercent',score:50}),'minimum-met');
+ assert.equal(scoreStatus(get('kiit-2027-mca'),{exam:'board',score:80}),'unknown');
+ assert.equal(scoreStatus(get('cotton-2026-bca'),{exam:'board',score:60}),'prior-cycle-minimum-met');
+});
+test('JAC Delhi Round 4 cutoffs compare lower CRL to region-specific historical evidence',()=>{
+ const c=JAC_ADMISSIONS.find(r=>r.id==='jac-2026-dtu-cse');
+ assert.equal(JAC_ADMISSIONS.length,36);
+ assert.equal(JAC_ADMISSIONS.flatMap(r=>r.requirements).length,72);
+ assert.equal(scoreStatus(c,{exam:'jacDelhiGen',score:14806}),'historical-match');
+ assert.equal(scoreStatus(c,{exam:'jacDelhiGen',score:14807}),'outside-historical');
+ assert.equal(scoreStatus(c,{exam:'jacOutsideDelhiGen',score:7060}),'historical-match');
+ assert.equal(scoreStatus(c,{exam:'jacOutsideDelhiGen',score:7061}),'outside-historical');
+ assert.equal(scoreStatus(c,{exam:'jeeMain',score:1}),'unknown');
+ assert.equal(scoreStatus(c,{exam:'jacDelhiGen',score:1.5}),'invalid');
+ assert.ok(examsFor('engineering').includes('jacOutsideDelhiGen'));
+});
+
+test('every stream exam maps to a score definition; GPA and CGPA use distinct scales',()=>{
+ for(const stream of Object.keys(STREAMS)) for(const exam of examsFor(stream)) assert.ok(EXAMS[exam], 'Missing exam definition '+stream+'/'+exam);
+ assert.equal(validScore('gpa',4),true);assert.equal(validScore('gpa',4.1),false);
+ assert.equal(validScore('cgpa',10),true);assert.equal(validScore('cgpa',10.1),false);
 });

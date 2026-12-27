@@ -1,9 +1,9 @@
 import {loadStateContacts,directoryContact,programmeContact,contactDOM} from './institution-contacts.mjs?v=1';
-import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=3';
+import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=4';
 import {combineFeeQuotes,fetchFRAFees,fetchCOMEDKFees} from './fee-evidence.mjs?v=20261226-2';
 import {RANKS} from './comedk-ranks.mjs?v=1';
 import {INTERNATIONAL} from './international-programmes.mjs?v=1';
-import {DOMESTIC_ADMISSIONS} from './domestic-admissions.mjs?v=4';
+import {DOMESTIC_ADMISSIONS} from './domestic-admissions.mjs?v=5';
 import {nationalManifest,districtRecords,official} from './national-directory.mjs';
 import {lookupPin,matchPinDistricts,validPin} from './pin-directory.mjs';
 const $=id=>document.getElementById(id), el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
@@ -45,7 +45,7 @@ function card(r,f){
  const details=el('details');details.append(el('summary','Evidence & next steps'));
  if(r.amount!=null)details.append(el('p','Fee observation: '+(r.kind||'published academic fee')+' · '+r.year+'. Hostel, food, transport and other charges may be extra.'));
  for(const rank of r.ranks||[])details.append(el('p','COMEDK '+rank.year+' · Round '+rank.round+' · '+rank.category+' closing rank: '+rank.rank.toLocaleString('en-IN')),link(rank.source,'Official closing-rank report'));
- for(const rule of r.requirements||[])details.append(el('p', (EXAMS[rule.exam]?.label||rule.exam)+': '+rule.min+(rule.components?' · '+Object.entries(rule.components).map(([k,v])=>k+' '+v).join(', '):'')+(rule.qualifier?' · '+rule.qualifier:'')+(rule.priorCycle?' · Prior cycle only':'')));
+ for(const rule of r.requirements||[])details.append(el('p', (EXAMS[rule.exam]?.label||rule.exam)+': '+(rule.historicalRank?'2026 closing rank '+rule.max:rule.min)+(rule.components?' · '+Object.entries(rule.components).map(([k,v])=>k+' '+v).join(', '):'')+(rule.qualifier?' · '+rule.qualifier:'')+(rule.priorCycle?' · Prior cycle only':'')));
  if(r.note)details.append(el('p',r.note));details.append(link(r.source,r.country==='India'?(r.amount==null?'Official admission evidence':'Official fee / programme evidence'):'Official programme & admissions'));
  for(const extra of r.additionalSources||[]){if(typeof extra==='string')details.append(link(extra,'Additional official source'));else if(extra.url)details.append(link(extra.url,extra.label||'Additional official source'))}
  if(r.country==='India')details.append(link(official.college,'Verify in AISHE'),link('../fees.html','Estimate total cost'));
@@ -78,4 +78,5 @@ updateLists();districts();examOptions();render();
 const settled=await Promise.allSettled([fetchFRAFees(),fetchCOMEDKFees(),nationalManifest()]);
 const fra=settled[0].status==='fulfilled'?settled[0].value.rows:[],comedk=settled[1].status==='fulfilled'?settled[1].value.records:[];
 manifest=settled[2].status==='fulfilled'?settled[2].value:null;
-rows=assembleRows(combineFeeQuotes({fra,comedk}),RANKS,INTERNATIONAL,DOMESTIC_ADMISSIONS);loadNote=(fra.length&&comedk.length?'Published fee snapshots loaded':'Some fee snapshots unavailable')+' · '+RANKS.length+' rank observations · '+DOMESTIC_ADMISSIONS.length+' domestic admission observations';updateLists();districts();render();
+rows=assembleRows(combineFeeQuotes({fra,comedk}),RANKS,INTERNATIONAL,DOMESTIC_ADMISSIONS);loadNote=(fra.length&&comedk.length?'Published fee snapshots loaded':'Some fee snapshots unavailable')+' · '+(RANKS.length+DOMESTIC_ADMISSIONS.flatMap(r=>r.requirements).filter(q=>q.historicalRank).length)+' rank observations · '+DOMESTIC_ADMISSIONS.length+' domestic admission observations';updateLists();districts();render();
+
