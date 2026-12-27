@@ -43,6 +43,17 @@ class FeeSourceTests(unittest.TestCase):
             with self.subTest(raw=raw[:100]), self.assertRaises(m.InvalidSource):
                 m.parse_fra_html(raw, 1)
 
+    def test_interim_status_is_reported_not_published(self):
+        rows = [row(), row(2, 'EN1002'), row(3, 'EN1003')]
+        interim = list(rows[1]); interim[5] = 'Interim Order of High Court'; rows[1] = interim
+        x = m.parse_fra_report(rows_html(rows), 1)
+        self.assertEqual(x['sourceRows'], 3)
+        self.assertEqual([r['code'] for r in x['rows']], ['EN1001', 'EN1003'])
+        self.assertEqual(x['excludedByStatus'], [{'code': 'EN1002', 'status': 'Interim Order of High Court', 'meeting': '2026-03-02'}])
+        interim[5] = 'Unknown Status'
+        with self.assertRaises(m.InvalidSource):
+            m.parse_fra_report(rows_html(rows), 1)
+
     def test_missing_table_rows_fail_not_zero(self):
         with self.assertRaises(m.InvalidSource):
             m.parse_fra_html(rows_html([row()]), 250)
