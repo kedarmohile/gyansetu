@@ -5,12 +5,15 @@ const url=process.env.CALENDAR_TEST_URL||'http://127.0.0.1:8766/opportunities.ht
 try{
  for(const width of [1440,1024,768,390,320]){
   const page=await browser.newPage({viewport:{width,height:900},acceptDownloads:true});
-  await page.clock.install({time:new Date('2026-12-25T05:00:00Z')});
+  await page.clock.install({time:new Date('2026-12-27T05:00:00Z')});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url+'?lang=en');
   await page.locator('.cal-card').first().waitFor();
-  assert.equal(await page.locator('.cal-card').count(),57);
+  assert.equal(await page.locator('.cal-card').count(),63);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await page.locator('#category').selectOption('scholarships');
+  await page.locator('#type').selectOption('application');
+  assert.equal(await page.locator('.cal-card').count(),6);
   await page.locator('#category').selectOption('business');
   await page.locator('#type').selectOption('counselling');
   assert.equal(await page.locator('.cal-card').count(),2);
