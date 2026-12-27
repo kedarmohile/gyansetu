@@ -1,4 +1,4 @@
-import {NATIONAL_FEE_QUOTES,NATIONAL_COST_RECORDS} from './national-fee-evidence-2027.mjs?v=20261227-1';
+import {NATIONAL_FEE_QUOTES,NATIONAL_COST_RECORDS} from './national-fee-evidence-2027.mjs?v=20261227-2';
 export {NATIONAL_COST_RECORDS};
 import {GOA_FEE_QUOTES} from './goa-fees.mjs?v=20261224-1';
 // Reviewed official observations, not institution availability or personal eligibility.
@@ -48,4 +48,5 @@ export async function fetchCOMEDKFees(fetcher=fetch){
 export function combineFeeQuotes({fra=[],comedk=[]}={}){
  return [...FEE_QUOTES.filter(r=>!comedk.length||!r.id.startsWith('comedk26-')),...fra,...comedk];
 }
+
 
