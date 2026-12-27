@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {assembleRows,filterRows,scoreStatus,streamFor,examsFor,validScore} from '../institutions/explorer-core.mjs';
+import {assembleRows,filterRows,scoreStatus,streamFor,examsFor,validScore,EXAMS,STREAMS} from '../institutions/explorer-core.mjs';
 import {RANKS} from '../institutions/comedk-ranks.mjs';
 import {INTERNATIONAL} from '../institutions/international-programmes.mjs';
 const r=RANKS.find(r=>r.code==='E095'&&r.courseCode==='CS');
@@ -159,4 +159,10 @@ test('JAC Delhi Round 4 cutoffs compare lower CRL to region-specific historical 
  assert.equal(scoreStatus(c,{exam:'jeeMain',score:1}),'unknown');
  assert.equal(scoreStatus(c,{exam:'jacDelhiGen',score:1.5}),'invalid');
  assert.ok(examsFor('engineering').includes('jacOutsideDelhiGen'));
+});
+
+test('every stream exam maps to a score definition; GPA and CGPA use distinct scales',()=>{
+ for(const stream of Object.keys(STREAMS)) for(const exam of examsFor(stream)) assert.ok(EXAMS[exam], 'Missing exam definition '+stream+'/'+exam);
+ assert.equal(validScore('gpa',4),true);assert.equal(validScore('gpa',4.1),false);
+ assert.equal(validScore('cgpa',10),true);assert.equal(validScore('cgpa',10.1),false);
 });
