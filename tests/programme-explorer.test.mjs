@@ -143,6 +143,9 @@ test('official KIIT tuition normalisation preserves annual medical and diploma q
  assert.equal(get('sharda-2027-cse').amount,295000);
  assert.equal(scoreStatus(get('kiit-2027-btech-cse'),{exam:'pcm',score:60}),'minimum-met');
  assert.equal(scoreStatus(get('kiit-2027-btech-cse'),{exam:'board',score:98}),'unknown');
+ assert.equal(scoreStatus(get('kiit-2027-msc-nursing'),{exam:'gradPercent',score:54}),'below-minimum');
+ assert.equal(scoreStatus(get('kiit-2027-mca'),{exam:'gradPercent',score:50}),'minimum-met');
+ assert.equal(scoreStatus(get('kiit-2027-mca'),{exam:'board',score:80}),'unknown');
  assert.equal(scoreStatus(get('cotton-2026-bca'),{exam:'board',score:60}),'prior-cycle-minimum-met');
 });
 test('JAC Delhi Round 4 cutoffs compare lower CRL to region-specific historical evidence',()=>{
