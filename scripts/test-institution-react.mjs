@@ -79,6 +79,11 @@ test('programme explorer: path preset, score validation, component requirements,
  assert.match(H.text(H.x('directory-results')),/Get travel distance & directions/);
  assert.ok(!requests.some(x=>x.includes('google.com/maps/dir')), 'Maps not contacted before click');
  H.change('pin','590002');assert.doesNotMatch(H.text(H.x('directory-results')),/Get travel distance & directions/);
+ await H.click('reset');H.change('stream','aviation');H.change('query','Indira Gandhi');H.change('budget','1000');
+ assert.match(H.text(H.draw()),/Other published cost schedules/);
+ assert.match(H.text(H.draw()),/55,00,000/);
+ assert.match(H.text(H.draw()),/full course/);
+ assert.match(H.text(H.draw()),/not filtered by the annual fee budget/);
 });
 
 test('regional admissions: official published board minimum and annual fee filter; prior cycle and pass-only evidence stay distinct',async()=>{

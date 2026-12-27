@@ -1,6 +1,6 @@
 import {loadStateContacts,directoryContact,programmeContact,contactName,contactBlock} from './institution-contacts.mjs?v=2';
 import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=5';
-import {combineFeeQuotes,fetchFRAFees,fetchCOMEDKFees} from './fee-evidence.mjs?v=20261226-2';
+import {combineFeeQuotes,fetchFRAFees,fetchCOMEDKFees,NATIONAL_COST_RECORDS} from './fee-evidence.mjs?v=20261227-fee2';
 import {RANKS} from './comedk-ranks.mjs?v=1';
 import {INTERNATIONAL} from './international-programmes.mjs?v=1';
 import {DOMESTIC_ADMISSIONS} from './domestic-admissions.mjs?v=7';
@@ -18,6 +18,19 @@ const link=(url,label,key)=>h(SafeLink,{key,url},label);
 const meta=(txt)=>h('div',{className:'meta'},txt);
 const observationKey=r=>JSON.stringify([r.country,r.state,r.institution,r.program,r.year,r.amount,r.route,r.source,r.kind]);
 function DirectionsLink({pin,contact,state,country='India'}){const url=pinRouteUrl(pin,contact,state,country);return url?h('button',{type:'button',className:'subtle',onClick:()=>window.open(url,'_blank','noopener,noreferrer')},'Get travel distance & directions (Maps)'):null}
+const moneyINR=n=>'₹'+n.toLocaleString('en-IN');
+const componentLabel=k=>k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,x=>x.toUpperCase());
+function FeeComponents({components}){
+ const entries=Object.entries(components||{}).filter(([,v])=>Number.isFinite(v)&&v>=0);
+ return entries.length?h('div',{className:'info'},h('strong',null,'Published cost components'),h('p',{className:'small'},'Some amounts are deposits, alternative quotas or recurring charges; do not add blindly.'),h('dl',null,...entries.map(([k,v])=>h('div',{key:k},h('dt',null,componentLabel(k)),h('dd',null,moneyINR(v)))))):null
+}
+function ScopedCosts({f}){
+ if(f.country&&f.country!=='India')return null;
+ const records=filterRows(NATIONAL_COST_RECORDS.map(r=>({...r,country:'India',streams:r.id.includes('igrua')?['aviation']:undefined})),{...f,budget:'',exam:'',score:'',onlyMatches:false,includeBelow:true,sort:'name'});
+ if(!records.length)return null;
+ return h('section',{id:'scoped-costs',className:'directory'},h('h2',null,'Other published cost schedules'),h('p',null,'Admission cash, combined fees and full-course charges are not annual tuition. These figures are not filtered by the annual fee budget or by marks. Verify dates, selection rules and additional charges.'),
+ ...records.map(r=>h('details',{key:r.id,className:'college'},h('summary',null,r.institution+' · '+r.program+' · '+moneyINR(r.amount)+' ('+r.period+')'),h('p',null,r.year+' · '+r.route),h('p',null,r.note),h(FeeComponents,{components:r.components}),link(r.source,'Official published cost schedule'))))
+}
 function ProgrammeCard({r,f,chosen,full,onCompare,contacts,routePin}){
  const contact=programmeContact(r,contacts);
 
@@ -29,7 +42,7 @@ function ProgrammeCard({r,f,chosen,full,onCompare,contacts,routePin}){
    r.amount!=null?h('p',null,'Fee observation: '+(r.kind||'published academic fee')+' · '+r.year+'. Hostel, food, transport and other charges may be extra.'):null,
    ...(r.ranks||[]).map((rank,i)=>h(React.Fragment,{key:'rank'+i},h('p',null,'COMEDK '+rank.year+' · Round '+rank.round+' · '+rank.category+' closing rank: '+rank.rank.toLocaleString('en-IN')),link(rank.source,'Official closing-rank report'))),
    ...(r.requirements||[]).map((rule,i)=>h('p',{key:'rule'+i},(EXAMS[rule.exam]?.label||rule.exam)+': '+(rule.historicalRank?'2026 closing rank '+rule.max:rule.min)+(rule.components?' · '+Object.entries(rule.components).map(([k,v])=>k+' '+v).join(', '):'')+(rule.qualifier?' · '+rule.qualifier:'')+(rule.priorCycle?' · Prior cycle only':''))),
-   r.note?h('p',null,r.note):null,link(r.source,r.country==='India'?(r.amount==null?'Official admission evidence':'Official fee / programme evidence'):'Official programme & admissions'),
+   h(FeeComponents,{components:r.components}),r.note?h('p',null,r.note):null,link(r.source,r.country==='India'?(r.amount==null?'Official admission evidence':'Official fee / programme evidence'):'Official programme & admissions'),
    ...(r.additionalSources||[]).map((extra,i)=>typeof extra==='string'?link(extra,'Additional official source',i):extra.url?link(extra.url,extra.label||'Additional official source',i):null),
    r.country==='India'?h(React.Fragment,null,link(official.college,'Verify in AISHE'),link('../fees.html','Estimate total cost')):null))
 }
@@ -113,7 +126,7 @@ function Explorer(){
  ].map(([name,render])=>h('tr',{key:name},h('th',{scope:'row'},name),...comparison.map(r=>h('td',{key:observationKey(r)},render(r)))))))):null),
  h('div',{id:'results'},hits.length?hits.slice(0,limit).map((r,i)=>h(ProgrammeCard,{key:[r.country,r.state,r.institution,r.program,r.year,r.amount,i].join('|'),r,f,routePin,contacts:contacts[r.state],chosen:comparison.some(x=>observationKey(x)===observationKey(r)),full:comparison.length>=3,onCompare:()=>toggleComparison(r)})):h('p',{className:'info'},invalid||budgetInvalid?'Correct the filters to see results.':'No published observations match these filters. Broaden your search or use the nationwide directory.')),
  h('button',{id:'more',type:'button',hidden:hits.length<=limit,onClick:()=>setLimit(n=>n+24)},'Show more programmes'),
- h('section',{className:'directory'},h('h2',null,'Explore the nationwide directory'),h('p',null,'These institutions have directory records, not verified programme eligibility. Use state, district or PIN to browse colleges and schools independently.'),
+ h(ScopedCosts,{f}),h('section',{className:'directory'},h('h2',null,'Explore the nationwide directory'),h('p',null,'These institutions have directory records, not verified programme eligibility. Use state, district or PIN to browse colleges and schools independently.'),
  label('District',select('district',district,event=>{clearDirectory();setDistrict(event.target.value)},[option('',stateRecord?'Choose district':'Choose a state first'),...districts.map((d,i)=>option(String(i),d.name+' ('+d.count+')'))])),
  h('button',{id:'load-district',type:'button',disabled:!stateRecord,onClick:()=>loadDistrict(district===''?null:districts[Number(district)])},'Load college records'),h('p',{id:'district-status',role:'status'},districtStatus),
  h('ul',{id:'directory-results'},...directoryResults.map((x,i)=>h('li',{key:x[0]+':'+i},contactName(h,directoryContact(x,f.state,districts[Number(district)]?.name,contacts[f.state])),' · '+x[0]+(x[2]?' · '+x[2]:''),contactBlock(h,directoryContact(x,f.state,districts[Number(district)]?.name,contacts[f.state])),h(DirectionsLink,{pin:routePin,contact:directoryContact(x,f.state,districts[Number(district)]?.name,contacts[f.state]),state:f.state})))),h('a',{href:'directory.html'},'Open full college and school directory'))))

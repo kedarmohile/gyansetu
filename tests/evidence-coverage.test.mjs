@@ -21,8 +21,10 @@ test('deduplicates page anchors without collapsing records',()=>{
 });
 test('live repository report covers all data families without inventing bulk totals',()=>{
  const r=buildReport(now);
- assert.equal(Object.keys(r.datasets).length,9);
- assert.ok(r.datasets.domesticAdmissions.records>100);
+ assert.equal(Object.keys(r.datasets).length,10);
+ assert.ok(r.datasets.domesticAdmissions.records>=237);
+ assert.ok(r.datasets.embeddedFees.records>=313);
+ assert.ok(r.datasets.otherCostSchedules.records>=6);
  assert.ok(r.datasets.officialContacts.records>50);
  assert.ok(r.examPackCount>=30);
  assert.ok(r.pathwayEvidenceKeys.length>30);
