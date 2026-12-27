@@ -1,3 +1,4 @@
+import {HOSPITALITY_FEE_QUOTES,HOSPITALITY_MARITIME_COSTS} from './hospitality-maritime-fees-2027.mjs?v=20261227-1';
 import {FRA_HEALTH_ROWS} from './fra-health-2027.mjs?v=20261227-1';
 
 // Official published observations, not a quote to a specific applicant. INR, no guessed fees.
@@ -33,10 +34,11 @@ const curated=[
  q('national-kmu-vet-26','K.M. University, Mathura','Uttar Pradesh','BVSc & AH','Published fee',733333,kmu,'Yearly tuition; university publishes 4.5-year tuition ₹3,300,000. One-year internship follows; optional hostel annual ₹155,555 non-AC or ₹250,000 AC.',{tuition:733333,full4Point5YearTuition:3300000,optionalHostelAnnualNonAC:155555,optionalHostelAnnualAC:250000}),
 ];
 const streamsFor=(p)=> /llb/i.test(p)?['law']:/mbbs|bds|bams|bhms/i.test(p)?['medical']:/nursing/i.test(p)?['nursing']:/agriculture|bvsc/i.test(p)?['agriculture']:/^BA(?!B)|^BSW/i.test(p)?['arts']:/^BCom|^BBA/i.test(p)?['business']:/^BCA|^BCS|computer science/i.test(p)?['sciences','engineering']:/^BSc/i.test(p)?['sciences']:undefined;
-export const NATIONAL_FEE_QUOTES=Object.freeze([...fra,...curated].map(r=>({...r,streams:streamsFor(r.program)})));
+export const NATIONAL_FEE_QUOTES=Object.freeze([...fra,...curated,...HOSPITALITY_FEE_QUOTES].map(r=>({...r,streams:r.streams||streamsFor(r.program)})));
 const cost=(id,institution,state,program,route,period,amount,source,note,components,extra={})=>({id,institution,state,program,route,period,amount,source,note,components,year,currency:'INR',...extra});
 // Scope-specific evidence must NEVER be combined with annual fee results without normalization.
 export const NATIONAL_COST_RECORDS=Object.freeze([
+ ...HOSPITALITY_MARITIME_COSTS,
  cost('national-nlsiu-law-27','National Law School of India University, Bengaluru','Karnataka','BA LLB (Hons)','General','published combined fee incl. deposits',538000,'https://www.nls.ac.in/programme/ba-llb-hons/','Published 2027–28 UG total including refundable deposits (subject to approvals); SC/ST total ₹532,000. Do not classify as annual tuition alone.',{scStPublishedTotal:532000},{year:'2027-28'}),
  cost('national-pjtau-agri-rq-26','Professor Jayashankar Telangana Agricultural University','Telangana','BSc (Hons) Agriculture','Regular quota','at admission',50740,pjtau,'Counselling schedule: tuition per semester ₹12,950, other special fee ₹13,990 (recurrence not specified). Hostel establishment fee and rent included in due-at-admission total; actual mess and further semester charges extra.',{semesterTuition:12950,otherSpecialFee:13990,refundableLibraryDeposit:2500,refundableLabDeposit:2500,hostelDeposit:5500,messAdvance:5500,hostelEstablishment:6000,hostelSemesterRent:1800}),
  cost('national-pjtau-agri-sq-26','Professor Jayashankar Telangana Agricultural University','Telangana','BSc (Hons) Agriculture','Special quota','at admission',112790,pjtau,'Special quota counselling schedule: tuition per semester ₹75,000; actual mess and further semester charges extra.',{semesterTuition:75000,otherSpecialFee:13990,refundableLibraryDeposit:2500,refundableLabDeposit:2500,hostelDeposit:5500,messAdvance:5500,hostelEstablishment:6000,hostelSemesterRent:1800}),
