@@ -76,6 +76,9 @@ test('programme explorer: path preset, score validation, component requirements,
  await H.click('compare-clear');assert.match(H.text(H.x('programme-compare')),/0 \/ 3 selected/);
  H.change('pin','590001');await H.click('pin-find');await flush();assert.equal(H.x('country').props.value,'India');assert.equal(H.x('state').props.value,'Karnataka');
  assert.match(H.text(H.x('directory-results')),/Fixture College/);
+ assert.match(H.text(H.x('directory-results')),/Get travel distance & directions/);
+ assert.ok(!requests.some(x=>x.includes('google.com/maps/dir')), 'Maps not contacted before click');
+ H.change('pin','590002');assert.doesNotMatch(H.text(H.x('directory-results')),/Get travel distance & directions/);
 });
 
 test('regional admissions: official published board minimum and annual fee filter; prior cycle and pass-only evidence stay distinct',async()=>{
@@ -98,4 +101,17 @@ test('regional admissions: official published board minimum and annual fee filte
  assert.equal(scoreStatus(christ,{exam:'board',score:95}),'unknown');
  const nls=REGIONAL_ADMISSIONS.find(x=>x.id==='nlsiu-2027-ballb');
  assert.equal(nls.amount,undefined,'published total including deposits must not become annual academic fee');
+});
+
+
+test('PIN route destination is encoded, India only, and never claims a numeric distance',async()=>{
+ const {pinRouteUrl}=await import('../institutions/pin-directory.mjs?v=20261227-route1');
+ const url=new URL(pinRouteUrl('590001',{name:'College & Science',address:'Campus, Belagavi'},'Karnataka'));
+ assert.equal(url.origin,'https://www.google.com');
+ assert.equal(url.pathname,'/maps/dir/');
+ assert.equal(url.searchParams.get('origin'),'590001, India');
+ assert.equal(url.searchParams.get('destination'),'College & Science, Campus, Belagavi, Karnataka, India');
+ assert.equal(pinRouteUrl('590001',{name:'Oxford'},'England','United Kingdom'),null);
+ assert.equal(pinRouteUrl('123',{name:'College'},'Karnataka'),null);
+ assert.equal(pinRouteUrl('590001',{},'Karnataka'),null);
 });

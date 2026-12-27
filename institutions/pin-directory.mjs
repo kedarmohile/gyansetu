@@ -22,3 +22,11 @@ export function matchPinDistricts(manifest,kind,records){
  }
  return matches;
 }
+
+// A route link is an explicit user action, not a geocoding request or estimate.
+export function pinRouteUrl(pin,contact,state,country='India'){
+ if(!validPin(pin)||country!=='India'||typeof contact?.name!=='string'||!contact.name.trim())return null;
+ const destination=[contact.name,contact.address,state,'India'].filter(Boolean).join(', ');
+ return 'https://www.google.com/maps/dir/?'+new URLSearchParams({api:'1',origin:pin+', India',destination}).toString();
+}
+
