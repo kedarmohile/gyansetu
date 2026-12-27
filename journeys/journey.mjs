@@ -16,7 +16,7 @@ import {EDUCATION_EVIDENCE} from './enrichment-education.mjs?v=20261227-outcomes
 import {LIVELIHOOD_EVIDENCE} from './enrichment-livelihood.mjs?v=20261227-outcomes1';
 import {LIVELIHOOD_GAP} from './livelihood-gap.mjs?v=20261223-2';
 import {EDUCATION_GAP} from './education-gap.mjs?v=20261223-2';
-import {CAREER_EVIDENCE_2026,addCareerEvidenceToPhase} from './career-evidence-2026.mjs?v=20261227-career1';
+import {CAREER_EVIDENCE_2026,addCareerEvidenceToPhase} from './career-evidence-2026.mjs?v=20261228-progression1';
 import {PHASE_ACTIONS} from './phase-deliverables.mjs?v=20261224-1';
 import {PHASE_ACTION_LABELS as PA} from './phase-actions.mjs?v=20261223-7';
 import {renderExamScholarship} from './exam-scholarship.mjs?v=20261227-exams2';
@@ -344,5 +344,6 @@ for(const btn of document.querySelectorAll('#languages button'))btn.addEventList
  lang=getLang(btn.dataset.lang);try{localStorage.setItem('gsJourneyLanguage',lang)}catch{}params.set('lang',lang);history.replaceState(null,'','?'+params.toString());render()
 });
 document.getElementById('loading')?.remove();render();
+
 
 

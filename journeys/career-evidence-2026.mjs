@@ -1,3 +1,4 @@
+import {PRACTICAL_PROGRESSION_2026} from './practical-progression-2026.mjs?v=20261228-progression1';
 // Route-specific, independently sourced additions. Amounts and counts are historical
 // unless explicitly stated; never treat a past selection or award as a guarantee.
 const loc=(en,mr,hi)=>({en,mr,hi});
@@ -64,7 +65,7 @@ loc('The Tourism Ministry 2024–25 annual report lists short HSRT courses of 16
 'पर्यटन मंत्रालय की 2024–25 वार्षिक रिपोर्ट में कुक, भोजन/पेय सेवा, रूम अटेंडेंट, फ्रंट ऑफिस और किचन स्टुअर्ड सहित 160–700 घंटे के HSRT लघु पाठ्यक्रम हैं। निकटतम सरकारी सहायता वाले संस्थान से वर्तमान बैच, व्यावहारिक घंटे, उपस्थिति, खर्च/वजीफा और प्लेसमेंट प्रमाण पूछें। प्रशिक्षित/प्रमाणित संख्या पक्की नौकरियाँ नहीं है.'),
 'https://data.tourism.gov.in/mrd/Uploads/annual-reports/Ministry%20of%20Tourism%20Annual%20Report_2024-25_ENGLISH_0_1.pdf#page=86');
 const tech=[pragati,saksham];
-export const CAREER_EVIDENCE_2026={
+const baselineEvidence={
   'polytechnic':tech,'engineer':tech,'computer-science':tech,'civil-engineering':tech,
   'mechanical-engineering':tech,'electronics-engineering':tech,'ai-data-science':tech,
   'scientist':[inspire],'science':[inspire],
@@ -73,15 +74,17 @@ export const CAREER_EVIDENCE_2026={
   'hotel':[hsrt],'chef':[hsrt],'tourism':[hsrt]
 };
 
+export const CAREER_EVIDENCE_2026=Object.fromEntries([...new Set([...Object.keys(baselineEvidence),...Object.keys(PRACTICAL_PROGRESSION_2026)])].map(id=>[id,[...(baselineEvidence[id]||[]),...(PRACTICAL_PROGRESSION_2026[id]||[])]]));
+
 // Surface the financial/published-outcome evidence in the relevant actionable
 // phase, not merely in the separate evidence accordion. Keep the other phases
 // unchanged and suppress duplicate source links.
 export function addCareerEvidenceToPhase(id,index,phase){
- const kind=index===2?'scheme':index===4?'outcome':null;
- const records=(CAREER_EVIDENCE_2026[id]||[]).filter(r=>r.kind===kind);
+ const records=(CAREER_EVIDENCE_2026[id]||[]).filter(r=>(r.stage??(r.kind==='scheme'?2:r.kind==='outcome'?4:-1))===index);
  if(!records.length)return phase;
  const known=new Set(phase.links.map(l=>l.url));
  const links=[...phase.links];
  for(const r of records)if(!known.has(r.url)){known.add(r.url);links.push({label:r.title,url:r.url});}
  return {...phase,steps:[...phase.steps,...records.map(r=>r.body)],links};
 }
+
