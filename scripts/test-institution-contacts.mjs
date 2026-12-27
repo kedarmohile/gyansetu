@@ -8,7 +8,7 @@ test('official office contact and provenance',()=>{const d=details('IIT Bombay',
 
 import {NEW_OFFICIAL_CONTACTS} from '../institutions/official-contacts-20261227.mjs';
 test('added official campus/office contacts use scoped exact names and secure evidence links',()=>{
- assert.equal(NEW_OFFICIAL_CONTACTS.length,31);
+ assert.equal(NEW_OFFICIAL_CONTACTS.length,58);
  for(const r of NEW_OFFICIAL_CONTACTS){
   const d=details(r.name,r.state);
   assert.equal(d.website,new URL(r.website).href);
@@ -30,3 +30,5 @@ test('added official campus/office contacts use scoped exact names and secure ev
  assert.equal(details('SRM Institute of Science and Technology (confirm campus)','Tamil Nadu').address,'');
  assert.equal(details('VIT Bhopal','Madhya Pradesh').phone,'');
 });
+
+ test('new admission and Goa contact evidence matches only appropriate campuses',()=>{const d=details('Kristu Jayanti (Deemed to be University), Bengaluru','Karnataka');assert.equal(d.website,'https://kristujayanti.edu.in/');assert.equal(d.email,'admission@kristujayanti.com');assert.match(d.map,/560077/);assert.equal(details("St Xavier's College, Mapusa, Goa",'Goa').website,'https://xavierscollegegoa.ac.in/');assert.equal(details("St Xavier's College Jaipur",'Goa').phone,'');assert.equal(details('Vivekananda Global University','Rajasthan').website,'https://vgu.ac.in/');assert.equal(details('Vivekananda Global University','Goa').phone,'');assert.match(details('IGRUA','Uttar Pradesh').map,/Fursatganj/)});
