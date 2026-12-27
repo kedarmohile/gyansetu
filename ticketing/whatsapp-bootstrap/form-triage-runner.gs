@@ -25,9 +25,15 @@ function gsP0Triage(){
   const existing=new Set(updates.getLastRow()>1?updates.getRange(2,1,updates.getLastRow()-1,1).getDisplayValues().flat():[]);
   const briefIds=new Set(briefs.getLastRow()>1?briefs.getRange(2,1,briefs.getLastRow()-1,1).getDisplayValues().flat():[]);
   const index=tickets.getRange(2,1,n-1,2).getDisplayValues();let count=0;
+  // A duplicated ticket or intake row is ambiguous: leave both untouched for owner review.
+  const idCounts=new Map(),rowCounts=new Map();
   for(const [ticketId,intakeText] of index){
-   if(count>=30)break;if(!/^GS-[A-Z0-9-]{4,64}$/.test(ticketId)||existing.has(ticketId))continue;
-   const row=Number(intakeText);if(!Number.isInteger(row)||row<2||row>f)continue;
+   if(/^GS-[A-Z0-9-]{4,64}$/.test(ticketId))idCounts.set(ticketId,(idCounts.get(ticketId)||0)+1);
+   if(/^[1-9]\d*$/.test(intakeText)){const row=Number(intakeText);if(Number.isSafeInteger(row)&&row>=2&&row<=f)rowCounts.set(row,(rowCounts.get(row)||0)+1);}
+  }
+  for(const [ticketId,intakeText] of index){
+   if(count>=30)break;if(!/^GS-[A-Z0-9-]{4,64}$/.test(ticketId)||existing.has(ticketId)||idCounts.get(ticketId)!==1||!/^[1-9]\d*$/.test(intakeText))continue;
+   const row=Number(intakeText);if(!Number.isSafeInteger(row)||row<2||row>f||rowCounts.get(row)!==1)continue;
    // No phone, name, financial data or raw question is copied into logs or drafts.
    const question=form.getRange(row,5).getDisplayValue();if(!question||/\bTEST ONLY\b/i.test(question))continue;
    const langText=form.getRange(row,7).getDisplayValue();const language=/English|इंग्रजी|अंग्रेज़ी/i.test(langText)?'en':/Hindi|हिंदी|हिन्दी/i.test(langText)?'hi':'mr';
@@ -55,15 +61,17 @@ function gsP0ConfigureAlerts(){
 }
 // Select uniquely registered unresolved cases whose private brief is ready.
 // Exclusions are owner-maintained test ticket IDs; do not infer from applicant text.
-function gsP0PendingAlerts_(briefRows,caseRows,excluded,alreadyMarked){
+function gsP0PendingAlerts_(briefRows,caseRows,excluded,alreadyMarked,privateFileReady){
  const cases=new Map(),counts=new Map();
- for(const [ticket,status] of caseRows){cases.set(ticket,cases.has(ticket)?null:status);}
+ for(const row of caseRows){const [ticket]=row;cases.set(ticket,cases.has(ticket)?null:row);}
  for(const [ticket] of briefRows){counts.set(ticket,(counts.get(ticket)||0)+1);}
- return briefRows.filter(([ticket,status,language,brief,link])=>
+ const candidates=briefRows.filter(([ticket,status,language,brief,link])=>
   /^GS-[A-Z0-9-]{4,64}$/.test(ticket)&&counts.get(ticket)===1&&
-  status==='HUMAN REQUIRED'&&cases.get(ticket)==='HUMAN REQUIRED'&&
+  status==='HUMAN REQUIRED'&&cases.get(ticket)?.[1]==='HUMAN REQUIRED'&&
   Boolean(brief)&&Boolean(link)&&!excluded.has(ticket)&&!alreadyMarked(ticket)
- ).slice(0,50);
+ );
+ // Bound Drive checks per invocation; a large invalid queue requires owner review.
+ const pending=[];for(const row of candidates.slice(0,100)){const [ticket,,language,,link]=row;if(privateFileReady(ticket,language,link,cases.get(ticket)))pending.push(row);if(pending.length===50)break;}return pending;
 }
 function gsP0AlertExceptions(){
  const lock=LockService.getScriptLock();if(!lock.tryLock(5000))return;
@@ -72,10 +80,12 @@ function gsP0AlertExceptions(){
   const ss=SpreadsheetApp.openById(id),s=ss.getSheetByName('Pending Briefs');if(!s||s.getLastRow()<2)return;
   if(JSON.stringify(s.getRange('A1:E1').getDisplayValues()[0])!==JSON.stringify(['Confirmed ticket ID','Status','Reply language','Problem brief (.md)','Private file link']))throw Error('Schema mismatch');
   const cases=ss.getSheetByName('Case Updates');if(!cases||cases.getLastRow()<2)return;
-  if(JSON.stringify(cases.getRange('A1:B1').getDisplayValues()[0])!==JSON.stringify(['Ticket ID','Status']))throw Error('Schema mismatch');
+  if(JSON.stringify(cases.getRange('A1:D1').getDisplayValues()[0])!==JSON.stringify(['Ticket ID','Status','Resolution route','Escalation reason']))throw Error('Schema mismatch');
   if(s.getLastRow()>10000||cases.getLastRow()>10000)throw Error('Capacity review required');
   const excluded=new Set((props.getProperty('GS_TEST_TICKET_IDS')||'').split(',').map(x=>x.trim()).filter(Boolean));
-  const pending=gsP0PendingAlerts_(s.getRange(2,1,s.getLastRow()-1,5).getDisplayValues(),cases.getRange(2,1,cases.getLastRow()-1,2).getDisplayValues(),excluded,ticket=>Boolean(props.getProperty('GS_ALERT_'+ticket)));
+  // The exporter is installed separately; fail closed when it or its private folder is absent.
+  if(typeof gsP0MarkdownReady_!=='function')return;
+  const pending=gsP0PendingAlerts_(s.getRange(2,1,s.getLastRow()-1,5).getDisplayValues(),cases.getRange(2,1,cases.getLastRow()-1,4).getDisplayValues(),excluded,ticket=>Boolean(props.getProperty('GS_ALERT_'+ticket)),gsP0MarkdownReady_);
   if(!pending.length)return;
   const marks={};for(const [ticket] of pending)marks['GS_ALERT_'+ticket]='SENDING';props.setProperties(marks,false);
   // If a send fails or times out, retain SENDING rather than risk duplicate email.
