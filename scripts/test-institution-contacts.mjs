@@ -8,7 +8,7 @@ test('official office contact and provenance',()=>{const d=details('IIT Bombay',
 
 import {NEW_OFFICIAL_CONTACTS} from '../institutions/official-contacts-20261227.mjs';
 test('added official campus/office contacts use scoped exact names and secure evidence links',()=>{
- assert.equal(NEW_OFFICIAL_CONTACTS.length,58);
+ assert.equal(NEW_OFFICIAL_CONTACTS.length,66);
  for(const r of NEW_OFFICIAL_CONTACTS){
   const d=details(r.name,r.state);
   assert.equal(d.website,new URL(r.website).href);
@@ -16,7 +16,7 @@ test('added official campus/office contacts use scoped exact names and secure ev
   assert.equal(d.email,r.email);
   assert.equal(d.phone,r.phone);
   assert.ok(d.source.startsWith('https://'));
-  assert.ok(!d.phone||/^\+91\d{10}$/.test(d.phone));
+  assert.ok(!d.phone||/^(?:\+91\d{10}|1800\d{7})$/.test(d.phone));
   assert.ok(!d.email||/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(d.email));
   for(const alias of r.aliases)assert.equal(details(alias,r.state).source,r.source);
  }
@@ -32,3 +32,5 @@ test('added official campus/office contacts use scoped exact names and secure ev
 });
 
  test('new admission and Goa contact evidence matches only appropriate campuses',()=>{const d=details('Kristu Jayanti (Deemed to be University), Bengaluru','Karnataka');assert.equal(d.website,'https://kristujayanti.edu.in/');assert.equal(d.email,'admission@kristujayanti.com');assert.match(d.map,/560077/);assert.equal(details("St Xavier's College, Mapusa, Goa",'Goa').website,'https://xavierscollegegoa.ac.in/');assert.equal(details("St Xavier's College Jaipur",'Goa').phone,'');assert.equal(details('Vivekananda Global University','Rajasthan').website,'https://vgu.ac.in/');assert.equal(details('Vivekananda Global University','Goa').phone,'');assert.match(details('IGRUA','Uttar Pradesh').map,/Fursatganj/)});
+
+test('new contact scope, toll-free and conflicting PIN evidence',()=>{assert.match(details('KLS Gogte Institute of Technology','Karnataka').map,/590008/);assert.equal(details('Sikkim Manipal Institute of Technology','Sikkim').email,'smit@smu.edu.in');assert.equal(details('Sikkim Manipal Institute of Technology','Karnataka').email,'');assert.equal(details('Graphic Era Hill University','Uttarakhand').phone,'');assert.equal(details('Graphic Era Deemed to be University','Uttarakhand').phone,'18002701280');const ic=details('ICFAI University Mizoram','Mizoram');assert.match(ic.contactNote,/different PINs/);assert.doesNotMatch(ic.address,/7960/);assert.equal(ic.phone,'18002020835')});
