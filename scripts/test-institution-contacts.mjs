@@ -8,7 +8,7 @@ test('official office contact and provenance',()=>{const d=details('IIT Bombay',
 
 import {NEW_OFFICIAL_CONTACTS} from '../institutions/official-contacts-20261227.mjs';
 test('added official campus/office contacts use scoped exact names and secure evidence links',()=>{
- assert.equal(NEW_OFFICIAL_CONTACTS.length,66);
+ assert.equal(NEW_OFFICIAL_CONTACTS.length,69);
  for(const r of NEW_OFFICIAL_CONTACTS){
   const d=details(r.name,r.state);
   assert.equal(d.website,new URL(r.website).href);
@@ -34,3 +34,5 @@ test('added official campus/office contacts use scoped exact names and secure ev
  test('new admission and Goa contact evidence matches only appropriate campuses',()=>{const d=details('Kristu Jayanti (Deemed to be University), Bengaluru','Karnataka');assert.equal(d.website,'https://kristujayanti.edu.in/');assert.equal(d.email,'admission@kristujayanti.com');assert.match(d.map,/560077/);assert.equal(details("St Xavier's College, Mapusa, Goa",'Goa').website,'https://xavierscollegegoa.ac.in/');assert.equal(details("St Xavier's College Jaipur",'Goa').phone,'');assert.equal(details('Vivekananda Global University','Rajasthan').website,'https://vgu.ac.in/');assert.equal(details('Vivekananda Global University','Goa').phone,'');assert.match(details('IGRUA','Uttar Pradesh').map,/Fursatganj/)});
 
 test('new contact scope, toll-free and conflicting PIN evidence',()=>{assert.match(details('KLS Gogte Institute of Technology','Karnataka').map,/590008/);assert.equal(details('Sikkim Manipal Institute of Technology','Sikkim').email,'smit@smu.edu.in');assert.equal(details('Sikkim Manipal Institute of Technology','Karnataka').email,'');assert.equal(details('Graphic Era Hill University','Uttarakhand').phone,'');assert.equal(details('Graphic Era Deemed to be University','Uttarakhand').phone,'18002701280');const ic=details('ICFAI University Mizoram','Mizoram');assert.match(ic.contactNote,/different PINs/);assert.doesNotMatch(ic.address,/7960/);assert.equal(ic.phone,'18002020835')});
+
+test('literal COMEDK display names resolve official campus contacts, not search only',()=>{assert.equal(details('Acharya Institute of Technology-Soladevanahalli, Bengaluru','Karnataka').email,'admissions@acharya.ac.in');assert.equal(details('A.G.M Rural College of Engineering and Technology-Varur, Hubballi','Karnataka').email,'principal@agmrcet.ac.in');assert.equal(details('KLS Gogte Institute of Technology-Udyambag, Belagavi','Karnataka').phone,'+918312405500');assert.match(details('KLE Technological University, Belagavi campus','Karnataka').address,/590008/);assert.match(details('KLE College of Engineering and Technology, Chikodi','Karnataka').address,/591201/);assert.equal(details('KLE Technological University (university published schedule; confirm campus)','Karnataka').phone,'')});
