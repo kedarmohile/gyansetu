@@ -34,12 +34,25 @@ def comedk(pdf):
 IMU_PAGE = """16. FEE STRUCTURE
 Fee Payable by Students for various Programmes in IMU Campuses (Not applicable to Affiliated Institutes)
 Fee Payable per Semester
-1. All B.Tech.  Residential 2,75,000 30,000 1,22,500 1,22,500
-   Programmes, B.Sc(NS), DNS
-2. All M. Tech Programmes Non-Residential 2,05,000 30,000 87,500 87,500
-3. All BBA Programmes Non-Residential 1,05,000 30,000 25,000 50,000
-4. All MBA Programmes Non-Residential 2,05,000 30,000 87,500 87,500
+
+   All B.Tech. Programmes
+1. Residential 2,75,000 30,000 1,22,500 1,22,500
+   B.Sc(NS), DNS
+
+   All M. Tech Non-
+2. 2,05,000 30,000 87,500 87,500
+   Programmes Residential
+
+   All BBA Non-
+3. 1,05,000 30,000 25,000 50,000
+   Programmes Residential
+
+   All MBA Non-
+4. 2,05,000 30,000 87,500 87,500
+   Programmes Residential
+
 5. PGDME Residential 3,55,000 30,000 1,62,500 1,62,500
+
 38
 """
 
@@ -173,12 +186,13 @@ class FeeSourceTests(unittest.TestCase):
 
     def test_imu_rejects_wrong_pdf_and_table(self):
         for page in [IMU_PAGE.replace('Not applicable to Affiliated Institutes', 'Applies to affiliates'),
-                     IMU_PAGE.replace('3. All BBA', '2. All BBA'),
+                     IMU_PAGE.replace('3. 1,05,000', '2. 1,05,000'),
                      IMU_PAGE.replace('BBA', 'BCA'),
-                     IMU_PAGE.replace('Non-Residential', 'Residential', 1),
+                     IMU_PAGE.replace('All M. Tech Non-', 'All M. Tech', 1),
                      IMU_PAGE.replace('25,000 50,000', '26,000 50,000'),
                      IMU_PAGE.replace('25,000 50,000', '25,000 50,000 9,000'),
-                     IMU_PAGE.replace('5. PGDME', '6. PGDME')]:
+                     IMU_PAGE.replace('5. PGDME', '6. PGDME'),
+                     IMU_PAGE.replace('\n\n   All BBA', '\n   All BBA')]:
             with self.subTest(page=page), self.assertRaises(m.InvalidSource):
                 m.imu_amounts(page)
         for raw in [b'<html>blocked</html>', b'%PDF-1.4\ntruncated', fixture_pdf('irrelevant')]:

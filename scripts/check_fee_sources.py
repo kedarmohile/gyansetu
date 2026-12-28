@@ -275,25 +275,32 @@ def imu_amounts(page):
     anchor = re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFKC', page).lower())
     if not all(x in anchor for x in ('feestructure', 'notapplicabletoaffiliatedinstitutes', 'feepayablepersemester')):
         raise InvalidSource('unexpected IMU fee page scope or heading')
-    # PDF layout can put a long programme label after its numerical cells. Split
-    # all lines at serial numbers, then validate labels and amount counts by group.
-    page = re.sub(r'^ *16\. +FEE STRUCTURE\s*$', '', page, flags=re.M | re.I)
-    matches = list(re.finditer(r'^ *([0-9]+)\. +', page, re.M))
-    if [int(m.group(1)) for m in matches] != list(IMU_GROUPS):
+    # The source's layout separates vertically centred table rows by blank
+    # lines. Programme labels and Non-Residential may wrap above and below the
+    # serial-number line. Capture the whole visual row, not just its serial onward.
+    page = re.sub(r'^ *16\. +FEE STRUCTURE[^\n]*$', '', page, flags=re.M | re.I)
+    blocks = re.split(r'\n[ \t]*\n(?:[ \t]*\n)*', page)
+    rows = []
+    for block in blocks:
+        matches = list(re.finditer(r'^ *([0-9]+)\. +', block, re.M))
+        if matches:
+            if len(matches) != 1:
+                raise InvalidSource('IMU fee row boundaries ambiguous')
+            match = matches[0]
+            rows.append((int(match.group(1)), block[:match.start()] + block[match.end():]))
+    if [group for group, _ in rows] != list(IMU_GROUPS):
         raise InvalidSource('IMU fee table rows missing, duplicated or reordered')
     result = {}
-    for i, m in enumerate(matches):
-        group = int(m.group(1))
+    for group, raw in rows:
         label, route, _, _ = IMU_GROUPS[group]
-        raw = page[m.end(): matches[i+1].start() if i+1 < len(matches) else len(page)]
         pattern = r'(?<![\w,.])(?:\d{1,3}(?:,\d{2,3})+|\d{4,})(?![\w,.])'
         tokens = re.findall(pattern, raw)
         text = re.sub(pattern, '', raw)
-        letters = re.sub('[^a-z]', '', text.lower())
+        letters = re.sub('[^a-z]', '', text.lower()).replace('all', '').replace('programmes', '')
         # Check the official grouped programme label and residence designation.
         # Non-residential must never match residential by substring alone.
         observed_route = 'Non-residential' if 'nonresidential' in letters else 'Residential' if 'residential' in letters else None
-        letters = letters.replace('nonresidential', '').replace('residential', '').replace('all', '').replace('programmes','')
+        letters = letters.replace('nonresidential', '').replace('residential', '')
         if letters != label or observed_route != route or len(tokens) != 4:
             raise InvalidSource('IMU fee row schema, label or residence scope mismatch')
         amounts = tuple(parse_number(t) for t in tokens)
@@ -360,7 +367,6 @@ def run(output, getter=fetch_source):
     try:
         linked_page = imu_pdf_text(getter(IMU))
         revised_page = imu_pdf_text(getter(IMU_REVISED))
-        (output / 'imu-public-diagnostic.txt').write_text(linked_page + '\n=== Revised ===\n' + revised_page, encoding='utf-8')
         imu.update(compare_imu(imu_amounts(linked_page), imu_amounts(revised_page)))
     except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
         imu['status'], imu['reason'] = safe_error(exc)
