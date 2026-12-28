@@ -1,3 +1,4 @@
+import {CAREER_PRACTICE_NEXT_2026} from './career-practice-next-2026.mjs?v=20261228-career2';
 import {PRACTICAL_PROGRESSION_2026} from './practical-progression-2026.mjs?v=20261228-progression1';
 // Route-specific, independently sourced additions. Amounts and counts are historical
 // unless explicitly stated; never treat a past selection or award as a guarantee.
@@ -74,7 +75,7 @@ const baselineEvidence={
   'hotel':[hsrt],'chef':[hsrt],'tourism':[hsrt]
 };
 
-export const CAREER_EVIDENCE_2026=Object.fromEntries([...new Set([...Object.keys(baselineEvidence),...Object.keys(PRACTICAL_PROGRESSION_2026)])].map(id=>[id,[...(baselineEvidence[id]||[]),...(PRACTICAL_PROGRESSION_2026[id]||[])]]));
+export const CAREER_EVIDENCE_2026=Object.fromEntries([...new Set([...Object.keys(baselineEvidence),...Object.keys(PRACTICAL_PROGRESSION_2026),...Object.keys(CAREER_PRACTICE_NEXT_2026)])].map(id=>[id,[...(baselineEvidence[id]||[]),...(PRACTICAL_PROGRESSION_2026[id]||[]),...(CAREER_PRACTICE_NEXT_2026[id]||[])]]));
 
 // Surface the financial/published-outcome evidence in the relevant actionable
 // phase, not merely in the separate evidence accordion. Keep the other phases
