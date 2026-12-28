@@ -69,6 +69,9 @@ let browser;try{
   if(await study.locator('.stage-link').count())await study.locator('.stage-link').first().click();
   assert.ok(await study.locator('h3').count()>0);
   await page.goto(origin+'/guide.html?lang=en');
+  // The static form is present before the awaited runtime loads and binds submit.
+  // Wait for showHome(), which renders groups only after submit is bound.
+  await page.locator('#discovery-groups .category-card').first().waitFor({state:'attached'});
   await page.locator('#q').fill('zzzzzzunmatchedtest');
   await page.locator('#search-button').click();
   const results=page.locator('#search-results[data-react=guide]');
