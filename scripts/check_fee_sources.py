@@ -358,7 +358,10 @@ def run(output, getter=fetch_source):
         report['sources'][id] = result
     imu = {'source': IMU, 'corroboratingSource': IMU_REVISED, 'baseline': 'institutions/hospitality-maritime-fees-2027.mjs'}
     try:
-        imu.update(compare_imu(imu_amounts(imu_pdf_text(getter(IMU))), imu_amounts(imu_pdf_text(getter(IMU_REVISED)))))
+        linked_page = imu_pdf_text(getter(IMU))
+        revised_page = imu_pdf_text(getter(IMU_REVISED))
+        (output / 'imu-public-diagnostic.txt').write_text(linked_page + '\n=== Revised ===\n' + revised_page, encoding='utf-8')
+        imu.update(compare_imu(imu_amounts(linked_page), imu_amounts(revised_page)))
     except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
         imu['status'], imu['reason'] = safe_error(exc)
     report['sources']['imu-campus-fees'] = imu
