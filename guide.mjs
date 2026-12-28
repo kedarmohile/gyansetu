@@ -579,5 +579,8 @@ document.getElementById('search-form').addEventListener('submit',e=>{e.preventDe
 document.querySelectorAll('[data-language]').forEach(b=>b.addEventListener('click',()=>{language=b.dataset.language;languageChange();voice.syncLocale()}));
 title();voice.syncLocale();mountPanel();showHome();
 const topic=P.get('topic');if(GROUPS.some(g=>g.id===topic))showGroup(topic);
+// The static controls stay disabled until the submit handler and initial view are ready.
+// Both React and legacy rendering arrive here; never submit a raw native search form.
+input.disabled=false;document.getElementById('search-button').disabled=false;
 
 

@@ -78,7 +78,21 @@ let browser;try{
   assert.deepEqual(errors,[]);await page.close();console.log(width+'px: React cashflow, pilot hour-building, regional filters/cutoffs, scholarships, loan comparison and study wizard passed');
  }
  // The optional module must not disable the guide when blocked.
- const fallback=await browser.newPage();await fallback.route('**/*',r=>r.request().url().includes('guide-specialized-react.mjs')?r.abort():r.request().url().startsWith(origin+'/')?r.continue():r.abort());
- await fallback.goto(origin+'/guide.html?lang=en&topic=study');await fallback.locator('.pathway-card').first().waitFor({state:'attached'});await fallback.close();
+ const fallback=await browser.newPage();
+ let releaseOptional;const optionalGate=new Promise(resolve=>{releaseOptional=resolve});
+ await fallback.route('**/*',async r=>{
+  if(r.request().url().includes('guide-specialized-react.mjs')){await optionalGate;return r.abort()}
+  return r.request().url().startsWith(origin+'/')?r.continue():r.abort();
+ });
+ try{
+  await fallback.goto(origin+'/guide.html?lang=en&topic=study',{waitUntil:'commit'});
+  await fallback.locator('#q').waitFor();
+  assert.equal(await fallback.locator('#q').isDisabled(),true,'static form must not submit before the runtime binds');
+  assert.equal(await fallback.locator('#search-button').isDisabled(),true);
+ }finally{releaseOptional()}
+ await fallback.locator('.pathway-card').first().waitFor({state:'attached'});
+ assert.equal(await fallback.locator('#q').isEnabled(),true,'legacy specialized fallback keeps guide search usable');
+ assert.equal(await fallback.locator('#search-button').isEnabled(),true);
+ await fallback.close();
 }finally{await browser?.close();server.close();}
 
