@@ -2,6 +2,7 @@ import hashlib
 import importlib.util
 import json
 import tempfile
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -26,6 +27,49 @@ def baseline(rows):
 
 def comedk(pdf):
     return json.dumps({'schema': 1, 'source': m.COMEDK, 'academicYear': m.YEAR, 'noticeDate': '2026-07-14', 'inputType': 'pdf', 'inputSha256': hashlib.sha256(pdf).hexdigest(), 'rowCount': 500, 'records': [{}] * 500}).encode()
+
+
+# Text fixture based on the reviewed official five-row table. Generated PDF uses
+# standard-library byte construction, not a fake or downloaded institution document.
+IMU_PAGE = """16. FEE STRUCTURE
+Fee Payable by Students for various Programmes in IMU Campuses (Not applicable to Affiliated Institutes)
+Fee Payable per Semester
+1. All B.Tech.  Residential 2,75,000 30,000 1,22,500 1,22,500
+   Programmes, B.Sc(NS), DNS
+2. All M. Tech Programmes Non-Residential 2,05,000 30,000 87,500 87,500
+3. All BBA Programmes Non-Residential 1,05,000 30,000 25,000 50,000
+4. All MBA Programmes Non-Residential 2,05,000 30,000 87,500 87,500
+5. PGDME Residential 3,55,000 30,000 1,62,500 1,62,500
+38
+"""
+
+
+def fixture_pdf(page=IMU_PAGE):
+    # A minimal valid 43-page PDF, with the relevant text on page 43.
+    ids = list(range(4, 47))
+    objects = [b'<< /Type /Catalog /Pages 2 0 R >>',
+               ('<< /Type /Pages /Count 43 /Kids [' + ' '.join(f'{i} 0 R' for i in ids) + '] >>').encode(),
+               b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']
+    for i in ids:
+        objects.append(f'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1200 700] /Resources << /Font << /F1 3 0 R >> >> /Contents {48 if i == ids[-1] else 47} 0 R >>'.encode())
+    objects.append(b'<< /Length 0 >>\nstream\nendstream')
+    commands = ['BT /F1 11 Tf 14 TL 30 670 Td']
+    for line in page.splitlines():
+        line = line.replace('(', r'\(').replace(')', r'\)')
+        commands.append(f'({line}) Tj T*')
+    commands.append('ET')
+    stream = '\n'.join(commands).encode()
+    objects.append(f'<< /Length {len(stream)} >>\nstream\n'.encode() + stream + b'\nendstream')
+    pdf = bytearray(b'%PDF-1.4\n')
+    offsets = [0]
+    for i, obj in enumerate(objects, 1):
+        offsets.append(len(pdf)); pdf.extend(f'{i} 0 obj\n'.encode() + obj + b'\nendobj\n')
+    start = len(pdf)
+    pdf.extend(f'xref\n0 {len(offsets)}\n0000000000 65535 f \n'.encode())
+    for off in offsets[1:]:
+        pdf.extend(f'{off:010d} 00000 n \n'.encode())
+    pdf.extend(f'trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n'.encode())
+    return bytes(pdf)
 
 
 class FeeSourceTests(unittest.TestCase):
@@ -89,7 +133,7 @@ class FeeSourceTests(unittest.TestCase):
             def blocked(_):
                 raise TimeoutError()
             report = m.run(path, blocked)
-            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable', 'unavailable'])
+            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable', 'unavailable', 'unavailable'])
             self.assertFalse((path / 'fra-candidate.json').exists())
             self.assertTrue((path / 'report.json').exists())
 
@@ -97,7 +141,7 @@ class FeeSourceTests(unittest.TestCase):
         before_rows = m.parse_fra_html(rows_html([row(n, f'EN{n:04}') for n in range(1, 251)]))
         after_rows = rows_html([row(n, f'EN{n:04}') for n in range(1, 252)])
         pdf = b'%PDF-1.4\nvalid\n%%EOF\n'
-        responses = {m.FRA_SNAPSHOT: json.dumps(baseline(before_rows)).encode(), m.FRA: after_rows, m.COMEDK_SNAPSHOT: comedk(pdf), m.COMEDK: pdf}
+        responses = {m.FRA_SNAPSHOT: json.dumps(baseline(before_rows)).encode(), m.FRA: after_rows, m.COMEDK_SNAPSHOT: comedk(pdf), m.COMEDK: pdf, m.IMU: fixture_pdf(), m.IMU_REVISED: fixture_pdf()}
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             result = m.run(path, responses.__getitem__)
@@ -105,8 +149,55 @@ class FeeSourceTests(unittest.TestCase):
             self.assertEqual(result['sources']['fra-engineering']['addedCodes'], ['EN0251'])
             self.assertEqual(len(artifact['rows']), 251)
             self.assertEqual(result['sources']['comedk-round1-pdf']['status'], 'unchanged')
+            self.assertEqual(result['sources']['imu-campus-fees']['status'], 'unchanged')
             self.assertEqual(artifact['source'], m.FRA)
             self.assertEqual(artifact['academicYear'], m.YEAR)
+
+    def test_imu_real_extraction_and_scope(self):
+        observed = m.imu_amounts(m.imu_pdf_text(fixture_pdf()))
+        self.assertEqual(observed, {group: data[2] for group, data in m.IMU_GROUPS.items()})
+        report = m.compare_imu(observed, observed)
+        self.assertEqual(report['status'], 'unchanged')
+        self.assertEqual(report['observedRows'], 7)
+        self.assertEqual(report['officialGroups'], 5)
+
+    def test_imu_drift_and_cross_document_disagreement(self):
+        old = m.imu_amounts(IMU_PAGE)
+        revised = m.imu_amounts(IMU_PAGE.replace('1,05,000 30,000 25,000 50,000', '1,10,000 30,000 30,000 50,000'))
+        report = m.compare_imu(old, revised)
+        self.assertFalse(report['documentsAgree'])
+        self.assertEqual(report['status'], 'drift-review')
+        self.assertEqual(report['changed'][0]['publishedIds'], ['national-imu-5'])
+        self.assertEqual(report['changed'][0]['revisedDocument']['amount'], 110000)
+        self.assertEqual(m.compare_imu(revised, revised)['status'], 'drift-review')
+
+    def test_imu_rejects_wrong_pdf_and_table(self):
+        for page in [IMU_PAGE.replace('Not applicable to Affiliated Institutes', 'Applies to affiliates'),
+                     IMU_PAGE.replace('3. All BBA', '2. All BBA'),
+                     IMU_PAGE.replace('BBA', 'BCA'),
+                     IMU_PAGE.replace('Non-Residential', 'Residential', 1),
+                     IMU_PAGE.replace('25,000 50,000', '26,000 50,000'),
+                     IMU_PAGE.replace('25,000 50,000', '25,000 50,000 9,000'),
+                     IMU_PAGE.replace('5. PGDME', '6. PGDME')]:
+            with self.subTest(page=page), self.assertRaises(m.InvalidSource):
+                m.imu_amounts(page)
+        for raw in [b'<html>blocked</html>', b'%PDF-1.4\ntruncated', fixture_pdf('irrelevant')]:
+            with self.subTest(raw=raw[:20]), self.assertRaises(m.InvalidSource):
+                m.imu_amounts(m.imu_pdf_text(raw))
+
+    def test_imu_baseline_matches_published_module(self):
+        root = Path(__file__).resolve().parents[1]
+        script = "import {HOSPITALITY_MARITIME_COSTS as data} from './institutions/hospitality-maritime-fees-2027.mjs'; console.log(JSON.stringify(data.filter(row => row.id.startsWith('national-imu-'))));"
+        proc = subprocess.run(['node', '--input-type=module', '-e', script], cwd=root, capture_output=True, text=True, check=True)
+        published = {row['id']: row for row in json.loads(proc.stdout)}
+        self.assertEqual(len(published), 7)
+        for _, route, values, ids in m.IMU_GROUPS.values():
+            for i in ids:
+                row = published[f'national-imu-{i}']
+                self.assertEqual((row['amount'], *(row['components'][key] for key in m.IMU_FIELDS[1:])), values)
+                self.assertEqual(row['route'], route)
+                self.assertEqual(row['source'], m.IMU+'#page=43')
+                self.assertEqual(row['year'], m.YEAR)
 
     def test_fixed_registry_rejects_other_url_before_network(self):
         with self.assertRaises(m.InvalidSource):
@@ -115,3 +206,4 @@ class FeeSourceTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+

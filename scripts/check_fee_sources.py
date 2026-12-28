@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 import unicodedata
 from datetime import date, datetime, timezone
@@ -16,10 +17,14 @@ FRA = 'https://ay26-27.mahafraportal.org/ssi_prp_25/admin/reports/ajax/get_repor
 COMEDK = 'https://comedk.org/uploads/Engineering-Final-Seat-Availability%20%26%20Fee-before-start-of-Round-1.%20Notified-on-14.07.2026.pdf'
 FRA_SNAPSHOT = 'https://raw.githubusercontent.com/kedarmohile/gyansetu/fee-evidence-data/fra-fees.json'
 COMEDK_SNAPSHOT = 'https://raw.githubusercontent.com/kedarmohile/gyansetu/comedk-fee-data/comedk-fees.json'
+IMU = 'https://www.imu.edu.in/imunew/uploads/files/admissions/2026/Prospectus_2026-27_09022026.pdf'
+IMU_REVISED = 'https://imu.edu.in/imunew/uploads/files/admissions/2026/Prospectus_2026-27_05032026.pdf'
 YEAR = '2026-27'
-URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT}
+URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED}
 COMEDK_ALIASES = {COMEDK.replace('https://comedk.org/', f'https://{host}/') for host in ('comedk.org', 'www.comedk.org', 'mail.comedk.org')}
+IMU_ALIASES = [{url.replace('https://www.imu.edu.in/', 'https://imu.edu.in/'), url.replace('https://imu.edu.in/', 'https://www.imu.edu.in/')} for url in (IMU, IMU_REVISED)]
 SIZE_LIMIT = 12 * 1024 * 1024
+IMU_SIZE_LIMIT = 60 * 1024 * 1024  # image-rich official prospectuses
 FIELDS = ('institution', 'district', 'route', 'meeting', 'tuition', 'other', 'amount')
 HEADER = ('srno', 'instid', 'instname', 'district', 'stream', 'status', 'dateofmeeting', 'tuitionfee', 'developmentfee', 'totalfee')
 
@@ -30,7 +35,7 @@ class InvalidSource(ValueError):
 
 class KnownRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if req.full_url not in COMEDK_ALIASES or newurl not in COMEDK_ALIASES:
+        if not any(req.full_url in aliases and newurl in aliases for aliases in [COMEDK_ALIASES, *IMU_ALIASES]):
             raise InvalidSource('unexpected redirect')
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
@@ -44,8 +49,9 @@ def fetch_source(url):
             raise InvalidSource('unexpected response status')
         if response.headers.get('Content-Encoding', 'identity').lower() != 'identity':
             raise InvalidSource('unexpected content encoding')
-        raw = response.read(SIZE_LIMIT + 1)
-        if not raw or len(raw) > SIZE_LIMIT:
+        limit = IMU_SIZE_LIMIT if url in (IMU, IMU_REVISED) else SIZE_LIMIT
+        raw = response.read(limit + 1)
+        if not raw or len(raw) > limit:
             raise InvalidSource('empty response or response exceeds size limit')
         return raw
 
@@ -238,6 +244,79 @@ def compare_comedk(raw_snapshot, raw_pdf):
             'scope': 'Same dated Round 1 PDF only; comparison does not detect new counselling rounds or validate present-day fees.'}
 
 
+# IMU prospectus page 43 (printed page 38). Five official groups map to seven
+# existing published GyanSetu records. No affiliate fee is inferred from these rows.
+IMU_GROUPS = {
+    1: ('btechbscnsdns', 'Residential', (275000, 30000, 122500, 122500), (0, 1, 2)),
+    2: ('mtech', 'Non-residential', (205000, 30000, 87500, 87500), (4,)),
+    3: ('bba', 'Non-residential', (105000, 30000, 25000, 50000), (5,)),
+    4: ('mba', 'Non-residential', (205000, 30000, 87500, 87500), (6,)),
+    5: ('pgdme', 'Residential', (355000, 30000, 162500, 162500), (3,)),
+}
+IMU_FIELDS = ('amount', 'programmeFee', 'oddSemester', 'evenSemester')
+
+
+def imu_pdf_text(raw):
+    if not raw.startswith(b'%PDF-') or b'%%EOF' not in raw[-2048:]:
+        raise InvalidSource('expected a complete IMU PDF')
+    try:
+        proc = subprocess.run(['pdftotext', '-f', '43', '-l', '43', '-layout', '-', '-'],
+                              input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              timeout=45, check=False)
+    except subprocess.TimeoutExpired as exc:
+        raise InvalidSource('IMU PDF extraction timed out') from exc
+    if proc.returncode or not proc.stdout or len(proc.stdout) > 100000:
+        raise InvalidSource('IMU fee page could not be extracted')
+    return proc.stdout.decode('utf-8', errors='strict')
+
+
+def imu_amounts(page):
+    """Parse exactly the five numbered official fee groups from the specified page."""
+    anchor = re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFKC', page).lower())
+    if not all(x in anchor for x in ('feestructure', 'notapplicabletoaffiliatedinstitutes', 'feepayablepersemester')):
+        raise InvalidSource('unexpected IMU fee page scope or heading')
+    # PDF layout can put a long programme label after its numerical cells. Split
+    # all lines at serial numbers, then validate labels and amount counts by group.
+    page = re.sub(r'^ *16\. +FEE STRUCTURE\s*$', '', page, flags=re.M | re.I)
+    matches = list(re.finditer(r'^ *([0-9]+)\. +', page, re.M))
+    if [int(m.group(1)) for m in matches] != list(IMU_GROUPS):
+        raise InvalidSource('IMU fee table rows missing, duplicated or reordered')
+    result = {}
+    for i, m in enumerate(matches):
+        group = int(m.group(1))
+        label, route, _, _ = IMU_GROUPS[group]
+        raw = page[m.end(): matches[i+1].start() if i+1 < len(matches) else len(page)]
+        pattern = r'(?<![\w,.])(?:\d{1,3}(?:,\d{2,3})+|\d{4,})(?![\w,.])'
+        tokens = re.findall(pattern, raw)
+        text = re.sub(pattern, '', raw)
+        letters = re.sub('[^a-z]', '', text.lower())
+        # Check the official grouped programme label and residence designation.
+        # Non-residential must never match residential by substring alone.
+        observed_route = 'Non-residential' if 'nonresidential' in letters else 'Residential' if 'residential' in letters else None
+        letters = letters.replace('nonresidential', '').replace('residential', '').replace('all', '').replace('programmes','')
+        if letters != label or observed_route != route or len(tokens) != 4:
+            raise InvalidSource('IMU fee row schema, label or residence scope mismatch')
+        amounts = tuple(parse_number(t) for t in tokens)
+        if any(n <= 0 or n > 10000000 for n in amounts) or amounts[0] != sum(amounts[1:]):
+            raise InvalidSource('IMU annual fee does not reconcile to its components')
+        result[group] = amounts
+    return result
+
+
+def compare_imu(observed, revised):
+    baseline = {group: data[2] for group, data in IMU_GROUPS.items()}
+    changed = []
+    for group, before in baseline.items():
+        if observed[group] != before or revised[group] != before:
+            changed.append({'programmeGroup': group, 'publishedIds': [f'national-imu-{i}' for i in IMU_GROUPS[group][3]],
+                            'before': dict(zip(IMU_FIELDS, before)), 'linkedDocument': dict(zip(IMU_FIELDS, observed[group])),
+                            'revisedDocument': dict(zip(IMU_FIELDS, revised[group]))})
+    # A disagreement cannot be released as a candidate without human resolution.
+    return {'status': 'drift-review' if changed else 'unchanged', 'baselineRows': 7, 'observedRows': 7,
+            'officialGroups': 5, 'changed': changed, 'documentsAgree': observed == revised,
+            'scope': 'Dated February and March 2026 prospectuses, fee table page 43; own campuses only, combined fees not tuition. No new-cycle discovery.'}
+
+
 def safe_error(exc):
     # No upstream content or exception body is emitted as Markdown/log output.
     if isinstance(exc, HTTPError):
@@ -257,7 +336,7 @@ def run(output, getter=fetch_source):
     report = {'observedAt': now.isoformat(), 'academicYear': YEAR, 'notes': [
         'Read-only comparison with live public endpoints; no production mutation or eligibility assurance.',
         'Candidate is staged for manual verification before publication; never an automatically approved current fee.',
-        'Only the listed Maharashtra engineering schedule and dated COMEDK PDF are checked. Other streams and new-cycle source discovery remain unimplemented.'
+        'Checks cover the listed Maharashtra engineering schedule, dated COMEDK PDF and IMU own-campus fee table; other providers and new-cycle source discovery remain unimplemented.'
     ], 'sources': {}}
     for id, source, snapshot in [('fra-engineering', FRA, FRA_SNAPSHOT), ('comedk-round1-pdf', COMEDK, COMEDK_SNAPSHOT)]:
         result = {'source': source, 'baseline': snapshot}
@@ -277,6 +356,12 @@ def run(output, getter=fetch_source):
         except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
             result['status'], result['reason'] = safe_error(exc)
         report['sources'][id] = result
+    imu = {'source': IMU, 'corroboratingSource': IMU_REVISED, 'baseline': 'institutions/hospitality-maritime-fees-2027.mjs'}
+    try:
+        imu.update(compare_imu(imu_amounts(imu_pdf_text(getter(IMU))), imu_amounts(imu_pdf_text(getter(IMU_REVISED)))))
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        imu['status'], imu['reason'] = safe_error(exc)
+    report['sources']['imu-campus-fees'] = imu
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     lines = ['### Official fee source drift (read-only)', '', '| Source | Result | Baseline rows | Observed rows |', '|---|---|---:|---:|']
     for id, result in report['sources'].items():
@@ -301,3 +386,4 @@ def main():
 
 if __name__ == '__main__':
     sys.exit(main())
+
