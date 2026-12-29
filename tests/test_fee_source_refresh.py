@@ -78,6 +78,15 @@ TOTAL                                          3,17,000
 '''
 
 
+NALSAR_FAQ = """<html><body><h1>Admission Notifications 2026-27</h1>
+<h2>What are the first-year fees for the B.A., LL.B. (Hons.) programme?</h2>
+<ul><li>Tuition Fee: INR 1,65,000</li><li>Other Academic Charges: INR 15,000</li>
+<li>User Charges: INR 67,000</li><li>One-time Payments: INR 10,000</li>
+<li>Mess Advance: INR 40,000</li><li>Refundable Deposit: INR 20,000 (INR 14,000 for SC/ST)</li>
+<li>Total: INR 3,17,000 (INR 3,11,000 for SC/ST)</li></ul>
+<h2>How much do I need to pay to NALSAR by the stated deadline?</h2></body></html>"""
+
+
 def fixture_pdf(page=IMU_PAGE, page_number=43):
     # A minimal valid 43-page PDF, with the relevant text on page 43.
     ids = list(range(4, 47))
@@ -187,7 +196,7 @@ class FeeSourceTests(unittest.TestCase):
         before_rows = m.parse_fra_html(rows_html([row(n, f'EN{n:04}') for n in range(1, 251)]))
         after_rows = rows_html([row(n, f'EN{n:04}') for n in range(1, 252)])
         pdf = b'%PDF-1.4\nvalid\n%%EOF\n'
-        responses = {m.FRA_SNAPSHOT: json.dumps(baseline(before_rows)).encode(), m.FRA: after_rows, m.COMEDK_SNAPSHOT: comedk(pdf), m.COMEDK: pdf, m.IMU: fixture_pdf(), m.IMU_REVISED: fixture_pdf(), m.NALSAR: fixture_pdf(NALSAR_PAGE, 1), m.NALSAR_COPY: fixture_pdf(NALSAR_PAGE, 1), **health_responses()}
+        responses = {m.FRA_SNAPSHOT: json.dumps(baseline(before_rows)).encode(), m.FRA: after_rows, m.COMEDK_SNAPSHOT: comedk(pdf), m.COMEDK: pdf, m.IMU: fixture_pdf(), m.IMU_REVISED: fixture_pdf(), m.NALSAR: fixture_pdf(NALSAR_PAGE, 1), m.NALSAR_COPY: NALSAR_FAQ.encode(), **health_responses()}
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             result = m.run(path, responses.__getitem__)
@@ -251,7 +260,9 @@ class FeeSourceTests(unittest.TestCase):
     def test_nalsar_pdf_extraction_and_baseline(self):
         observed = m.nalsar_amounts(m.nalsar_pdf_text(fixture_pdf(NALSAR_PAGE, 1)))
         self.assertEqual(observed, m.NALSAR_BASELINE)
-        report = m.compare_nalsar(observed, observed)
+        faq = m.nalsar_faq_amounts(NALSAR_FAQ.encode())
+        self.assertEqual(faq, observed)
+        report = m.compare_nalsar(observed, faq)
         self.assertEqual(report['status'], 'unchanged')
         self.assertEqual(report['academicFee'], 180000)
         root = Path(__file__).resolve().parents[1]
@@ -270,6 +281,10 @@ class FeeSourceTests(unittest.TestCase):
         self.assertEqual(drift['status'], 'drift-review')
         self.assertFalse(drift['documentsAgree'])
         self.assertEqual(len(drift['changed']), 3)
+        self.assertIsNone(m.compare_nalsar(observed, None)['documentsAgree'])
+        self.assertEqual(m.compare_nalsar(observed, None)['status'], 'unchanged')
+        with self.assertRaises(m.InvalidSource):
+            m.nalsar_faq_amounts(NALSAR_FAQ.replace('3,11,000','3,10,000').encode())
         for page in [NALSAR_PAGE.replace('2026-27', '2025-26'), NALSAR_PAGE.replace('1,65,000', '1,70,000'),
                      NALSAR_PAGE.replace('Other Academic Charges', 'Other Charges'), NALSAR_PAGE.replace('SC/ST candidates', 'Unspecified candidates'),
                      NALSAR_PAGE.replace('3,11,000', '3,10,000'), NALSAR_PAGE.replace('TOTAL', 'Blank')]:
