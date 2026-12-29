@@ -1,4 +1,4 @@
-import {loadStateContacts,directoryContact,contactName,contactBlock} from './institution-contacts.mjs?v=5';
+import {loadStateContacts,directoryContact,contactName,contactBlock} from './institution-contacts.mjs?v=6';
 import {nationalManifest,districtRecords,findRecords,official} from './national-directory.mjs';
 import {lookupPin,matchPinDistricts,validPin} from './pin-directory.mjs?v=20261224-1';
 import {React, createRoot} from "../assets/react-runtime.mjs";
@@ -54,3 +54,4 @@ function Directory(){
  )
 }
 createRoot(document.querySelector('main')).render(h(Directory));
+
