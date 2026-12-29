@@ -28,7 +28,7 @@ COMEDK_SNAPSHOT = 'https://raw.githubusercontent.com/kedarmohile/gyansetu/comedk
 IMU = 'https://www.imu.edu.in/imunew/uploads/files/admissions/2026/Prospectus_2026-27_09022026.pdf'
 IMU_REVISED = 'https://imu.edu.in/imunew/uploads/files/admissions/2026/Prospectus_2026-27_05032026.pdf'
 NALSAR = 'https://nalsar.ac.in/wp-content/uploads/2026/04/3-Fee-Structure-B.A-LLB-Hons.pdf'
-NALSAR_COPY = 'https://nalsar.ac.in/images/2026/BA-LLB-Hons/3-Fee-Structure-B.A-%20LLB-Hons.pdf'
+NALSAR_COPY = 'https://nalsar.ac.in/programmes/undergraduate-study-in-law/'
 YEAR = '2026-27'
 URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, *FRA_HEALTH_SOURCES.values()}
 COMEDK_ALIASES = {COMEDK.replace('https://comedk.org/', f'https://{host}/') for host in ('comedk.org', 'www.comedk.org', 'mail.comedk.org')}
@@ -518,14 +518,48 @@ def nalsar_amounts(page):
     return result
 
 
+def nalsar_faq_amounts(raw):
+    parser = FeeTable()
+    parser.feed(raw.decode('utf-8-sig', errors='strict'))
+    visible = clean(' '.join(parser.visible))
+    if '2026-27' not in visible and '2026–27' not in visible:
+        raise InvalidSource('NALSAR programme FAQ cycle missing')
+    start = r'What\s+are\s+the\s+first.year\s+fees\s+for\s+the\s+B\.A\.,?\s*LL\.B\.\s*\(Hons\.\)\s+programme\?'
+    end = r'How\s+much\s+do\s+I\s+need\s+to\s+pay\s+to\s+NALSAR'
+    match = re.search(start + r'(.*?)' + end, visible, flags=re.I)
+    if not match:
+        raise InvalidSource('NALSAR first-year FAQ section missing')
+    block = match.group(1)
+    amount = r'(\d{1,3}(?:,\d{2,3})+)'
+    labels = {'tuition': 'Tuition Fee', 'academicFees': 'Other Academic Charges',
+              'roomUtilities': 'User Charges', 'oneTimeAdmissionAndCampus': r'One.time Payments',
+              'messAdvance': 'Mess Advance', 'refundableDeposit': 'Refundable Deposit',
+              'firstYearCashTotal': 'Total'}
+    result = {}
+    for key, label in labels.items():
+        fields = re.findall(label + r'\s*:\s*INR\s*' + amount, block, flags=re.I)
+        if len(fields) != 1:
+            raise InvalidSource('NALSAR FAQ fee row missing or ambiguous')
+        result[key] = parse_number(fields[0])
+    for key, label in [('refundableDepositSCST', 'Refundable Deposit'), ('firstYearCashTotalSCST', 'Total')]:
+        fields = re.findall(label + r'\s*:\s*INR\s*' + amount + r'\s*\(INR\s*' + amount + r'\s+for SC/ST\)', block, flags=re.I)
+        if len(fields) != 1:
+            raise InvalidSource('NALSAR FAQ special-category fee missing')
+        result[key] = parse_number(fields[0][1])
+    cash = sum(result[k] for k in list(labels)[:6])
+    if result['firstYearCashTotal'] != cash or result['firstYearCashTotalSCST'] != cash - result['refundableDeposit'] + result['refundableDepositSCST']:
+        raise InvalidSource('NALSAR FAQ totals do not reconcile')
+    return result
+
+
 def compare_nalsar(linked, corroborating):
     changed = []
     for field, before in NALSAR_BASELINE.items():
-        if linked[field] != before or corroborating[field] != before:
+        if linked[field] != before or (corroborating is not None and corroborating[field] != before):
             changed.append({'field': field, 'before': before, 'linkedDocument': linked[field],
-                            'corroboratingDocument': corroborating[field]})
+                            'corroboratingDocument': corroborating[field] if corroborating is not None else None})
     return {'status': 'drift-review' if changed else 'unchanged', 'baselineRows': 1, 'observedRows': 1,
-            'publishedIds': ['national-nalsar-26'], 'documentsAgree': linked == corroborating, 'changed': changed,
+            'publishedIds': ['national-nalsar-26'], 'documentsAgree': linked == corroborating if corroborating is not None else None, 'changed': changed,
             'academicFee': linked['tuition'] + linked['academicFees'], 'linkedDocument': linked,
             'corroboratingDocument': corroborating,
             'scope': 'First-year 2026–27 BA LL.B. (Hons.) dated official fee document, general and explicit SC/ST deposits. No later-year fee or admission eligibility inference.'}
@@ -549,7 +583,7 @@ def run(output, getter=fetch_source):
     report = {'observedAt': now.isoformat(), 'academicYear': YEAR, 'notes': [
         'Read-only comparison with live public endpoints; no production mutation or eligibility assurance.',
         'Candidate is staged for manual verification before publication; never an automatically approved current fee.',
-        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF IMU own-campus fee table and NALSAR first-year law fee document; other providers and new-cycle source discovery remain unimplemented.'
+        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table and NALSAR first-year law fee document; other providers and new-cycle source discovery remain unimplemented.'
     ], 'sources': {}}
     for id, source, snapshot in [('fra-engineering', FRA, FRA_SNAPSHOT), ('comedk-round1-pdf', COMEDK, COMEDK_SNAPSHOT)]:
         result = {'source': source, 'baseline': snapshot}
@@ -581,10 +615,17 @@ def run(output, getter=fetch_source):
     nalsar = {'source': NALSAR, 'corroboratingSource': NALSAR_COPY,
               'baseline': 'institutions/national-fee-evidence-2027.mjs'}
     try:
-        nalsar.update(compare_nalsar(nalsar_amounts(nalsar_pdf_text(getter(NALSAR))),
-                                     nalsar_amounts(nalsar_pdf_text(getter(NALSAR_COPY)))))
+        linked = nalsar_amounts(nalsar_pdf_text(getter(NALSAR)))
+        corroborating = None
+        try:
+            corroborating = nalsar_faq_amounts(getter(NALSAR_COPY))
+            nalsar['corroboratingStatus'] = 'validated'
+        except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+            nalsar['corroboratingStatus'], nalsar['corroboratingReason'] = safe_error(exc)
+        nalsar.update(compare_nalsar(linked, corroborating))
     except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
         nalsar['status'], nalsar['reason'] = safe_error(exc)
+        nalsar['failedSource'] = NALSAR
     report['sources']['nalsar-ba-llb-fees'] = nalsar
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     lines = ['### Official fee source drift (read-only)', '', '| Source | Result | Baseline rows | Observed rows |', '|---|---|---:|---:|']
@@ -593,6 +634,8 @@ def run(output, getter=fetch_source):
     for id, result in report['sources'].items():
         if 'reason' in result:
             lines.append(f"\n{id}: {result['reason']}")
+        if result.get('corroboratingReason'):
+            lines.append(f"\n{id} optional corroborating FAQ: {result['corroboratingReason']}. Dated linked PDF is the authoritative check.")
         if result.get('sourceTextWarnings'):
             lines.append(f"\n{id}: {len(result['sourceTextWarnings'])} source name encoding warning(s); preserved exact published names. See report.")
     fra = report['sources']['fra-engineering']
