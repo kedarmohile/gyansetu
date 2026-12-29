@@ -59,14 +59,33 @@ Fee Payable per Semester
 """
 
 
-def fixture_pdf(page=IMU_PAGE):
+NALSAR_PAGE = '''FEE STRUCTURE FOR B.A., LL.B.(Hons.) 1st Year 2026-27
+Fee Particulars
+1.Tuition Fee                                  1,65,000
+2.Other Academic Charges                         15,000
+- Library Fee                                     5,000
+3.User Charges                                   67,000
+- Room Rent                                      24,000
+4.One Time Payments                              10,000
+5. Mess Advance                                  40,000
+6.Refundable Deposits                            20,000
+                             (Rs.14,000/- for SC/ST candidates)
+- Hostel Deposit                                 10,000
+- Mess Deposit                                    5,000
+- Library Deposit                                 5,000
+TOTAL                                          3,17,000
+                             (Rs.3,11,000 for SC/ST candidates)
+'''
+
+
+def fixture_pdf(page=IMU_PAGE, page_number=43):
     # A minimal valid 43-page PDF, with the relevant text on page 43.
     ids = list(range(4, 47))
     objects = [b'<< /Type /Catalog /Pages 2 0 R >>',
                ('<< /Type /Pages /Count 43 /Kids [' + ' '.join(f'{i} 0 R' for i in ids) + '] >>').encode(),
                b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']
     for i in ids:
-        objects.append(f'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1200 700] /Resources << /Font << /F1 3 0 R >> >> /Contents {48 if i == ids[-1] else 47} 0 R >>'.encode())
+        objects.append(f'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1200 700] /Resources << /Font << /F1 3 0 R >> >> /Contents {48 if i == ids[page_number-1] else 47} 0 R >>'.encode())
     objects.append(b'<< /Length 0 >>\nstream\nendstream')
     commands = ['BT /F1 11 Tf 14 TL 30 670 Td']
     for line in page.splitlines():
@@ -160,7 +179,7 @@ class FeeSourceTests(unittest.TestCase):
             def blocked(_):
                 raise TimeoutError()
             report = m.run(path, blocked)
-            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 7)
+            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 8)
             self.assertFalse((path / 'fra-candidate.json').exists())
             self.assertTrue((path / 'report.json').exists())
 
@@ -168,7 +187,7 @@ class FeeSourceTests(unittest.TestCase):
         before_rows = m.parse_fra_html(rows_html([row(n, f'EN{n:04}') for n in range(1, 251)]))
         after_rows = rows_html([row(n, f'EN{n:04}') for n in range(1, 252)])
         pdf = b'%PDF-1.4\nvalid\n%%EOF\n'
-        responses = {m.FRA_SNAPSHOT: json.dumps(baseline(before_rows)).encode(), m.FRA: after_rows, m.COMEDK_SNAPSHOT: comedk(pdf), m.COMEDK: pdf, m.IMU: fixture_pdf(), m.IMU_REVISED: fixture_pdf(), **health_responses()}
+        responses = {m.FRA_SNAPSHOT: json.dumps(baseline(before_rows)).encode(), m.FRA: after_rows, m.COMEDK_SNAPSHOT: comedk(pdf), m.COMEDK: pdf, m.IMU: fixture_pdf(), m.IMU_REVISED: fixture_pdf(), m.NALSAR: fixture_pdf(NALSAR_PAGE, 1), m.NALSAR_COPY: fixture_pdf(NALSAR_PAGE, 1), **health_responses()}
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             result = m.run(path, responses.__getitem__)
@@ -177,6 +196,7 @@ class FeeSourceTests(unittest.TestCase):
             self.assertEqual(len(artifact['rows']), 251)
             self.assertEqual(result['sources']['comedk-round1-pdf']['status'], 'unchanged')
             self.assertEqual(result['sources']['imu-campus-fees']['status'], 'unchanged')
+            self.assertEqual(result['sources']['nalsar-ba-llb-fees']['status'], 'unchanged')
             self.assertEqual(artifact['source'], m.FRA)
             self.assertTrue(all(result['sources']['fra-health-'+stream.lower()]['status'] == 'unchanged' for stream in m.FRA_HEALTH_STREAMS))
             self.assertEqual(artifact['academicYear'], m.YEAR)
@@ -227,6 +247,36 @@ class FeeSourceTests(unittest.TestCase):
                 self.assertEqual(row['route'], route)
                 self.assertEqual(row['source'], m.IMU+'#page=43')
                 self.assertEqual(row['year'], m.YEAR)
+
+    def test_nalsar_pdf_extraction_and_baseline(self):
+        observed = m.nalsar_amounts(m.nalsar_pdf_text(fixture_pdf(NALSAR_PAGE, 1)))
+        self.assertEqual(observed, m.NALSAR_BASELINE)
+        report = m.compare_nalsar(observed, observed)
+        self.assertEqual(report['status'], 'unchanged')
+        self.assertEqual(report['academicFee'], 180000)
+        root = Path(__file__).resolve().parents[1]
+        script = "import {NATIONAL_FEE_QUOTES as data} from './institutions/national-fee-evidence-2027.mjs'; console.log(JSON.stringify(data.find(row => row.id==='national-nalsar-26')));"
+        proc = subprocess.run(['node', '--input-type=module', '-e', script], cwd=root, capture_output=True, text=True, check=True)
+        row = json.loads(proc.stdout)
+        self.assertEqual(row['source'], m.NALSAR+'#page=1')
+        self.assertEqual(row['amount'], report['academicFee'])
+        self.assertEqual(row['components'], {k:v for k,v in observed.items() if not k.endswith('SCST')})
+        self.assertIn('₹14,000', row['note'])
+
+    def test_nalsar_drift_and_corruption(self):
+        observed = m.nalsar_amounts(NALSAR_PAGE)
+        revised = m.nalsar_amounts(NALSAR_PAGE.replace('1,65,000', '1,70,000').replace('3,17,000', '3,22,000').replace('3,11,000', '3,16,000'))
+        drift = m.compare_nalsar(observed, revised)
+        self.assertEqual(drift['status'], 'drift-review')
+        self.assertFalse(drift['documentsAgree'])
+        self.assertEqual(len(drift['changed']), 3)
+        for page in [NALSAR_PAGE.replace('2026-27', '2025-26'), NALSAR_PAGE.replace('1,65,000', '1,70,000'),
+                     NALSAR_PAGE.replace('Other Academic Charges', 'Other Charges'), NALSAR_PAGE.replace('SC/ST candidates', 'Unspecified candidates'),
+                     NALSAR_PAGE.replace('3,11,000', '3,10,000'), NALSAR_PAGE.replace('TOTAL', 'Blank')]:
+            with self.subTest(page=page), self.assertRaises(m.InvalidSource):
+                m.nalsar_amounts(page)
+        with self.assertRaises(m.InvalidSource):
+            m.nalsar_pdf_text(b'<html>blocked</html>')
 
     def test_health_baseline_all_four_programmes(self):
         groups = m.read_health_baseline()
