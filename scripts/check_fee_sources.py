@@ -27,10 +27,13 @@ FRA_SNAPSHOT = 'https://raw.githubusercontent.com/kedarmohile/gyansetu/fee-evide
 COMEDK_SNAPSHOT = 'https://raw.githubusercontent.com/kedarmohile/gyansetu/comedk-fee-data/comedk-fees.json'
 IMU = 'https://www.imu.edu.in/imunew/uploads/files/admissions/2026/Prospectus_2026-27_09022026.pdf'
 IMU_REVISED = 'https://imu.edu.in/imunew/uploads/files/admissions/2026/Prospectus_2026-27_05032026.pdf'
+NALSAR = 'https://nalsar.ac.in/wp-content/uploads/2026/04/3-Fee-Structure-B.A-LLB-Hons.pdf'
+NALSAR_COPY = 'https://nalsar.ac.in/programmes/undergraduate-study-in-law/'
 YEAR = '2026-27'
-URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, *FRA_HEALTH_SOURCES.values()}
+URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, *FRA_HEALTH_SOURCES.values()}
 COMEDK_ALIASES = {COMEDK.replace('https://comedk.org/', f'https://{host}/') for host in ('comedk.org', 'www.comedk.org', 'mail.comedk.org')}
 IMU_ALIASES = [{url.replace('https://www.imu.edu.in/', 'https://imu.edu.in/'), url.replace('https://imu.edu.in/', 'https://www.imu.edu.in/')} for url in (IMU, IMU_REVISED)]
+NALSAR_ALIASES = [{url, url.replace('https://nalsar.ac.in/', 'https://www.nalsar.ac.in/')} for url in (NALSAR, NALSAR_COPY)]
 SIZE_LIMIT = 12 * 1024 * 1024
 IMU_SIZE_LIMIT = 60 * 1024 * 1024  # image-rich official prospectuses
 FIELDS = ('institution', 'district', 'route', 'meeting', 'tuition', 'other', 'amount')
@@ -43,7 +46,7 @@ class InvalidSource(ValueError):
 
 class KnownRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not any(req.full_url in aliases and newurl in aliases for aliases in [COMEDK_ALIASES, *IMU_ALIASES]):
+        if not any(req.full_url in aliases and newurl in aliases for aliases in [COMEDK_ALIASES, *IMU_ALIASES, *NALSAR_ALIASES]):
             raise InvalidSource('unexpected redirect')
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
@@ -441,6 +444,126 @@ def compare_imu(observed, revised):
             'scope': 'Dated February and March 2026 prospectuses, fee table page 43; own campuses only, combined fees not tuition. No new-cycle discovery.'}
 
 
+
+# NALSAR B.A., LL.B. (Hons) first-year 2026–27. The 180,000 academic fee
+# excludes room, one-time charges, mess and refundable deposits.
+NALSAR_BASELINE = {
+    'tuition': 165000, 'academicFees': 15000, 'roomUtilities': 67000,
+    'oneTimeAdmissionAndCampus': 10000, 'messAdvance': 40000,
+    'refundableDeposit': 20000, 'firstYearCashTotal': 317000,
+    'refundableDepositSCST': 14000, 'firstYearCashTotalSCST': 311000,
+}
+NALSAR_LABELS = {
+    'tuition': r'1\s*\.\s*Tuition\s+Fee',
+    'academicFees': r'2\s*\.\s*Other\s+Academic\s+Charges',
+    'roomUtilities': r'3\s*\.\s*User\s+Charges',
+    'oneTimeAdmissionAndCampus': r'4\s*\.\s*One\s+Time\s+Payments',
+    'messAdvance': r'5\s*\.\s*Mess\s+Advance',
+    'refundableDeposit': r'6\s*\.\s*Refundable\s+Deposits',
+    'firstYearCashTotal': r'TOTAL',
+}
+
+
+def nalsar_pdf_text(raw):
+    if not raw.startswith(b'%PDF-') or b'%%EOF' not in raw[-2048:]:
+        raise InvalidSource('expected a complete NALSAR PDF')
+    try:
+        proc = subprocess.run(['pdftotext', '-f', '1', '-l', '1', '-layout', '-', '-'],
+                              input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              timeout=45, check=False)
+    except subprocess.TimeoutExpired as exc:
+        raise InvalidSource('NALSAR PDF extraction timed out') from exc
+    if proc.returncode or not proc.stdout or len(proc.stdout) > 100000:
+        raise InvalidSource('NALSAR fee page could not be extracted')
+    return proc.stdout.decode('utf-8', errors='strict')
+
+
+def nalsar_amounts(page):
+    text = unicodedata.normalize('NFKC', page)
+    anchor = re.sub('[^a-z0-9]', '', text.lower())
+    if 'feestructureforballbhons1styear202627' not in anchor:
+        raise InvalidSource('unexpected NALSAR programme or academic year')
+    if not all(k in anchor for k in ('fee particulars'.replace(' ', ''), 'hosteldeposit', 'messdeposit', 'librarydeposit', 'scstcandidates')):
+        raise InvalidSource('NALSAR fee scope markers missing')
+    result, positions = {}, []
+    amount = r'(?<![\w,])(?:\d{1,3}(?:,\d{2,3})+|\d{4,})(?![\w,])'
+    for key, label in NALSAR_LABELS.items():
+        matches = list(re.finditer(r'^\s*' + label + r'\s+(' + amount + r')\b', text, flags=re.I | re.M))
+        if len(matches) != 1:
+            raise InvalidSource('NALSAR fee row missing, ambiguous or invalid')
+        m = matches[0]
+        positions.append(m.start())
+        result[key] = parse_number(m.group(1))
+    if sorted(positions) != positions:
+        raise InvalidSource('NALSAR fee row order changed')
+    # The source's two explicit SC/ST alternatives may be wrapped onto a
+    # separate line; search only the corresponding top-level row block.
+    for label, end, key in (('refundableDeposit', 'Hostel Deposit', 'refundableDepositSCST'),
+                            ('firstYearCashTotal', None, 'firstYearCashTotalSCST')):
+        m = re.search(NALSAR_LABELS[label] + r'\s+' + amount, text, flags=re.I)
+        block = text[m.end():]
+        if end:
+            block = re.split(r'Hostel\s+Deposit', block, maxsplit=1, flags=re.I)[0]
+        values = re.findall(r'(?:Rs\.?\s*)?(' + amount + r')\s*(?:/-)?\s*for\s+SC\s*/\s*ST\s+candidates', block, flags=re.I)
+        if len(values) != 1:
+            raise InvalidSource('NALSAR special-category fee missing or ambiguous')
+        result[key] = parse_number(values[0])
+    if any(n <= 0 for n in result.values()):
+        raise InvalidSource('NALSAR fee value outside supported range')
+    cash = sum(result[k] for k in list(NALSAR_LABELS)[:6])
+    if result['firstYearCashTotal'] != cash or result['firstYearCashTotalSCST'] != cash - result['refundableDeposit'] + result['refundableDepositSCST']:
+        raise InvalidSource('NALSAR fee total does not reconcile')
+    if result['refundableDepositSCST'] > result['refundableDeposit']:
+        raise InvalidSource('NALSAR special-category deposit exceeds general deposit')
+    return result
+
+
+def nalsar_faq_amounts(raw):
+    parser = FeeTable()
+    parser.feed(raw.decode('utf-8-sig', errors='strict'))
+    visible = clean(' '.join(parser.visible))
+    if '2026-27' not in visible and '2026–27' not in visible:
+        raise InvalidSource('NALSAR programme FAQ cycle missing')
+    start = r'What\s+are\s+the\s+first.year\s+fees\s+for\s+the\s+B\.A\.,?\s*LL\.B\.\s*\(Hons\.\)\s+programme\?'
+    end = r'How\s+much\s+do\s+I\s+need\s+to\s+pay\s+to\s+NALSAR'
+    match = re.search(start + r'(.*?)' + end, visible, flags=re.I)
+    if not match:
+        raise InvalidSource('NALSAR first-year FAQ section missing')
+    block = match.group(1)
+    amount = r'(\d{1,3}(?:,\d{2,3})+)'
+    labels = {'tuition': 'Tuition Fee', 'academicFees': 'Other Academic Charges',
+              'roomUtilities': 'User Charges', 'oneTimeAdmissionAndCampus': r'One.time Payments',
+              'messAdvance': 'Mess Advance', 'refundableDeposit': 'Refundable Deposit',
+              'firstYearCashTotal': 'Total'}
+    result = {}
+    for key, label in labels.items():
+        fields = re.findall(label + r'\s*:\s*INR\s*' + amount, block, flags=re.I)
+        if len(fields) != 1:
+            raise InvalidSource('NALSAR FAQ fee row missing or ambiguous')
+        result[key] = parse_number(fields[0])
+    for key, label in [('refundableDepositSCST', 'Refundable Deposit'), ('firstYearCashTotalSCST', 'Total')]:
+        fields = re.findall(label + r'\s*:\s*INR\s*' + amount + r'\s*\(INR\s*' + amount + r'\s+for SC/ST\)', block, flags=re.I)
+        if len(fields) != 1:
+            raise InvalidSource('NALSAR FAQ special-category fee missing')
+        result[key] = parse_number(fields[0][1])
+    cash = sum(result[k] for k in list(labels)[:6])
+    if result['firstYearCashTotal'] != cash or result['firstYearCashTotalSCST'] != cash - result['refundableDeposit'] + result['refundableDepositSCST']:
+        raise InvalidSource('NALSAR FAQ totals do not reconcile')
+    return result
+
+
+def compare_nalsar(linked, corroborating):
+    changed = []
+    for field, before in NALSAR_BASELINE.items():
+        if linked[field] != before or (corroborating is not None and corroborating[field] != before):
+            changed.append({'field': field, 'before': before, 'linkedDocument': linked[field],
+                            'corroboratingDocument': corroborating[field] if corroborating is not None else None})
+    return {'status': 'drift-review' if changed else 'unchanged', 'baselineRows': 1, 'observedRows': 1,
+            'publishedIds': ['national-nalsar-26'], 'documentsAgree': linked == corroborating if corroborating is not None else None, 'changed': changed,
+            'academicFee': linked['tuition'] + linked['academicFees'], 'linkedDocument': linked,
+            'corroboratingDocument': corroborating,
+            'scope': 'First-year 2026–27 BA LL.B. (Hons.) dated official fee document, general and explicit SC/ST deposits. No later-year fee or admission eligibility inference.'}
+
 def safe_error(exc):
     # No upstream content or exception body is emitted as Markdown/log output.
     if isinstance(exc, HTTPError):
@@ -460,7 +583,7 @@ def run(output, getter=fetch_source):
     report = {'observedAt': now.isoformat(), 'academicYear': YEAR, 'notes': [
         'Read-only comparison with live public endpoints; no production mutation or eligibility assurance.',
         'Candidate is staged for manual verification before publication; never an automatically approved current fee.',
-        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF and IMU own-campus fee table; other providers and new-cycle source discovery remain unimplemented.'
+        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table and NALSAR first-year law fee document; other providers and new-cycle source discovery remain unimplemented.'
     ], 'sources': {}}
     for id, source, snapshot in [('fra-engineering', FRA, FRA_SNAPSHOT), ('comedk-round1-pdf', COMEDK, COMEDK_SNAPSHOT)]:
         result = {'source': source, 'baseline': snapshot}
@@ -489,6 +612,21 @@ def run(output, getter=fetch_source):
         imu['status'], imu['reason'] = safe_error(exc)
     report['sources']['imu-campus-fees'] = imu
     report['sources'].update(review_health(output, getter, now.date().isoformat()))
+    nalsar = {'source': NALSAR, 'corroboratingSource': NALSAR_COPY,
+              'baseline': 'institutions/national-fee-evidence-2027.mjs'}
+    try:
+        linked = nalsar_amounts(nalsar_pdf_text(getter(NALSAR)))
+        corroborating = None
+        try:
+            corroborating = nalsar_faq_amounts(getter(NALSAR_COPY))
+            nalsar['corroboratingStatus'] = 'validated'
+        except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+            nalsar['corroboratingStatus'], nalsar['corroboratingReason'] = safe_error(exc)
+        nalsar.update(compare_nalsar(linked, corroborating))
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        nalsar['status'], nalsar['reason'] = safe_error(exc)
+        nalsar['failedSource'] = NALSAR
+    report['sources']['nalsar-ba-llb-fees'] = nalsar
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     lines = ['### Official fee source drift (read-only)', '', '| Source | Result | Baseline rows | Observed rows |', '|---|---|---:|---:|']
     for id, result in report['sources'].items():
@@ -496,6 +634,8 @@ def run(output, getter=fetch_source):
     for id, result in report['sources'].items():
         if 'reason' in result:
             lines.append(f"\n{id}: {result['reason']}")
+        if result.get('corroboratingReason'):
+            lines.append(f"\n{id} optional corroborating FAQ: {result['corroboratingReason']}. Dated linked PDF is the authoritative check.")
         if result.get('sourceTextWarnings'):
             lines.append(f"\n{id}: {len(result['sourceTextWarnings'])} source name encoding warning(s); preserved exact published names. See report.")
     fra = report['sources']['fra-engineering']
