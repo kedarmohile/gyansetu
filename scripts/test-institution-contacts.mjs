@@ -8,7 +8,7 @@ test('official office contact and provenance',()=>{const d=details('IIT Bombay',
 
 import {NEW_OFFICIAL_CONTACTS} from '../institutions/official-contacts-20261227.mjs';
 test('added official campus/office contacts use scoped exact names and secure evidence links',()=>{
- assert.equal(NEW_OFFICIAL_CONTACTS.length,89);
+ assert.equal(NEW_OFFICIAL_CONTACTS.length,114);
  for(const r of NEW_OFFICIAL_CONTACTS){
   const d=details(r.name,r.state);
   assert.equal(d.website,new URL(r.website).href);
@@ -49,4 +49,16 @@ test('December 29 literal COMEDK aliases and distinct campus locations',()=>{
  const main=details('P P Savani University, Surat','Gujarat'),city=details('P P Savani University, Vesu, Surat','Gujarat');
  assert.match(main.map,/Kosamba/);assert.match(city.map,/Vesu/);assert.notEqual(main.map,city.map);
  assert.equal(main.phone,city.phone);assert.match(city.contactNote,/different PINs/);
+});
+
+test('second campus batch respects unrelated institutions and source uncertainties',()=>{
+ const match=(name)=>details(name,'Karnataka');
+ assert.match(match('Cambridge Institute of Technology-K R Puram, Bengaluru').address,/Puram/);
+ assert.equal(match('Cambridge Institute of Technology North Campus').phone,'');
+ assert.match(match('PES Institute of Technology and Management-Kotegangoor Cost, Shivamogga').map,/Shivamogga/);
+ assert.notEqual(match('Dayananda Sagar Academy of Technology and Management-Kanakpura Road, Bengaluru').map,match('Dayananda Sagar College of Engineering-Kumaraswamy Layout, Bengaluru').map);
+ assert.equal(details('Rajiv Gandhi Institute of Technology','Maharashtra').phone,'');
+ assert.equal(match("Alva's Institute of Engineering and Technology").phone,'+918050585606');
+ assert.match(match("Alva's Institute of Engineering and Technology").contactNote,/differing postal codes/);
+ assert.equal(match('Sri Siddhartha School of Engineering').email,'');
 });
