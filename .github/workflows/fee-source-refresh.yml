@@ -1,10 +1,10 @@
 name: Official fee source refresh review
 on:
   pull_request:
-    paths: ['scripts/check_fee_sources.py', 'tests/test_fee_source_refresh.py', 'institutions/build-fra-fees.py', 'institutions/test_fra.py', 'institutions/hospitality-maritime-fees-2027.mjs', 'docs/fee-source-refresh.md', '.github/workflows/fee-source-refresh.yml']
+    paths: ['scripts/check_fee_sources.py', 'tests/test_fee_source_refresh.py', 'institutions/build-fra-fees.py', 'institutions/test_fra.py', 'institutions/hospitality-maritime-fees-2027.mjs', 'institutions/fra-health-2027.mjs', 'docs/fee-source-refresh.md', '.github/workflows/fee-source-refresh.yml']
   push:
     branches: [main]
-    paths: ['scripts/check_fee_sources.py', 'tests/test_fee_source_refresh.py', 'institutions/build-fra-fees.py', 'institutions/test_fra.py', 'institutions/hospitality-maritime-fees-2027.mjs', 'docs/fee-source-refresh.md', '.github/workflows/fee-source-refresh.yml']
+    paths: ['scripts/check_fee_sources.py', 'tests/test_fee_source_refresh.py', 'institutions/build-fra-fees.py', 'institutions/test_fra.py', 'institutions/hospitality-maritime-fees-2027.mjs', 'institutions/fra-health-2027.mjs', 'docs/fee-source-refresh.md', '.github/workflows/fee-source-refresh.yml']
   schedule:
     - cron: '43 1 * * 1'
   workflow_dispatch:
