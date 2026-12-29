@@ -48,11 +48,11 @@ const vitBio=DOMESTIC_ADMISSIONS.find(r=>r.id==='vit-2027-vellore-biotech-pcb');
 const bits=DOMESTIC_ADMISSIONS.find(r=>r.id==='bits-2026-goa-cse');
 const pcm={physics:60,chemistry:60,mathematics:60};
 test('verified domestic evidence has distinct IDs and no invented fees',()=>{
- assert.equal(DOMESTIC_ADMISSIONS.length,54+GUJARAT_ADMISSIONS.length+CENTRAL_ADMISSIONS.length+EAST_ADMISSIONS.length+NEXT_INTAKE_ADMISSIONS.length+NATIONAL_ADMISSIONS.length+JAC_ADMISSIONS.length+SOUTHWEST_ADMISSIONS.length);
+ assert.equal(DOMESTIC_ADMISSIONS.length,54+CENTRAL_NORTH_ADMISSIONS.length+GUJARAT_ADMISSIONS.length+CENTRAL_ADMISSIONS.length+EAST_ADMISSIONS.length+NEXT_INTAKE_ADMISSIONS.length+NATIONAL_ADMISSIONS.length+JAC_ADMISSIONS.length+SOUTHWEST_ADMISSIONS.length);
  assert.equal(new Set(DOMESTIC_ADMISSIONS.map(r=>r.id)).size,DOMESTIC_ADMISSIONS.length);
  assert.equal(assembleRows([],[],[],DOMESTIC_ADMISSIONS).length,DOMESTIC_ADMISSIONS.length);
  assert.ok(DOMESTIC_ADMISSIONS.every(r=>r.country==='India'&&(r.amount==null||(Number.isFinite(r.amount)&&r.amount>0&&r.kind))&&r.source.startsWith('https://')&&r.requirements.every(q=>validScore(q.exam,q.historicalRank?q.max:q.min))));
- assert.equal(DOMESTIC_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length,9+GUJARAT_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length);
+ assert.equal(DOMESTIC_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length,9+CENTRAL_NORTH_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length+GUJARAT_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length);
 });
 test('VIT 2027 uses exact subject combination with required mathematics or biology',()=>{
  assert.equal(scoreStatus(vit,{exam:'pcm',score:60,components:{mathematics:50}}),'minimum-met');
@@ -75,8 +75,8 @@ test('domestic streams, geography, matches and missing fee controls',()=>{
  assert.equal(filterRows(d,{country:'India',state:'Goa',stream:'engineering',exam:'pcm',score:75,components:pcm,onlyMatches:true}).length,1);
  assert.deepEqual(filterRows(d,{country:'India',state:'Goa',stream:'engineering',exam:'pcm',score:74,components:pcm,includeBelow:false}).map(r=>r.id),['xaviers-goa-2026-bca']);
  assert.equal(filterRows(d,{stream:'school'}).length,0);
- assert.equal(filterRows(d,{budget:100000,includeUnknownFee:false}).length,5+GUJARAT_ADMISSIONS.filter(r=>r.amount<=100000).length+CENTRAL_ADMISSIONS.filter(r=>r.amount<=100000).length+EAST_ADMISSIONS.filter(r=>r.amount<=100000).length+NEXT_INTAKE_ADMISSIONS.filter(r=>r.amount<=100000).length+NATIONAL_ADMISSIONS.filter(r=>Number.isFinite(r.amount)&&r.amount<=100000).length+SOUTHWEST_ADMISSIONS.filter(r=>Number.isFinite(r.amount)&&r.amount<=100000).length);
- assert.equal(filterRows(d,{budget:100000,includeUnknownFee:true}).length,35+GUJARAT_ADMISSIONS.filter(r=>r.amount<=100000).length+CENTRAL_ADMISSIONS.filter(r=>r.amount<=100000).length+EAST_ADMISSIONS.filter(r=>r.amount<=100000).length+NEXT_INTAKE_ADMISSIONS.filter(r=>r.amount<=100000).length+NATIONAL_ADMISSIONS.filter(r=>!Number.isFinite(r.amount)||r.amount<=100000).length+JAC_ADMISSIONS.length+SOUTHWEST_ADMISSIONS.filter(r=>!Number.isFinite(r.amount)||r.amount<=100000).length);
+ assert.equal(filterRows(d,{budget:100000,includeUnknownFee:false}).length,5+CENTRAL_NORTH_ADMISSIONS.filter(r=>r.amount<=100000).length+GUJARAT_ADMISSIONS.filter(r=>r.amount<=100000).length+CENTRAL_ADMISSIONS.filter(r=>r.amount<=100000).length+EAST_ADMISSIONS.filter(r=>r.amount<=100000).length+NEXT_INTAKE_ADMISSIONS.filter(r=>r.amount<=100000).length+NATIONAL_ADMISSIONS.filter(r=>Number.isFinite(r.amount)&&r.amount<=100000).length+SOUTHWEST_ADMISSIONS.filter(r=>Number.isFinite(r.amount)&&r.amount<=100000).length);
+ assert.equal(filterRows(d,{budget:100000,includeUnknownFee:true}).length,35+CENTRAL_NORTH_ADMISSIONS.filter(r=>r.amount<=100000).length+GUJARAT_ADMISSIONS.filter(r=>r.amount<=100000).length+CENTRAL_ADMISSIONS.filter(r=>r.amount<=100000).length+EAST_ADMISSIONS.filter(r=>r.amount<=100000).length+NEXT_INTAKE_ADMISSIONS.filter(r=>r.amount<=100000).length+NATIONAL_ADMISSIONS.filter(r=>!Number.isFinite(r.amount)||r.amount<=100000).length+JAC_ADMISSIONS.length+SOUTHWEST_ADMISSIONS.filter(r=>!Number.isFinite(r.amount)||r.amount<=100000).length);
  assert.equal(scoreStatus(d.find(r=>r.id==='mahe-met-manipal'),{exam:'pcm',score:50}),'minimum-met');
  assert.equal(scoreStatus(d.find(r=>r.id==='srm-2027-engineering'),{exam:'pcm',score:60}),'minimum-met');
 });
@@ -287,4 +287,29 @@ test('PPSU 2027 tuition is separate from exams, enrolment and prior-year hostel'
  assert.notEqual(get('bca-vesu').institution,get('bca').institution);
  assert.equal(filterRows(GUJARAT_ADMISSIONS,{state:'Gujarat',budget:100000,includeUnknownFee:false}).length,19);
  assert.deepEqual(filterRows(GUJARAT_ADMISSIONS,{stream:'medical',budget:150000,includeUnknownFee:false}).map(r=>r.id),['ppsu-2027-bhms-gq']);
+});
+
+import {CENTRAL_NORTH_ADMISSIONS} from '../institutions/central-north-admissions-2027.mjs';
+test('Central and northern fee evidence distinguishes onward first-year schedules from current 2027 semester charges',()=>{
+ const get=id=>CENTRAL_NORTH_ADMISSIONS.find(r=>r.id===id);
+ assert.equal(CENTRAL_NORTH_ADMISSIONS.length,50);
+ assert.equal(new Set(CENTRAL_NORTH_ADMISSIONS.map(r=>r.id)).size,50);
+ assert.ok(CENTRAL_NORTH_ADMISSIONS.every(r=>r.source.startsWith('https://')&&r.additionalSources.every(s=>s.url.startsWith('https://'))&&DOMESTIC_ADMISSIONS.some(x=>x.id===r.id)));
+ assert.equal(get('ggu-2026-bca').amount,68350);
+ assert.match(get('ggu-2026-bca').route,/self-financing/);
+ assert.match(get('ggu-2026-bca').year,/confirm 2027 intake/);
+ assert.equal(get('ggu-2026-bca').components.refundableCautionMoney,1000);
+ assert.equal(scoreStatus(get('ggu-2026-bca'),{exam:'board',score:50}),'prior-cycle-minimum-met');
+ assert.equal(scoreStatus(get('ggu-2026-bca'),{exam:'board',score:49}),'prior-cycle-below');
+ assert.equal(scoreStatus(get('ggu-2026-bsc-botany'),{exam:'board',score:95}),'incomplete');
+ assert.equal(get('ggu-2026-btech-cse').amount,32950);
+ assert.equal(scoreStatus(get('ggu-2026-btech-cse'),{exam:'jeeMain',score:99}),'unknown');
+ assert.equal(get('ggu-2026-msc-microbio').amount,131000);
+ assert.equal(get('chitkara-hp-2027-be-cse').amount,180000);
+ assert.equal(get('chitkara-hp-2027-be-cse').year,'2027-28');
+ assert.equal(scoreStatus(get('chitkara-hp-2027-be-cse'),{exam:'board',score:58}),'unknown');
+ assert.equal(get('chitkara-hp-2027-bsc-nursing').amount,130000);
+ assert.equal(scoreStatus(get('chitkara-hp-2027-bsc-nursing'),{exam:'board',score:45}),'incomplete');
+ assert.equal(filterRows(CENTRAL_NORTH_ADMISSIONS,{state:'Chhattisgarh',budget:100000,includeUnknownFee:false}).length,45);
+ assert.equal(filterRows(CENTRAL_NORTH_ADMISSIONS,{state:'Himachal Pradesh'}).length,4);
 });

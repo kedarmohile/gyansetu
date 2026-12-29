@@ -1,3 +1,4 @@
+import {CENTRAL_NORTH_ADMISSIONS} from './central-north-admissions-2027.mjs?v=1';
 import {GUJARAT_ADMISSIONS} from './gujarat-admissions-2027.mjs?v=1';
 import {CENTRAL_ADMISSIONS} from './central-admissions-2027.mjs?v=1';
 import {EAST_ADMISSIONS} from './east-admissions-2027.mjs?v=1';
@@ -42,7 +43,7 @@ const mahe=(campus,institution)=>({
  note:'Recognized Class XII pass with Physics, Mathematics and English compulsory; Chemistry is one permitted optional subject, among others. For this PCM route the aggregate applies only to Physics, Mathematics and Chemistry. MET merit uses exam performance plus board marks; verify current intake, branch and entrance rules.'
 });
 export const DOMESTIC_ADMISSIONS=Object.freeze([
- ...GUJARAT_ADMISSIONS,...CENTRAL_ADMISSIONS,...EAST_ADMISSIONS,...NEXT_INTAKE_ADMISSIONS,...NATIONAL_ADMISSIONS,...JAC_ADMISSIONS,...REGIONAL_ADMISSIONS,...EXPANDED_ADMISSIONS,...SOUTHWEST_ADMISSIONS,
+ ...CENTRAL_NORTH_ADMISSIONS,...GUJARAT_ADMISSIONS,...CENTRAL_ADMISSIONS,...EAST_ADMISSIONS,...NEXT_INTAKE_ADMISSIONS,...NATIONAL_ADMISSIONS,...JAC_ADMISSIONS,...REGIONAL_ADMISSIONS,...EXPANDED_ADMISSIONS,...SOUTHWEST_ADMISSIONS,
  ...Object.keys(vitCampuses).flatMap(campus=>[
   vit(campus,'cse-pcm','B.Tech Computer Science and Engineering',pcm(60,{mathematics:50}),' PCM/PCMB candidates use the MPCEA entrance combination.'),
   vit(campus,'ece-pcm','B.Tech Electronics and Communication Engineering',pcm(60,{mathematics:50}),' PCM/PCMB candidates use the MPCEA entrance combination.')
