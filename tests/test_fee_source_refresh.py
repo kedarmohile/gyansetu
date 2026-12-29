@@ -1,4 +1,6 @@
 import hashlib
+import html
+from datetime import date
 import importlib.util
 import json
 import tempfile
@@ -85,6 +87,18 @@ def fixture_pdf(page=IMU_PAGE):
     return bytes(pdf)
 
 
+
+def health_rows(stream):
+    rows = m.read_health_baseline()[stream]
+    return [(i, item['code'], html.escape(item['institution']), html.escape(item['district']), stream,
+             item['route'].removeprefix('Maharashtra FRA — '), date.fromisoformat(item['meeting']).strftime('%d-%m-%Y'),
+             item['tuition'], item['other'], item['amount']) for i, item in enumerate(rows, 1)]
+
+
+def health_responses():
+    return {url: rows_html(health_rows(stream)) for stream, url in m.FRA_HEALTH_SOURCES.items()}
+
+
 class FeeSourceTests(unittest.TestCase):
     def test_parse_row_and_total_only(self):
         live = m.parse_fra_html(rows_html([row(name='A &amp; B'), row(2, 'EN1002', tuition=0, other=0, total=80000)]), 1)
@@ -146,7 +160,7 @@ class FeeSourceTests(unittest.TestCase):
             def blocked(_):
                 raise TimeoutError()
             report = m.run(path, blocked)
-            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable', 'unavailable', 'unavailable'])
+            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 7)
             self.assertFalse((path / 'fra-candidate.json').exists())
             self.assertTrue((path / 'report.json').exists())
 
@@ -154,7 +168,7 @@ class FeeSourceTests(unittest.TestCase):
         before_rows = m.parse_fra_html(rows_html([row(n, f'EN{n:04}') for n in range(1, 251)]))
         after_rows = rows_html([row(n, f'EN{n:04}') for n in range(1, 252)])
         pdf = b'%PDF-1.4\nvalid\n%%EOF\n'
-        responses = {m.FRA_SNAPSHOT: json.dumps(baseline(before_rows)).encode(), m.FRA: after_rows, m.COMEDK_SNAPSHOT: comedk(pdf), m.COMEDK: pdf, m.IMU: fixture_pdf(), m.IMU_REVISED: fixture_pdf()}
+        responses = {m.FRA_SNAPSHOT: json.dumps(baseline(before_rows)).encode(), m.FRA: after_rows, m.COMEDK_SNAPSHOT: comedk(pdf), m.COMEDK: pdf, m.IMU: fixture_pdf(), m.IMU_REVISED: fixture_pdf(), **health_responses()}
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             result = m.run(path, responses.__getitem__)
@@ -164,6 +178,7 @@ class FeeSourceTests(unittest.TestCase):
             self.assertEqual(result['sources']['comedk-round1-pdf']['status'], 'unchanged')
             self.assertEqual(result['sources']['imu-campus-fees']['status'], 'unchanged')
             self.assertEqual(artifact['source'], m.FRA)
+            self.assertTrue(all(result['sources']['fra-health-'+stream.lower()]['status'] == 'unchanged' for stream in m.FRA_HEALTH_STREAMS))
             self.assertEqual(artifact['academicYear'], m.YEAR)
 
     def test_imu_real_extraction_and_scope(self):
@@ -212,6 +227,76 @@ class FeeSourceTests(unittest.TestCase):
                 self.assertEqual(row['route'], route)
                 self.assertEqual(row['source'], m.IMU+'#page=43')
                 self.assertEqual(row['year'], m.YEAR)
+
+    def test_health_baseline_all_four_programmes(self):
+        groups = m.read_health_baseline()
+        self.assertEqual({s:len(rows) for s,rows in groups.items()}, {'MBBS':21,'BDS':24,'BAMS':100,'BHMS':57})
+        self.assertEqual(len({row['id'] for rows in groups.values() for row in rows}), 202)
+        for stream, rows in groups.items():
+            raw = rows_html(health_rows(stream))
+            current = m.parse_fra_report(raw, m.HEALTH_MINIMUM[stream], stream)
+            self.assertEqual(current['rows'], rows)
+
+    def test_health_stream_scope_and_truncation_are_rejected(self):
+        rows = health_rows('BDS')
+        samples = [
+            rows_html(rows, '2025-26'), rows_html(rows[:6]),
+            rows_html(rows).replace(b'<td>BDS</td>', b'<td>MBBS</td>', 1),
+            rows_html(rows).replace(b'BDS0001', b'MBBS0001', 1),
+            rows_html(rows).replace(b'<td>Approved</td>', b'<td>Unclear status</td>', 1),
+        ]
+        for raw in samples:
+            with self.subTest(raw=raw[:50]), self.assertRaises(m.InvalidSource):
+                m.parse_fra_report(raw, m.HEALTH_MINIMUM['BDS'], 'BDS')
+
+    def test_health_review_drift_and_candidate_are_isolated(self):
+        responses = health_responses()
+        rows = health_rows('BDS')
+        changed = list(rows[0])
+        changed[7] += 500
+        changed[9] += 500
+        rows[0] = changed
+        interim = list(rows[1])
+        interim[5] = 'Interim Order of High Court'
+        rows[1] = interim
+        responses[m.FRA_HEALTH_SOURCES['BDS']] = rows_html(rows)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            old = output/'fra-health-mbbs-candidate.json'
+            old.write_text('stale')
+            report = m.review_health(output, responses.__getitem__, '2026-12-29')
+            bds = report['fra-health-bds']
+            self.assertEqual(bds['status'], 'drift-review')
+            self.assertEqual(bds['observedRows'], 23)
+            self.assertEqual(bds['removedCodes'], [interim[1]])
+            self.assertEqual(bds['excludedByStatus'][0]['code'], interim[1])
+            self.assertEqual(bds['changed'][0]['fields']['amount']['after'], changed[9])
+            candidate = json.loads((output/bds['candidateArtifact']).read_text())
+            self.assertEqual(candidate['programme'], 'BDS')
+            self.assertEqual(candidate['source'], m.FRA_HEALTH_SOURCES['BDS'])
+            self.assertEqual(len(candidate['rows']), 23)
+            self.assertNotIn(interim[1], [r['code'] for r in candidate['rows']])
+            self.assertFalse(old.exists())
+            self.assertTrue(all(report['fra-health-'+s.lower()]['status']=='unchanged' for s in ('MBBS','BAMS','BHMS')))
+            def blocked_bds(url):
+                if url == m.FRA_HEALTH_SOURCES['BDS']:
+                    raise TimeoutError()
+                return responses[url]
+            report2 = m.review_health(output, blocked_bds, '2026-12-29')
+            self.assertEqual(report2['fra-health-bds']['status'], 'unavailable')
+            self.assertFalse((output/bds['candidateArtifact']).exists())
+            self.assertEqual(report2['fra-health-mbbs']['status'], 'unchanged')
+
+    def test_health_invalid_baseline_fails_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            invalid = output/'health.mjs'
+            invalid.write_text("export const FRA_HEALTH_ROWS=Object.freeze([]);")
+            def unexpected(_):
+                self.fail('Invalid baseline must prevent source ingestion')
+            report = m.review_health(output, unexpected, '2026-12-29', invalid)
+            self.assertTrue(all(r['status']=='validation-failed' for r in report.values()))
+            self.assertFalse(list(output.glob('*candidate.json')))
 
     def test_fixed_registry_rejects_other_url_before_network(self):
         with self.assertRaises(m.InvalidSource):
