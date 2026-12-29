@@ -237,6 +237,17 @@ class FeeSourceTests(unittest.TestCase):
             current = m.parse_fra_report(raw, m.HEALTH_MINIMUM[stream], stream)
             self.assertEqual(current['rows'], rows)
 
+    def test_health_mixed_utf8_and_legacy_punctuation(self):
+        rows = [(1, 'BAMS0001', 'Example’s शिक्षण', 'Pune', 'BAMS', 'Approved',
+                 '02-03-2026', 60000, 10000, 70000)]
+        raw = rows_html(rows).replace('’'.encode(), b'\x92')
+        current = m.parse_fra_report(raw, 1, 'BAMS')['rows']
+        self.assertEqual(current[0]['institution'], 'Example’s शिक्षण')
+        baseline = {'rows': [{**current[0], 'institution': "Example's शिक्षण"}], 'observed':'published module'}
+        self.assertEqual(m.compare_fra(baseline, current, 1, 'BAMS')[0]['status'], 'unchanged')
+        with self.assertRaises(UnicodeError):
+            m.parse_fra_report(raw.replace(b'\x92', b'\x81'), 1, 'BAMS')
+
     def test_health_stream_scope_and_truncation_are_rejected(self):
         rows = health_rows('BDS')
         samples = [
