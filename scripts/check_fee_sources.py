@@ -14,13 +14,21 @@ from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 FRA = 'https://ay26-27.mahafraportal.org/ssi_prp_25/admin/reports/ajax/get_report_ajax.php?district=all&institute=&sub_type=ENGG&type=HT'
+FRA_HEALTH_STREAMS = ('MBBS', 'BDS', 'BAMS', 'BHMS')
+FRA_HEALTH_SOURCES = {stream: FRA.replace('sub_type=ENGG&type=HT', 'sub_type=' + stream + '&type=MEDIC')
+                      for stream in FRA_HEALTH_STREAMS}
+FRA_REPORTS = {'ENGG': FRA, **FRA_HEALTH_SOURCES}
+FRA_HEALTH_BASELINE = Path(__file__).resolve().parents[1] / 'institutions/fra-health-2027.mjs'
+# Fail closed on unexpected truncation. The threshold is deliberately below the
+# full baseline so smaller changes produce a review candidate, not an outage.
+HEALTH_MINIMUM = {'MBBS': 15, 'BDS': 18, 'BAMS': 75, 'BHMS': 42}
 COMEDK = 'https://comedk.org/uploads/Engineering-Final-Seat-Availability%20%26%20Fee-before-start-of-Round-1.%20Notified-on-14.07.2026.pdf'
 FRA_SNAPSHOT = 'https://raw.githubusercontent.com/kedarmohile/gyansetu/fee-evidence-data/fra-fees.json'
 COMEDK_SNAPSHOT = 'https://raw.githubusercontent.com/kedarmohile/gyansetu/comedk-fee-data/comedk-fees.json'
 IMU = 'https://www.imu.edu.in/imunew/uploads/files/admissions/2026/Prospectus_2026-27_09022026.pdf'
 IMU_REVISED = 'https://imu.edu.in/imunew/uploads/files/admissions/2026/Prospectus_2026-27_05032026.pdf'
 YEAR = '2026-27'
-URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED}
+URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, *FRA_HEALTH_SOURCES.values()}
 COMEDK_ALIASES = {COMEDK.replace('https://comedk.org/', f'https://{host}/') for host in ('comedk.org', 'www.comedk.org', 'mail.comedk.org')}
 IMU_ALIASES = [{url.replace('https://www.imu.edu.in/', 'https://imu.edu.in/'), url.replace('https://imu.edu.in/', 'https://www.imu.edu.in/')} for url in (IMU, IMU_REVISED)]
 SIZE_LIMIT = 12 * 1024 * 1024
@@ -116,13 +124,21 @@ def parse_number(value):
     return number
 
 
-def validate_row(row):
-    if not re.fullmatch('[A-Z]{2}[A-Z0-9]{2,10}', row.get('code', '')) or row.get('id') != 'fra26-' + row['code'].lower():
+def fra_id(code, stream):
+    return ('fra26-' if stream == 'ENGG' else 'fra-health-') + code.lower()
+
+
+def validate_row(row, stream='ENGG'):
+    if stream not in FRA_REPORTS:
+        raise InvalidSource('unsupported fee report stream')
+    if not re.fullmatch('[A-Z]{2}[A-Z0-9]{2,10}', row.get('code', '')) or row.get('id') != fra_id(row['code'], stream):
         raise InvalidSource('unexpected institution code')
-    if row.get('source') != FRA or row.get('year') != YEAR or row.get('state') != 'Maharashtra':
+    if row.get('source') != FRA_REPORTS[stream] or row.get('year') != YEAR or row.get('state') != 'Maharashtra':
         raise InvalidSource('row source/cycle mismatch')
     if not all(isinstance(row.get(k), str) and 0 < len(row[k]) < 300 for k in ('institution', 'district', 'program', 'route')):
         raise InvalidSource('missing or invalid institution metadata')
+    if stream != 'ENGG' and (not row['code'].startswith(stream) or row['program'] != stream):
+        raise InvalidSource('health programme/code scope mismatch')
     if row['route'] not in ('Maharashtra FRA — Approved', 'Maharashtra FRA — No Upward Revision'):
         raise InvalidSource('unknown approval status')
     try:
@@ -138,19 +154,21 @@ def validate_row(row):
     return row
 
 
-def index_rows(rows, minimum=250):
+def index_rows(rows, minimum=250, stream='ENGG'):
     if not isinstance(rows, list) or not minimum <= len(rows) <= 3000:
         raise InvalidSource('row count outside supported range')
     out = {}
     for row in rows:
-        validate_row(row)
+        validate_row(row, stream)
         if row['code'] in out:
             raise InvalidSource('duplicate institution code')
         out[row['code']] = row
     return out
 
 
-def parse_fra_report(raw, minimum=250):
+def parse_fra_report(raw, minimum=250, expected_stream='ENGG'):
+    if expected_stream not in FRA_REPORTS:
+        raise InvalidSource('unsupported fee report stream')
     parser = FeeTable()
     parser.feed(raw.decode('utf-8-sig', errors='strict'))
     if not re.search(r'Academic\s+Year\s+2026\s*[-–]\s*27\b', clean(' '.join(parser.visible)), re.I):
@@ -172,8 +190,8 @@ def parse_fra_report(raw, minimum=250):
         if not re.fullmatch('[A-Z]{2}[A-Z0-9]{2,10}', code) or code in seen:
             raise InvalidSource('invalid or duplicate source institution code')
         seen.add(code)
-        if stream != 'ENGG':
-            raise InvalidSource('non-engineering record in engineering schedule')
+        if stream != expected_stream or (stream != 'ENGG' and not code.startswith(stream)):
+            raise InvalidSource('unexpected programme stream or code in fee schedule')
         try:
             valid_meeting = datetime.strptime(meeting, '%d-%m-%Y').date().isoformat()
         except ValueError:
@@ -186,11 +204,11 @@ def parse_fra_report(raw, minimum=250):
             # previous publisher also excluded them; report for manual follow-up.
             excluded.append({'code': code, 'status': status, 'meeting': valid_meeting})
             continue
-        rows.append(validate_row({'id': 'fra26-' + code.lower(), 'code': code, 'institution': name, 'district': district,
-            'state': 'Maharashtra', 'program': 'Engineering stream (FRA institution level; confirm specific course)',
+        rows.append(validate_row({'id': fra_id(code, stream), 'code': code, 'institution': name, 'district': district,
+            'state': 'Maharashtra', 'program': 'Engineering stream (FRA institution level; confirm specific course)' if stream == 'ENGG' else stream,
             'year': YEAR, 'route': 'Maharashtra FRA — ' + status, 'meeting': valid_meeting,
-            'tuition': t, 'other': o, 'amount': total, 'source': FRA, 'kind': 'approved tuition + development fee (or published total)'}))
-    index_rows(rows, minimum)
+            'tuition': t, 'other': o, 'amount': total, 'source': FRA_REPORTS[stream], 'kind': 'approved tuition + development fee (or published total)'}, stream))
+    index_rows(rows, minimum, expected_stream)
     return {'rows': rows, 'excludedByStatus': excluded, 'sourceRows': serial}
 
 
@@ -213,8 +231,8 @@ def named(row):
     return any(c.isalpha() for c in row['institution'])
 
 
-def compare_fra(baseline, current_rows, minimum=250):
-    old, new = index_rows(baseline['rows'], minimum), index_rows(current_rows, minimum)
+def compare_fra(baseline, current_rows, minimum=250, stream='ENGG'):
+    old, new = index_rows(baseline['rows'], minimum, stream), index_rows(current_rows, minimum, stream)
     added, removed = sorted(new.keys() - old.keys()), sorted(old.keys() - new.keys())
     changed = []
     for code in sorted(old.keys() & new.keys()):
@@ -224,10 +242,73 @@ def compare_fra(baseline, current_rows, minimum=250):
             changed.append({'code': code, 'fields': fields})
     quarantine = sorted(code for code, row in new.items() if not named(row))
     candidate = [row for row in current_rows if named(row)]
-    index_rows(candidate, minimum)
+    index_rows(candidate, minimum, stream)
     return {'status': 'drift-review' if added or removed or changed else 'unchanged', 'baselineRows': len(old), 'observedRows': len(new),
             'candidateRows': len(candidate), 'baselineObserved': baseline['observed'], 'addedCodes': added, 'removedCodes': removed,
             'changed': changed, 'quarantinedCodes': quarantine}, candidate
+
+
+def read_health_baseline(path=FRA_HEALTH_BASELINE):
+    """Read the exact JSON array served in the JS module; never execute upstream JS."""
+    raw = path.read_text(encoding='utf-8')
+    match = re.fullmatch(r'(?:\s*//[^\n]*\n)*\s*export const FRA_HEALTH_ROWS=Object\.freeze\((\[.*\])\);\s*', raw, re.S)
+    if not match:
+        raise InvalidSource('unexpected published health baseline format')
+    groups = {stream: [] for stream in FRA_HEALTH_STREAMS}
+    for cells in json.loads(match.group(1)):
+        if not isinstance(cells, list) or len(cells) != 9:
+            raise InvalidSource('unexpected health baseline row shape')
+        code, name, district, stream, status, meeting, tuition, other, total = cells
+        if stream not in groups:
+            raise InvalidSource('unexpected published health programme')
+        row = validate_row({
+            'id': fra_id(code, stream), 'code': code, 'institution': name, 'district': district,
+            'state': 'Maharashtra', 'program': stream, 'year': YEAR,
+            'route': 'Maharashtra FRA — ' + status,
+            'meeting': datetime.strptime(meeting, '%d-%m-%Y').date().isoformat(),
+            'tuition': tuition, 'other': other, 'amount': total, 'source': FRA_REPORTS[stream],
+            'kind': 'approved tuition + development fee (or published total)'}, stream)
+        if not named(row):
+            raise InvalidSource('unnamed published health institution')
+        groups[stream].append(row)
+    for stream, rows in groups.items():
+        index_rows(rows, HEALTH_MINIMUM[stream], stream)
+    return groups
+
+
+def review_health(output, getter, observed_date, baseline_path=FRA_HEALTH_BASELINE):
+    # One stream unavailability must not suppress the others or leave stale candidates.
+    reports = {}
+    try:
+        groups = read_health_baseline(baseline_path)
+        baseline_error = None
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        groups, baseline_error = {}, exc
+    for stream, url in FRA_HEALTH_SOURCES.items():
+        id = 'fra-health-' + stream.lower()
+        report = {'source': url, 'baseline': 'institutions/fra-health-2027.mjs', 'programme': stream,
+                  'scope': 'Regulator-listed approved/no-upward-revision academic fees only; living costs and admission chances excluded.'}
+        name = id + '-candidate.json'
+        (output / name).unlink(missing_ok=True)
+        try:
+            if baseline_error:
+                raise InvalidSource('published health baseline could not be validated') from baseline_error
+            rows = groups[stream]
+            current = parse_fra_report(getter(url), max(HEALTH_MINIMUM[stream], (len(rows)*3)//4), stream)
+            comparison, candidate = compare_fra({'rows': rows, 'observed': 'published module'}, current['rows'],
+                                                HEALTH_MINIMUM[stream], stream)
+            report.update(comparison)
+            report['sourceRows'] = current['sourceRows']
+            report['excludedByStatus'] = current['excludedByStatus']
+            if report['status'] == 'drift-review':
+                (output / name).write_text(json.dumps({'schema': 1, 'academicYear': YEAR,
+                    'observed': observed_date, 'source': url, 'programme': stream, 'rows': candidate},
+                    ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+                report['candidateArtifact'] = name
+        except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+            report['status'], report['reason'] = safe_error(exc)
+        reports[id] = report
+    return reports
 
 
 def compare_comedk(raw_snapshot, raw_pdf):
@@ -343,7 +424,7 @@ def run(output, getter=fetch_source):
     report = {'observedAt': now.isoformat(), 'academicYear': YEAR, 'notes': [
         'Read-only comparison with live public endpoints; no production mutation or eligibility assurance.',
         'Candidate is staged for manual verification before publication; never an automatically approved current fee.',
-        'Checks cover the listed Maharashtra engineering schedule, dated COMEDK PDF and IMU own-campus fee table; other providers and new-cycle source discovery remain unimplemented.'
+        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF and IMU own-campus fee table; other providers and new-cycle source discovery remain unimplemented.'
     ], 'sources': {}}
     for id, source, snapshot in [('fra-engineering', FRA, FRA_SNAPSHOT), ('comedk-round1-pdf', COMEDK, COMEDK_SNAPSHOT)]:
         result = {'source': source, 'baseline': snapshot}
@@ -371,6 +452,7 @@ def run(output, getter=fetch_source):
     except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
         imu['status'], imu['reason'] = safe_error(exc)
     report['sources']['imu-campus-fees'] = imu
+    report['sources'].update(review_health(output, getter, now.date().isoformat()))
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     lines = ['### Official fee source drift (read-only)', '', '| Source | Result | Baseline rows | Observed rows |', '|---|---|---:|---:|']
     for id, result in report['sources'].items():
