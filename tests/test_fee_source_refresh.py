@@ -298,6 +298,29 @@ class FeeSourceTests(unittest.TestCase):
             self.assertFalse((output/bds['candidateArtifact']).exists())
             self.assertEqual(report2['fra-health-mbbs']['status'], 'unchanged')
 
+    def test_health_damaged_names_preserve_only_exact_approved_apostrophe(self):
+        responses = health_responses()
+        rows = health_rows('BDS')
+        idx = next(i for i,r in enumerate(rows) if r[1]=='BDS0002')
+        adjusted = list(rows[idx])
+        adjusted[2] = adjusted[2].replace('&#x27;', '\ufffd')
+        rows[idx] = adjusted
+        responses[m.FRA_HEALTH_SOURCES['BDS']] = rows_html(rows)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            report = m.review_health(output, responses.__getitem__, '2026-12-29')
+            bds = report['fra-health-bds']
+            self.assertEqual(bds['status'], 'unchanged')
+            self.assertEqual(bds['sourceTextWarnings'][0]['code'], 'BDS0002')
+            self.assertNotIn('candidateArtifact', bds)
+            adjusted[2] = 'Unrelated\ufffd damaged institution'
+            responses[m.FRA_HEALTH_SOURCES['BDS']] = rows_html(rows)
+            bds = m.review_health(output, responses.__getitem__, '2026-12-29')['fra-health-bds']
+            self.assertEqual(bds['status'], 'drift-review')
+            self.assertEqual(bds['quarantinedCodes'], ['BDS0002'])
+            self.assertFalse(bds['sourceTextWarnings'])
+            self.assertNotIn('BDS0002',[r['code'] for r in json.loads((output/bds['candidateArtifact']).read_text())['rows']])
+
     def test_health_invalid_baseline_fails_closed(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
