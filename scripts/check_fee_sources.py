@@ -170,7 +170,16 @@ def parse_fra_report(raw, minimum=250, expected_stream='ENGG'):
     if expected_stream not in FRA_REPORTS:
         raise InvalidSource('unsupported fee report stream')
     parser = FeeTable()
-    parser.feed(raw.decode('utf-8-sig', errors='strict'))
+    if expected_stream == 'ENGG':
+        decoded = raw.decode('utf-8-sig', errors='strict')
+    else:
+        # The health endpoints contain some legacy single-byte punctuation
+        # alongside otherwise valid UTF-8 (including Marathi institution names).
+        # Preserve every valid UTF-8 sequence and decode only unmatched bytes
+        # using the strict Windows-1252 mapping rather than dropping characters.
+        decoded = raw.decode('utf-8-sig', errors='surrogateescape')
+        decoded = re.sub('[\udc80-\udcff]', lambda m: bytes([ord(m[0])-0xDC00]).decode('cp1252', errors='strict'), decoded)
+    parser.feed(decoded)
     if not re.search(r'Academic\s+Year\s+2026\s*[-–]\s*27\b', clean(' '.join(parser.visible)), re.I):
         raise InvalidSource('academic year heading not confirmed')
     headers = [i for i, row in enumerate(parser.rows) if tuple(map(norm_header, row)) == HEADER]
@@ -235,9 +244,16 @@ def compare_fra(baseline, current_rows, minimum=250, stream='ENGG'):
     old, new = index_rows(baseline['rows'], minimum, stream), index_rows(current_rows, minimum, stream)
     added, removed = sorted(new.keys() - old.keys()), sorted(old.keys() - new.keys())
     changed = []
+    def equivalent(value):
+        if not isinstance(value, str):
+            return value
+        value = clean(value)
+        if stream != 'ENGG':
+            value = value.translate(str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"'}))
+        return value
     for code in sorted(old.keys() & new.keys()):
         fields = {k: {'before': old[code][k], 'after': new[code][k]} for k in FIELDS
-                  if (clean(old[code][k]) if isinstance(old[code][k], str) else old[code][k]) != (clean(new[code][k]) if isinstance(new[code][k], str) else new[code][k])}
+                  if equivalent(old[code][k]) != equivalent(new[code][k])}
         if fields:
             changed.append({'code': code, 'fields': fields})
     quarantine = sorted(code for code, row in new.items() if not named(row))
@@ -457,6 +473,9 @@ def run(output, getter=fetch_source):
     lines = ['### Official fee source drift (read-only)', '', '| Source | Result | Baseline rows | Observed rows |', '|---|---|---:|---:|']
     for id, result in report['sources'].items():
         lines.append(f"| {id} | {result['status']} | {result.get('baselineRows', '—')} | {result.get('observedRows', '—')} |")
+    for id, result in report['sources'].items():
+        if 'reason' in result:
+            lines.append(f"\n{id}: {result['reason']}")
     fra = report['sources']['fra-engineering']
     if 'changed' in fra:
         lines += ['', f"FRA: {fra['sourceRows']} total source rows; {len(fra['excludedByStatus'])} excluded interim statuses. Approved schedule comparison: {len(fra['addedCodes'])} additions, {len(fra['removedCodes'])} removals, {len(fra['changed'])} revisions, {len(fra['quarantinedCodes'])} quarantined names. See artifact for codes, field differences, and any candidate."]
