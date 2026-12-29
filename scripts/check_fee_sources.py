@@ -237,7 +237,7 @@ def parse_fra_snapshot(raw, minimum=250):
 def named(row):
     # Preserve known invalid provider name (e.g., a numeric placeholder) in report,
     # but never put it in a review candidate consumed by the public application.
-    return any(c.isalpha() for c in row['institution'])
+    return '\ufffd' not in row['institution'] and any(c.isalpha() for c in row['institution'])
 
 
 def compare_fra(baseline, current_rows, minimum=250, stream='ENGG'):
@@ -311,6 +311,26 @@ def review_health(output, getter, observed_date, baseline_path=FRA_HEALTH_BASELI
                 raise InvalidSource('published health baseline could not be validated') from baseline_error
             rows = groups[stream]
             current = parse_fra_report(getter(url), max(HEALTH_MINIMUM[stream], (len(rows)*3)//4), stream)
+            # A few regulator names contain a literal Unicode replacement
+            # character instead of an apostrophe. Preserve the previous exact
+            # name only if the same institution code differs solely at one
+            # apostrophe; record the damaged source value for every such case.
+            # No other damaged text is silently repaired.
+            old = {r['code']: r for r in rows}
+            warnings = []
+            for row in current['rows']:
+                source_name = row['institution']
+                if '\ufffd' in row['district']:
+                    raise InvalidSource('damaged health district text')
+                if '\ufffd' not in source_name:
+                    continue
+                prior = old.get(row['code'], {}).get('institution', '')
+                if source_name.count('\ufffd') == 1 and source_name.replace('\ufffd', "'") == prior:
+                    warnings.append({'code': row['code'], 'field': 'institution',
+                                     'observed': source_name, 'preserved': prior,
+                                     'reason': 'source replacement character at exact published apostrophe'})
+                    row['institution'] = prior
+            report['sourceTextWarnings'] = warnings
             comparison, candidate = compare_fra({'rows': rows, 'observed': 'published module'}, current['rows'],
                                                 HEALTH_MINIMUM[stream], stream)
             report.update(comparison)
@@ -476,6 +496,8 @@ def run(output, getter=fetch_source):
     for id, result in report['sources'].items():
         if 'reason' in result:
             lines.append(f"\n{id}: {result['reason']}")
+        if result.get('sourceTextWarnings'):
+            lines.append(f"\n{id}: {len(result['sourceTextWarnings'])} source name encoding warning(s); preserved exact published names. See report.")
     fra = report['sources']['fra-engineering']
     if 'changed' in fra:
         lines += ['', f"FRA: {fra['sourceRows']} total source rows; {len(fra['excludedByStatus'])} excluded interim statuses. Approved schedule comparison: {len(fra['addedCodes'])} additions, {len(fra['removedCodes'])} removals, {len(fra['changed'])} revisions, {len(fra['quarantinedCodes'])} quarantined names. See artifact for codes, field differences, and any candidate."]
