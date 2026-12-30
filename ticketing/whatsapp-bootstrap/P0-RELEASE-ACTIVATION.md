@@ -23,3 +23,10 @@ Keep the previously working WhatsApp test deployment unchanged. Do not rotate to
 - Production launch: not authorized by this checklist; do not expose applicant details publicly.
 
 Rollback: restore the previous private triage script version. Do not delete records or change the working webhook configuration.
+
+## 27 December 2026 — private triage integrity update (not activated)
+
+- Draft change: duplicate ticket identities, shared intake-row mappings and noncanonical row references are held rather than copied into Case Updates and Pending Briefs. Review ambiguous mappings in the private dashboard; do not blindly sort or reassign form rows.
+- The owner digest checks for the uniquely named, owner-private Markdown file in the configured private folder, verifies the recorded link, current redacted contents and sharing, and holds any unverified file. Missing exporter/folder, tampered/shared files or duplicates never mark the alert as sent. Drive checks are bounded to 100 candidates and 50 qualifying alerts per invocation; a blocked queue requires owner review. Existing manual records and alert marks are unchanged.
+- 37 synthetic tests passed across triage, Markdown and guidance workflows. These are not live mail/Drive or applicant-delivery acceptance.
+- Activation: after reviewed release approval, update both the generated FormTriage and separate Markdown scripts together in a private synthetic sheet/folder copy first. Confirm owner-only permissions and an exception-only notification, then install the reviewed files in the actual owner-bound project. Keep the existing production ledger, webhook, Meta credentials, number and deployment unchanged. No web-app deploy is needed for these owner-bound triggers. Use the restricted dashboard for any pending duplicate or stale-file reconciliation. Do not publish case details.
