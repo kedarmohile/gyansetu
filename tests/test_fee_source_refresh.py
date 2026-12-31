@@ -202,7 +202,7 @@ class FeeSourceTests(unittest.TestCase):
             def blocked(_):
                 raise TimeoutError()
             report = m.run(path, blocked)
-            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 11)
+            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 13)
             self.assertFalse((path / 'fra-candidate.json').exists())
             self.assertTrue((path / 'report.json').exists())
 
@@ -210,7 +210,7 @@ class FeeSourceTests(unittest.TestCase):
         before_rows = m.parse_fra_html(rows_html([row(n, f'EN{n:04}') for n in range(1, 251)]))
         after_rows = rows_html([row(n, f'EN{n:04}') for n in range(1, 252)])
         pdf = b'%PDF-1.4\nvalid\n%%EOF\n'
-        responses = {m.FRA_SNAPSHOT: json.dumps(baseline(before_rows)).encode(), m.FRA: after_rows, m.COMEDK_SNAPSHOT: comedk(pdf), m.COMEDK: pdf, m.IMU: fixture_pdf(), m.IMU_REVISED: fixture_pdf(), m.NALSAR: fixture_pdf(NALSAR_PAGE, 1), m.NALSAR_COPY: NALSAR_FAQ.encode(), m.NLSIU: NLSIU_PAGE.encode(), m.IGRUA: IGRUA_PAGE.encode(), m.NLU_MEG: self.nlu_page().encode(), **health_responses()}
+        responses = {m.FRA_SNAPSHOT: json.dumps(baseline(before_rows)).encode(), m.FRA: after_rows, m.COMEDK_SNAPSHOT: comedk(pdf), m.COMEDK: pdf, m.IMU: fixture_pdf(), m.IMU_REVISED: fixture_pdf(), m.NALSAR: fixture_pdf(NALSAR_PAGE, 1), m.NALSAR_COPY: NALSAR_FAQ.encode(), m.NLSIU: NLSIU_PAGE.encode(), m.IGRUA: IGRUA_PAGE.encode(), m.NLU_MEG: self.nlu_page().encode(), m.JECC: self.jecc_page().encode(), m.MAKAUT: self.makaut_page().encode(), **health_responses()}
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             result = m.run(path, responses.__getitem__)
@@ -223,6 +223,8 @@ class FeeSourceTests(unittest.TestCase):
             self.assertEqual(result['sources']['nlsiu-ba-llb-fees']['status'], 'unchanged')
             self.assertEqual(result['sources']['igrua-cpl-cost']['status'], 'unchanged')
             self.assertEqual(result['sources']['nlu-meghalaya-ug-fees']['status'], 'unchanged')
+            self.assertEqual(result['sources']['jecc-btech-2027']['status'], 'unchanged')
+            self.assertEqual(result['sources']['makaut-in-house-2026-onward']['status'], 'unchanged')
             self.assertEqual(artifact['source'], m.FRA)
             self.assertTrue(all(result['sources']['fra-health-'+stream.lower()]['status'] == 'unchanged' for stream in m.FRA_HEALTH_STREAMS))
             self.assertEqual(artifact['academicYear'], m.YEAR)
@@ -511,6 +513,88 @@ class FeeSourceTests(unittest.TestCase):
         for invalid in (page.replace('2026 onwards','2025 onwards'),page.replace('Indian Students','International Students',1),page.replace('UG and PG','PG only'),page.replace('Rs. 1,63,000','Rs. 1,64,000'),page.replace('Caution Fees (Refundable)','Caution Fees'),page.replace('Fully Residential Programme','Optional'),page.replace('Rs. 70,000','Rs. 71,000')):
             with self.subTest(invalid=invalid[:150]):
                 with self.assertRaises(m.InvalidSource):m.nlu_meg_amounts(invalid.encode())
+
+    @staticmethod
+    def jecc_page():
+        return '''<html><h1>Eligibility Criteria for Government Quota</h1><p>KEAM 2027</p>
+          <h4>Fees to be paid(Per semester)</h4>
+          <h5>For CSE, AD, CY, ME, EEE, CE, MR &amp; EC BTech 2027 ADMISSIONS</h5>
+          <h5>At the time of admission</h5><table>
+          <tr><td>Tuition Fee</td><td>₹ 60,250</td></tr>
+          <tr><td>Fee for facilities and value added courses</td><td>₹ 5,000</td></tr>
+          <tr><td>Admission fee, PTA &amp; Smart card (One Time Fee)</td><td>₹ 2,750</td></tr>
+          <tr><td>Refundable Caution Deposit (One Time Fee)</td><td>₹ 10,000</td></tr>
+          <tr><td>Total</td><td>₹ 78,000</td></tr></table>
+          <h5>NRI FEE DETAILS (Separate admission route)</h5>
+          <h5>Lateral Entry 2027</h5><table><tr><td>Tuition Fee</td><td>₹ 55,250</td></tr></table></html>'''
+
+    @staticmethod
+    def makaut_page():
+        def tr(row):
+            return '<tr>'+''.join('<td>'+html.escape(str(x))+'</td>' for x in row)+'</tr>'
+        tables = []
+        for table in ('pg','btech','bsc','bca-bba'):
+            rows=[]
+            for group, odd, even, total, names in m.MAKAUT_GROUPS:
+                if group != table:
+                    continue
+                for id, name in names:
+                    semesters = 4 if table == 'pg' else 8
+                    tuition=(odd+even)*semesters//2
+                    lib, exam, development = 600, 1200, 1100 if table=='pg' else 2200
+                    lib_total, exam_total = lib*semesters, exam*semesters
+                    lab_total=total-(4000+tuition+lib_total+development+500+exam_total)
+                    lab = lab_total//2 if table == 'pg' else lab_total//4
+                    if table in ('pg','bsc'):
+                        values = [4000,odd,semesters,tuition,lab or ('' if table=='bsc' else 0),lab_total or ('' if table=='bsc' else 0),lib,lib_total,development,8000,500,exam,exam_total,odd+14800,total]
+                    elif table == 'btech':
+                        values = [4000,odd,even,semesters,tuition,lib,lib_total,development,8000,500,exam,exam_total,odd+14800,total]
+                    else:
+                        values = [4000,odd,semesters,tuition,lib,lib_total,development,8000,500,exam,exam_total,odd+14800,total]
+                    rows.append([name,*values])
+                    if table == 'btech':
+                        rows.append([name+' (TFW)',0,0,8,0,0,0,0,2200,8000,500,1200,9600,10200,12300])
+            tables.append('<table>'+tr(m.MAKAUT_HEADERS[table])+''.join(map(tr,rows))+'</table>')
+        hostel=['At the time of admission',500,100,9000,50,10000,600,20250],['For subsequent semesters','',100,9000,'','',600,9700]
+        return ('<html><h1>MAULANA ABUL KALAM AZAD UNIVERSITY OF TECHNOLOGY</h1><p>New Fee Structure from 2026 admission batch</p><p>In-House Course Fee</p>'+''.join(tables)+'<h2>Campus hostel fees</h2><table>'+tr(m.MAKAUT_HEADERS['hostel'])+''.join(map(tr,hostel))+'</table></html>')
+
+    def test_jecc_scope_reconciliation_and_drift(self):
+        page = self.jecc_page()
+        self.assertEqual(m.jecc_amounts(page.encode()), m.JECC_BASELINE)
+        changed=page.replace('60,250','61,250').replace('78,000','79,000')
+        observed=m.jecc_amounts(changed.encode())
+        self.assertEqual(observed['firstYearAcademic'],135250)
+        self.assertEqual(m.compare_curated_html(observed,m.JECC_BASELINE,m.JECC_IDS[0],'BTech','2027')['status'],'drift-review')
+        for invalid in (page.replace('2027','2026'),page.replace('Per semester','Per year'),page.replace('CE, MR','CE'),page.replace('Refundable Caution','Nonrefundable Caution'),page.replace('78,000','78,100'),page.replace('NRI FEE DETAILS','other fees')):
+            with self.subTest(invalid=invalid[:150]), self.assertRaises(m.InvalidSource):
+                m.jecc_amounts(invalid.encode())
+
+    def test_makaut_full_standard_course_coverage_drift_and_fail_closed(self):
+        page=self.makaut_page()
+        self.assertEqual(m.makaut_amounts(page.encode()), m.MAKAUT_BASELINE)
+        self.assertEqual(len(m.MAKAUT_BASELINE),41)
+        changed=page.replace('<td>9000</td>','<td>10000</td>').replace('<td>20250</td>','<td>21250</td>').replace('<td>9700</td>','<td>10700</td>')
+        report=m.compare_makaut(m.makaut_amounts(changed.encode()))
+        self.assertEqual(report['status'],'drift-review')
+        self.assertEqual(len(report['changed']),82) # admission cash and annual recurring
+        for invalid in (page.replace('2026','2025'),page.replace('Tuition Fee per Sem','Tuition Fee per Year',1),page.replace('Campus hostel fees','University dining'),page.replace('For subsequent semesters','At the time of admission'),page.replace('9700','9800'),page.replace('M.Sc in Chemistry','Unknown programme'),page.replace('M.Sc. in Bioinformatics','M.Sc in Chemistry'), page.replace('94800','99900',1)):
+            with self.subTest(invalid=invalid[:150]), self.assertRaises(m.InvalidSource):
+                m.makaut_amounts(invalid.encode())
+
+    def test_jecc_makaut_observations_match_published_data(self):
+        root=Path(__file__).resolve().parents[1]
+        script="import {KERALA_BIHAR_BENGAL_ADMISSIONS as d} from './institutions/kerala-bihar-bengal-admissions-2027.mjs'; console.log(JSON.stringify(d.filter(r=>r.id.startsWith('jecc-')||r.id.startsWith('makaut-'))));"
+        rows=json.loads(subprocess.run(['node','--input-type=module','-e',script],cwd=root,capture_output=True,text=True,check=True).stdout)
+        self.assertEqual({r['id'] for r in rows},set(m.JECC_IDS)|set(m.MAKAUT_BASELINE))
+        for r in rows:
+            if r['id'] in m.JECC_IDS:
+                self.assertEqual(r['source'],m.JECC)
+                self.assertEqual(r['amount'],m.JECC_BASELINE['firstYearAcademic'])
+                self.assertEqual(r['components'],{k:v for k,v in m.JECC_BASELINE.items() if k!='firstYearAcademic'})
+            else:
+                self.assertEqual(r['source'],m.MAKAUT)
+                self.assertEqual(r['components'],m.MAKAUT_BASELINE[r['id']])
+                self.assertEqual(r['amount'],r['components']['oddSemesterTuition']+r['components']['evenSemesterTuition'])
 
     def test_fixed_registry_rejects_other_url_before_network(self):
         with self.assertRaises(m.InvalidSource):

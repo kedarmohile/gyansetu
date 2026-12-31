@@ -32,13 +32,15 @@ NALSAR_COPY = 'https://nalsar.ac.in/programmes/undergraduate-study-in-law/'
 NLSIU = 'https://www.nls.ac.in/programme/ba-llb-hons/'
 IGRUA = 'https://www.igrua.gov.in/approved-courses'
 NLU_MEG = 'https://nlumeg.ac.in/content?q=fees-structure'
+JECC = 'https://www.jecc.ac.in/Admission/Home/btech'
+MAKAUT = 'https://makautwb.ac.in/page.php?id=220'
 YEAR = '2026-27'
-URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, *FRA_HEALTH_SOURCES.values()}
+URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, *FRA_HEALTH_SOURCES.values()}
 COMEDK_ALIASES = {COMEDK.replace('https://comedk.org/', f'https://{host}/') for host in ('comedk.org', 'www.comedk.org', 'mail.comedk.org')}
 IMU_ALIASES = [{url.replace('https://www.imu.edu.in/', 'https://imu.edu.in/'), url.replace('https://imu.edu.in/', 'https://www.imu.edu.in/')} for url in (IMU, IMU_REVISED)]
 NALSAR_ALIASES = [{url, url.replace('https://nalsar.ac.in/', 'https://www.nalsar.ac.in/')} for url in (NALSAR, NALSAR_COPY)]
-CURATED_HTML_ALIASES = [{url, url.replace('https://www.', 'https://', 1)} for url in (NLSIU, IGRUA)]
-CURATED_HTML_ALIASES.append({NLU_MEG, NLU_MEG.replace("https://", "https://www.", 1)})
+CURATED_HTML_ALIASES = [{url, url.replace('https://www.', 'https://', 1)} for url in (NLSIU, IGRUA, JECC)]
+CURATED_HTML_ALIASES.extend({url, url.replace("https://", "https://www.", 1)} for url in (NLU_MEG, MAKAUT))
 SIZE_LIMIT = 12 * 1024 * 1024
 IMU_SIZE_LIMIT = 60 * 1024 * 1024  # image-rich official prospectuses
 FIELDS = ('institution', 'district', 'route', 'meeting', 'tuition', 'other', 'amount')
@@ -694,6 +696,147 @@ def nlu_meg_amounts(raw):
             for suffix, index in (('Academic', 5), ('Hostel', 6), ('Caution', 7), ('CashTotal', 8))}
 
 
+# Explicit 2027 government/regular B.Tech schedule, excluding separate NRI and
+# lateral-entry routes. Amounts are academic cash and refundable deposits, not
+# a quote including living costs.
+JECC_BASELINE = {'semesterTuition': 60250, 'semesterFacilitiesAndValueAddedCourses': 5000,
+                 'oneTimeAdmissionPTAAndSmartCard': 2750, 'refundableCautionDeposit': 10000,
+                 'publishedFirstInstallment': 78000, 'firstYearCashIncludingDeposit': 143250,
+                 'firstYearAcademic': 133250}
+JECC_IDS = ['jecc-2027-' + b for b in ('ce', 'cse', 'eee', 'ece', 'me', 'mr', 'ad', 'cy')]
+
+
+def jecc_amounts(raw):
+    parser = FeeTable()
+    parser.feed(raw.decode('utf-8-sig', errors='strict'))
+    visible = clean(' '.join(parser.visible))
+    if not re.search(r'Eligibility Criteria for Government Quota', visible, re.I) or not re.search(r'KEAM\s*2027', visible, re.I):
+        raise InvalidSource('Jyothi government admission cycle not confirmed')
+    block = source_block(visible,
+        r'Fees to be paid\s*\(Per semester\)\s*For CSE,\s*AD,\s*CY,\s*ME,\s*EEE,\s*CE,\s*MR\s*&\s*EC\s*BTech\s*2027\s*ADMISSIONS\s*At the time of admission',
+        r'NRI FEE DETAILS\b')
+    labels = {'semesterTuition': r'Tuition Fee', 'semesterFacilitiesAndValueAddedCourses': r'Fee for facilities and value added courses',
+              'oneTimeAdmissionPTAAndSmartCard': r'Admission fee, PTA\s*&\s*Smart card\s*\(One Time Fee\)',
+              'refundableCautionDeposit': r'Refundable Caution Deposit\s*\(One Time Fee\)',
+              'publishedFirstInstallment': r'Total'}
+    out = {}
+    for key, label in labels.items():
+        out[key] = single_positive(block, r'(?<![\w])' + label + r'\s*₹\s*(' + INR_TOKEN + r')(?=\s|$)')
+    if sum(out[k] for k in tuple(labels)[:4]) != out['publishedFirstInstallment']:
+        raise InvalidSource('Jyothi first installment does not reconcile')
+    out['firstYearCashIncludingDeposit'] = out['publishedFirstInstallment'] + out['semesterTuition'] + out['semesterFacilitiesAndValueAddedCourses']
+    out['firstYearAcademic'] = out['firstYearCashIncludingDeposit'] - out['refundableCautionDeposit']
+    return out
+
+
+# MAKAUT named in-house courses. Route-specific TFW and lateral variants are
+# not in the published 41 observations and cannot silently replace a standard row.
+# Source spellings are intentionally retained, including "Compuing".
+MAKAUT_GROUPS = (
+    ('pg', 20000, 20000, 94800, [('msc-chem','M.Sc in Chemistry'), ('msc-bioinfo','M.Sc. in Bioinformatics'), ('msc-biotech','M.Sc. in Biotechnology'), ('msc-forensic','M.Sc. in Forensic Science'), ('msc-microbio','M.Sc in Microbiology'), ('msc-stats','M.Sc in Applied Statistics & Analytics'), ('mca','MCA')]),
+    ('pg', 25000, 25000, 114800, [('msc-food','M.Sc. in Food Science & Technology')]),
+    ('pg', 18000, 18000, 86800, [('mtech-cse','M.Tech in Computer Science and Engineering'), ('mtech-it','M.Tech in Information Technology'), ('mtech-software','M.Tech in Software Engineering'), ('mtech-infosec','M.Tech in Information Security'), ('mtech-industrial','M.Tech in Industrial Engineering and Management'), ('mtech-bioinfo','M.Tech in Bioinformatics'), ('mtech-microelectronics','M.Tech in Microelectronics and VLSI Technology'), ('mtech-materials','M.Tech in Materials Science and Technology'), ('mtech-renewable','M.Tech in Renewable Energy'), ('mtech-ai','M.Tech in Artificial Intelligence'), ('mtech-ds','M.Tech in Data Science'), ('mtech-iot','M.Tech in Internet of Things'), ('mtech-geo','M.Tech in GeoInformatics'), ('mtech-biotech-pget','M.Tech in Biotechnology (PGET)')]),
+    ('pg', 12000, 12000, 62800, [('mtech-biotech-dbt','M.Tech in Biotechnology (DBT)')]),
+    ('pg', 40000, 40000, 176800, [('mpharm-pharmacology','M.Pharm in Pharmacology'), ('mpharm-pharmaceutics','M.Pharm in Pharmaceutics')]),
+    ('pg', 40000, 40000, 174800, [('mba','MBA'), ('mba-ha','MBA ( Hospital Administration )')]),
+    ('btech', 27800, 25000, 232300, [('btech-cse','BTech CSE'), ('btech-it','BTech IT'), ('btech-vlsi','BTech Electronics Engineering ( VLSI Design & Technology)'), ('btech-industrial','BTech Industrial Engineering')]),
+    ('bsc', 19400, 19400, 176300, [('bsc-math-computing','B.Sc with Mathematics and Compuing'), ('bsc-robotics','B.Sc in Robotics')]),
+    ('bsc', 19400, 19400, 180300, [('bsc-it-ai','B.Sc. in IT (Artificial Intelligence)'), ('bsc-food','B.Sc in Food Science & Technology'), ('bsc-biotech','B.Sc in Biotechnology'), ('bsc-forensic','B.Sc in Forensic Science')]),
+    ('bca-bba', 19400, 19400, 176300, [('bca','BCA'), ('bba','BBA'), ('bba-hospital','BBA ( Hospital Management )'), ('bba-analytics','BBA ( Business Analytics )')]),
+)
+MAKAUT_HOSTEL = {'annualHostelRecurringCharges': 19400, 'hostelCashAtAdmission': 20250, 'hostelCautionMoney': 10000}
+
+
+def makaut_name(value):
+    return re.sub(r'[^a-z0-9]', '', value.lower().replace('&', 'and'))
+
+
+MAKAUT_NAMES = {makaut_name(name): ('makaut-2026-onward-' + program, table)
+                for table, odd, even, total, names in MAKAUT_GROUPS for program, name in names}
+MAKAUT_BASELINE = {'makaut-2026-onward-' + program: {'oddSemesterTuition': odd, 'evenSemesterTuition': even,
+                    'publishedTotalProgrammeFee': total, **MAKAUT_HOSTEL}
+                   for table, odd, even, total, names in MAKAUT_GROUPS for program, _ in names}
+MAKAUT_HEADERS = {
+    'pg': ('Name of the Course','Admission Fee','Tuition Fee per Sem','Total Sem','Total Tuition Fee','Lab Fee','Total Lab Fee','Library Fee','Total Lib Fee','Development Fee','Caution Money','Registration Fee','Exam Fee/Sem','Total Exam Fee','At the time of admission','Total course fee'),
+    'btech': ('Name of the Course','Admission Fee','Tuition Fee (Odd sem)','Tuition Fee (Even Sem)','Total Sem','Total Tuition Fee','Lib Fee','Total Lib Fee','Development Fee','Caution Money','Registration Fee','Exam Fee/Sem','Total Exam Fee','At the time of admission','Total course fee'),
+    'bsc': ('Name of the Course','Admission Fee','Tuition Fee per Sem','Total Sem','Total Tuition Fee','Lab Fee','Total Lab Fee','Library Fee','Total Lib Fee','Development Fee','Caution Deposit','Registration Fee','Exam Fee/Sem','Total Exam Fee','At the time of admission','Total course fee'),
+    'bca-bba': ('Name of the Course','Admission Fee','Tuition Fee per Sem','Total Sem','Total Tuition Fee','Library Fee','Total Lib Fee','Development Fee','Caution Deposit','Registration Fee','Exam Fee/Sem','Total Exam Fee','At the time of admission','Total course fee'),
+    'hostel': ('Hostel Fees','Admission Fee','Semester Charge','Hostel Charge (per Sem)','ID Card','Caution Money','Misc. Charge (per Sem)','Total'),
+}
+
+
+def makaut_amounts(raw):
+    parser = FeeTable()
+    parser.feed(raw.decode('utf-8-sig', errors='strict'))
+    visible = clean(' '.join(parser.visible))
+    if not re.search(r'MAULANA ABUL KALAM AZAD UNIVERSITY OF TECHNOLOGY', visible, re.I) or not re.search(r'New Fee Structure from 2026 admission batch', visible, re.I):
+        raise InvalidSource('MAKAUT institution or fee cycle not confirmed')
+    if not re.search(r'In-House Course Fee', visible, re.I) or not re.search(r'campus hostel fees', visible, re.I):
+        raise InvalidSource('MAKAUT in-house or campus hostel scope not confirmed')
+    headers = {tuple(map(norm_header, row)): name for name, row in MAKAUT_HEADERS.items()}
+    actual_headers = [(i, headers[tuple(map(norm_header, row))]) for i, row in enumerate(parser.rows) if tuple(map(norm_header, row)) in headers]
+    if [name for _, name in actual_headers] != ['pg', 'btech', 'bsc', 'bca-bba', 'hostel']:
+        raise InvalidSource('MAKAUT course or hostel table headers missing, duplicated or reordered')
+    out = {}
+    hostel = {}
+    excluded_variants = {name + suffix for name, (_, table) in MAKAUT_NAMES.items() if table == 'btech' for suffix in ('tfw', 'lateral')}
+    for n, (start, table) in enumerate(actual_headers):
+        end = actual_headers[n+1][0] if n+1 < len(actual_headers) else len(parser.rows)
+        rows = parser.rows[start+1:end]
+        if table == 'hostel':
+            named = [(row[0], row[1:]) for row in rows if row and norm_header(row[0]) in ('atthetimeofadmission', 'forsubsequentsemesters')]
+            if [norm_header(name) for name, _ in named] != ['atthetimeofadmission','forsubsequentsemesters'] or any(len(values) != 7 for _, values in named):
+                raise InvalidSource('MAKAUT hostel charge rows missing or ambiguous')
+            admission, later = ([parse_number(value) if value else 0 for value in values] for _, values in named)
+            if sum(admission[:-1]) != admission[-1] or sum(later[:-1]) != later[-1] or any(later[i] for i in (0,3,4)) or any(admission[i] != later[i] for i in (1,2,5)):
+                raise InvalidSource('MAKAUT hostel component reconciliation failed')
+            hostel = {'annualHostelRecurringCharges': 2*later[-1], 'hostelCashAtAdmission': admission[-1], 'hostelCautionMoney': admission[4]}
+            continue
+        for row in rows:
+            if not any(row):
+                continue
+            name = makaut_name(row[0])
+            if table == 'btech' and name in excluded_variants:
+                continue
+            if name not in MAKAUT_NAMES:
+                # Separator/caption cells are not course data. Unexpected
+                # full-width rows are routed to manual review rather than ignored.
+                if len(row) == len(MAKAUT_HEADERS[table]):
+                    raise InvalidSource('MAKAUT unmapped course row in published table')
+                continue
+            id, expected_table = MAKAUT_NAMES[name]
+            if table != expected_table or len(row) != len(MAKAUT_HEADERS[table]) or id in out:
+                raise InvalidSource('MAKAUT course row scope, shape or uniqueness changed')
+            values = [parse_number(x) if not (table == 'bsc' and i in (4,5) and x == '') else 0 for i, x in enumerate(row[1:])]
+            if table in ('pg','bsc'):
+                admission, odd, semesters, tuition, lab, lab_total, lib, lib_total, development, caution, registration, exam, exam_total, admission_cash, total = values
+                even = odd
+            elif table == 'btech':
+                admission, odd, even, semesters, tuition, lib, lib_total, development, caution, registration, exam, exam_total, admission_cash, total = values
+                lab = lab_total = 0
+            else:
+                admission, odd, semesters, tuition, lib, lib_total, development, caution, registration, exam, exam_total, admission_cash, total = values
+                even = odd
+                lab = lab_total = 0
+            if semesters != (4 if table == 'pg' else 8) or min(odd, even, total, admission_cash) <= 0 or tuition != (odd+even)*semesters//2 or lib_total != lib*semesters or exam_total != exam*semesters or total != admission+tuition+lab_total+lib_total+development+registration+exam_total:
+                raise InvalidSource('MAKAUT annual tuition or total programme charge does not reconcile')
+            out[id] = {'oddSemesterTuition': odd, 'evenSemesterTuition': even, 'publishedTotalProgrammeFee': total}
+    if set(out) != set(MAKAUT_BASELINE) or not hostel:
+        raise InvalidSource('MAKAUT published programme or hostel rows incomplete')
+    for entry in out.values():
+        entry.update(hostel)
+    return out
+
+
+def compare_makaut(observed):
+    changed = [{'id': id, 'field': field, 'before': before, 'after': observed[id][field]}
+               for id, fields in MAKAUT_BASELINE.items() for field, before in fields.items() if observed[id][field] != before]
+    return {'status': 'drift-review' if changed else 'unchanged', 'baselineRows': len(MAKAUT_BASELINE), 'observedRows': len(observed),
+            'publishedIds': list(MAKAUT_BASELINE), 'changed': changed, 'observed': observed,
+            'scope': '2026 admission onward in-house standard named course annual tuition and published programme fee; separate campus hostel charges; no TFW, lateral, meal, external college or admission eligibility inference.'}
+
+
+
 def compare_curated_html(observed, baseline, published_id, scope, year):
     changed = [{'field': key, 'before': before, 'after': observed[key]}
                for key, before in baseline.items() if observed[key] != before]
@@ -721,7 +864,7 @@ def run(output, getter=fetch_source):
     report = {'observedAt': now.isoformat(), 'academicYear': YEAR, 'notes': [
         'Read-only comparison with live public endpoints; no production mutation or eligibility assurance.',
         'Candidate is staged for manual verification before publication; never an automatically approved current fee.',
-        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals and NLU Meghalaya domestic UG charges; other providers and new-cycle source discovery remain unimplemented.'
+        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees and MAKAUT 2026-onward in-house fees; other providers and new-cycle source discovery remain unimplemented.'
     ], 'sources': {}}
     for id, source, snapshot in [('fra-engineering', FRA, FRA_SNAPSHOT), ('comedk-round1-pdf', COMEDK, COMEDK_SNAPSHOT)]:
         result = {'source': source, 'baseline': snapshot}
@@ -787,6 +930,20 @@ def run(output, getter=fetch_source):
     except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
         nlu['status'], nlu['reason'] = safe_error(exc)
     report['sources']['nlu-meghalaya-ug-fees'] = nlu
+    jecc = {'source': JECC, 'baseline': 'institutions/kerala-bihar-bengal-admissions-2027.mjs', 'academicYear': '2027 admission'}
+    try:
+        jecc.update(compare_curated_html(jecc_amounts(getter(JECC)), JECC_BASELINE, JECC_IDS[0],
+            'Government/regular 2027 B.Tech standard first-year academic fees and refundable caution separate; not NRI or lateral entry; no scholarship assumed.', '2027 admission'))
+        jecc.update({'baselineRows': 8, 'observedRows': 8, 'publishedIds': JECC_IDS})
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        jecc['status'], jecc['reason'] = safe_error(exc)
+    report['sources']['jecc-btech-2027'] = jecc
+    makaut = {'source': MAKAUT, 'baseline': 'institutions/kerala-bihar-bengal-admissions-2027.mjs', 'academicYear': '2026 admission onward'}
+    try:
+        makaut.update(compare_makaut(makaut_amounts(getter(MAKAUT))))
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        makaut['status'], makaut['reason'] = safe_error(exc)
+    report['sources']['makaut-in-house-2026-onward'] = makaut
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     lines = ['### Official fee source drift (read-only)', '', '| Source | Result | Baseline rows | Observed rows |', '|---|---|---:|---:|']
     for id, result in report['sources'].items():
