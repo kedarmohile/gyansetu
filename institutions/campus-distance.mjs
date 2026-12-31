@@ -1,7 +1,11 @@
 // Published campus/site points, not postcode centroids or surveyed boundaries.
 // Exact institution and state matches only. No heuristic geocoding.
 const gatishakti='https://iimmumbai.ac.in/pmgatishakti/completed-regular-courses';
-const point=(name,state,pin,lat,lon,source,aliases=[],postalSource)=>Object.freeze({name,state,pin,lat,lon,source,aliases:Object.freeze([name,...aliases]),postalSource});
+const point=(name,state,pin,lat,lon,source,aliases=[],postalSource,programmeScope)=>Object.freeze({name,state,pin,lat,lon,source,aliases:Object.freeze([name,...aliases]),postalSource,programmeScope});
+const kjuInstitution="Kristu Jayanti (Deemed to be University), Bengaluru";
+const kjuProgrammeSource="https://kristujayanti.edu.in/programmes/?campus=central";
+// Use the programme directory's campus assignments, not a blanket university-name match.
+const scope=(institution,source,programs)=>Object.freeze({institution,source,programs:Object.freeze(programs)});
 export const CAMPUS_POINTS=Object.freeze([
  point('IIT Bombay','Maharashtra','400076',19.1334,72.9133,gatishakti,['Indian Institute of Technology Bombay','Indian Institute of Technology, Bombay']),
  point('NIT Calicut','Kerala','673601',11.3216,75.9336,gatishakti,['National Institute of Technology Calicut']),
@@ -18,11 +22,41 @@ export const CAMPUS_POINTS=Object.freeze([
  point('VIT Vellore','Tamil Nadu','632014',12.971596,79.157796,'https://vit.ac.in/files/sustainability-initiatives/Green-Audit-Report-2024-25.pdf#page=34',['VIT Vellore (VAIAL)','Vellore Institute of Technology, Vellore']),
  point('NALSAR University of Law, Hyderabad','Telangana','500101',17.604187,78.545297,'https://nalsar.ac.in/wp-content/uploads/2026/05/Annual-Report-2024.pdf#page=57',[],'https://nalsar.ac.in/campus/reaching-nalsar/'),
  point('M. S. Ramaiah Medical College, Bengaluru','Karnataka','560054',13.028583,77.568973,'https://www.msrmc.ac.in/uploads/images/cme-student-faculty-awards.pdf#page=203'),
- point('BITS Pilani, K K Birla Goa campus','Goa','403726',15.392177,73.881801,'https://node01.chowgules.ac.in/pub/webassets/NAAC/naac_criteria/criteria6/2023-24/6.3.1/Additional%20Information/6.3.1-2.%20Evidences-Avenues%20for%20staff%20Career%20Developments.pdf#page=71',[],'https://www.bits-pilani.ac.in/bda-26/venue/')
+ point('BITS Pilani, K K Birla Goa campus','Goa','403726',15.392177,73.881801,'https://node01.chowgules.ac.in/pub/webassets/NAAC/naac_criteria/criteria6/2023-24/6.3.1/Additional%20Information/6.3.1-2.%20Evidences-Avenues%20for%20staff%20Career%20Developments.pdf#page=71',[],'https://www.bits-pilani.ac.in/bda-26/venue/'),
+ // DMS values from the GGV Green Audit, converted directly to decimal degrees.
+ point('Guru Ghasidas Vishwavidyalaya, Bilaspur','Chhattisgarh','495009',22+7/60+45.7/3600,82+8/60+9.9/3600,'https://www.ggu.ac.in/media/attachments/qs-ranking/GGV_Social_aspects_of_Sustainability.pdf#page=6',[],'https://www.ggu.ac.in/contact'),
+ point('Maulana Abul Kalam Azad University of Technology (in-house), Haringhata','West Bengal','741249',22.957029,88.543967,'https://makautwb.ac.in/naac-2022/dvv/7.1.4.pdf#page=1'),
+ point('Manav Rachna University, Faridabad','Haryana','121004',28.450021,77.285997,'https://manavrachna.edu.in/assets/campus/mru/images/pdfs/Annual%20Report%202024-25_compressed.pdf#page=56',[],'https://manavrachna.edu.in/mru/about'),
+ point('Sikkim Manipal Institute of Technology, Majitar','Sikkim','737136',27.18251,88.501998,'https://www.smu.edu.in/admin/photo/2/eventpdf/1029.pdf#page=4'),
+ point('Tripura University, Suryamaninagar','Tripura','799022',23.761081,91.265648,'https://www.tripurauniv.ac.in/site/images/aqar-2023-2024/4_3_1.pdf#page=23'),
+ // Official mailing PIN is from the institute's campus page, rather than the camera's reverse-geocoded PIN.
+ point('National Institute of Technology Puducherry, Karaikal','Puducherry','609609',10.988855,79.845832,'https://www.nitpy.ac.in/assets/docs/campusconnect/campusConnectMay2025.pdf#page=4',[],'https://www.nitpy.ac.in/institute/campus'),
+ point('The ICFAI University, Jharkhand, Ranchi','Jharkhand','835222',23.37387,85.235636,'https://iujharkhand.edu.in/Notifications/2582025164332_Notifications.pdf#page=3',[],'https://www.iujharkhand.edu.in/contact-us'),
+ point('Netaji Subhas University of Technology (NSUT)','Delhi','110078',28.608501,77.033768,'https://msit.in/media/uploads/2025/11/06/nss-report2024-2025.pdf#page=19',[],'https://nsut.ac.in/en/location'),
+ // The fee directory's main campus rows and explicitly labelled Vesu rows are distinct.
+ point('P P Savani University, Surat','Gujarat','394125',21.497899,73.007824,'https://www.ppsu.ac.in/school-of-engineering/news/TechVrutam_July%202024.pdf#page=4',[],'https://www.ppsu.ac.in/about'),
+ point('BITS Pilani, Hyderabad campus','Telangana','500078',17.544325,78.571213,'https://ikac.bits-pilani.ac.in/NAAC-SSR_2018-19_2022-23/Criteria_4/4.1.1/4.1.1_hyd_supporting.pdf#page=5',[],'https://ipcservices.bits-pilani.ac.in/contact'),
+ point('Kristu Jayanti Central Campus, Bengaluru','Karnataka','560077',13.058958,77.64179,'https://www.kristujayanti.edu.in/AQAR24/5.3.3/2023-24/Cultural/32.pdf#page=9',[],'https://kristujayanti.edu.in/campus/central-campus/',scope(kjuInstitution,kjuProgrammeSource,[
+  'BA History & Political Science','BA Political Science & Sociology','BA Psychology & English Literature','BSc Psychology','BA English Literature','BSc Visual Communication','BA Media and Communication','BA Political Science (Integrated with UPSC/ State Civil Service Examination Coaching)',
+  'B.Com. International Finance and Accounting (ACCA Integrated)','B.Com. Strategic Finance (CMA Integrated)','B.Com. Professional Accounting','B.Com. Business Analytics','B.Com. Investment Banking','B.Com. Logistics and Supply Chain Management','B.Com. International Business and Finance (CPA Integrated)',
+  'BSc Computer Science & Electronics','BSc Computer Science & Physics','BSc Physics & Mathematics','BSc Computer Science & Statistics','BSc Computer Science & Mathematics','BSc Artificial Intelligence and Machine Learning','BSc Data Science',
+  'BCA Block Chain Technology','BCA Quantum Computing','BCA Animation and Game Design','BCA Internet of Things (IoT)','BCA Analytics','BCA','BCA Cloud Computing','BCA Cyber Security','BCA in Networking and System Administration',
+  'BSc Biotechnology & Genetics','BSc Biotechnology & Biochemistry','BSc Biotechnology & Botany','BSc Microbiology & Genetics','BSc Forensic Science & Biotechnology','BSc Forensic Science & Biochemistry','BSc Forensic Science and Criminology','BSc Forensic Science and Computer Science','BSc Forensic Science'
+ ])),
+ // The university publishes the Airport Road map with a short Plus Code 4M99+HGG and map center in the same cell.
+ // Recovered prefix 7J5V from the published center; the full code 7J5V4M99+HGG yields the cell center below.
+ point('Kristu Jayanti Airport Road Campus, Bengaluru','Karnataka','562149',13.1189375,77.668828125,'https://kristujayanti.edu.in/campus/airport-road-campus/',[],'https://kristujayanti.edu.in/campus/airport-road-campus/',scope(kjuInstitution,'https://kristujayanti.edu.in/programmes/?campus=arc',[
+  'BBA','BBA Aviation Management','BBA Business Analytics','BBA Branding and Advertising','BBA Artificial Intelligence and Data Science','BBA Fintech and Banking','BBA International Business','BBA Enterprise Resource Management (SAP Integrated)','BBA Entrepreneurship'
+ ]))
 ]);
 const norm=s=>String(s??'').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const points=new Map(CAMPUS_POINTS.flatMap(p=>p.aliases.map(a=>[p.state+'|'+norm(a),p])));
-export function campusPoint(row){return row?.country==='India'?(points.get(row.state+'|'+norm(row.institution))||null):null}
+const programmePoints=new Map(CAMPUS_POINTS.flatMap(p=>(p.programmeScope?.programs||[]).map(program=>[p.state+'|'+norm(p.programmeScope.institution)+'|'+norm(program),p])));
+export function campusPoint(row){
+ if(row?.country!=='India')return null;
+ const key=row.state+'|'+norm(row.institution);
+ return programmePoints.get(key+'|'+norm(row.program))||points.get(key)||null;
+}
 export function pinReference(pin){const matches=CAMPUS_POINTS.filter(p=>p.pin===pin);return matches.length===1?matches[0]:null}
 export function validOrigin(o){return !!o&&Number.isFinite(o.lat)&&Number.isFinite(o.lon)&&Math.abs(o.lat)<=90&&Math.abs(o.lon)<=180}
 export function coarseOrigin(position){

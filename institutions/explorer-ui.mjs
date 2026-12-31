@@ -1,12 +1,12 @@
 import {loadStateContacts,directoryContact,programmeContact,contactDOM} from './institution-contacts.mjs?v=17';
-import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=9-distance1';
+import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=9-distance2';
 import {combineFeeQuotes,fetchFRAFees,fetchCOMEDKFees} from './fee-evidence.mjs?v=20261227-fee2';
 import {RANKS} from './comedk-ranks.mjs?v=1';
 import {INTERNATIONAL} from './international-programmes.mjs?v=1';
 import {DOMESTIC_ADMISSIONS} from './domestic-admissions.mjs?v=21';
 import {nationalManifest,districtRecords,official} from './national-directory.mjs';
 import {lookupPin,matchPinDistricts,validPin} from './pin-directory.mjs?v=20261231-fallback1';
-import {campusPoint,pinReference,coarseOrigin,distanceToRow,distanceLabel} from './campus-distance.mjs?v=1';
+import {campusPoint,pinReference,coarseOrigin,distanceToRow,distanceLabel} from './campus-distance.mjs?v=2';
 const $=id=>document.getElementById(id), el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const link=(url,label)=>{const n=el('a',label);try{const u=new URL(url,location.href);if(u.protocol==='https:'||u.origin===location.origin)n.href=u.href}catch{}return n};
 const opt=(v,t)=>{const o=el('option',t);o.value=v;return o};
@@ -42,7 +42,7 @@ function card(r,f){
  const c=programmeContact(r,contacts.get(r.state));const title=el('h3');title.append(contactTitle(c));
  const article=el('article',undefined,'college'),left=el('div'),right=el('div',undefined,'money'),s=scoreStatus(r,f);
  left.append(el('div',[r.country,r.state].filter(Boolean).join(' · '),'meta'),title,el('p',r.program,'program'),contactDOM(c),el('span',statuses[s], 'tag '+(MATCHES.has(s)?'match':s.includes('below')||s.includes('outside')?'below':'')));
- if(origin&&r.country==='India'){const p=campusPoint(r),info=el('p',distanceLabel(distanceToRow(r,origin)),'meta');if(p){info.append(' · ',link(p.source,'Published campus point'));if(p.postalSource)info.append(' · ',link(p.postalSource,'Campus postal address'))}left.append(info)}
+ if(origin&&r.country==='India'){const p=campusPoint(r),info=el('p',distanceLabel(distanceToRow(r,origin)),'meta');if(p){info.append(' · ',link(p.source,'Published campus point'));if(p.programmeScope)info.append(' · ',p.name,' · ',link(p.programmeScope.source,'Programme campus assignment'));if(p.postalSource)info.append(' · ',link(p.postalSource,'Campus postal address'))}left.append(info)}
  if(r.route)left.append(el('p',r.route+' · '+r.year,'meta'));
  if(r.amount!=null&&r.country==='India')right.append(el('div','₹'+r.amount.toLocaleString('en-IN'),'amount'),el('div','Annual academic fee','meta'));else right.append(el('div','Fee not verified','meta'));
  const details=el('details');details.append(el('summary','Evidence & next steps'));
