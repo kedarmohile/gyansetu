@@ -1,4 +1,4 @@
-import {loadStateContacts,directoryContact,programmeContact,contactName,contactBlock} from './institution-contacts.mjs?v=8';
+import {loadStateContacts,directoryContact,programmeContact,contactName,contactBlock} from './institution-contacts.mjs?v=9';
 import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=5';
 import {combineFeeQuotes,fetchFRAFees,fetchCOMEDKFees,NATIONAL_COST_RECORDS} from './fee-evidence.mjs?v=20261227-fee2';
 import {RANKS} from './comedk-ranks.mjs?v=1';
@@ -132,6 +132,7 @@ function Explorer(){
  h('ul',{id:'directory-results'},...directoryResults.map((x,i)=>h('li',{key:x[0]+':'+i},contactName(h,directoryContact(x,f.state,districts[Number(district)]?.name,contacts[f.state])),' · '+x[0]+(x[2]?' · '+x[2]:''),contactBlock(h,directoryContact(x,f.state,districts[Number(district)]?.name,contacts[f.state])),h(DirectionsLink,{pin:routePin,contact:directoryContact(x,f.state,districts[Number(district)]?.name,contacts[f.state]),state:f.state})))),h('a',{href:'directory.html'},'Open full college and school directory'))))
 }
 createRoot(document.querySelector('main')).render(h(Explorer));
+
 
 
 

@@ -8,7 +8,7 @@ test('official office contact and provenance',()=>{const d=details('IIT Bombay',
 
 import {NEW_OFFICIAL_CONTACTS} from '../institutions/official-contacts-20261227.mjs';
 test('added official campus/office contacts use scoped exact names and secure evidence links',()=>{
- assert.equal(NEW_OFFICIAL_CONTACTS.length,143);
+ assert.equal(NEW_OFFICIAL_CONTACTS.length,174);
  for(const r of NEW_OFFICIAL_CONTACTS){
   const d=details(r.name,r.state);
   assert.equal(d.website,new URL(r.website).href);
@@ -101,4 +101,46 @@ test('December 31 COMEDK exact campus aliases resolve all 29 new office records'
  assert.match(details('CMR Institute of Technology, ITPL Main Road, Kundalahalli, Bengaluru','Karnataka').address,/560037/);
  assert.equal(details('CMR University City Campus','Karnataka').phone,'');
  assert.match(details('APS College of Engineering','Karnataka').contactNote,/conflicting PINs/);
+});
+
+
+test('December 31 second batch resolves all 29 new COMEDK campus aliases and two regional institutions',()=>{
+ const names=[
+  "Navkis College of Engineering -Kandali NH75, Hassan",
+  "G Madegowda Institute of Technology-Maddur, Mandya District",
+  "Vijaya Vittala Institution of Technology-Kothanur, Bengaluru",
+  "Cauvery Institute Of Technology-Sundahalli, Mandya",
+  "Akshaya Institute of Technology-Koratagere Road, Tumakuru",
+  "B.N.M. Institute of Technology-Banashankari, Bengaluru",
+  "Dr. Ambedkar Institute of Technology-Malathahalli, Bengaluru",
+  "Dr.Shri Shri Shivakumara Mahaswamy College of Engineering-Nelamangala, Bengaluru Rural",
+  "Garden City University-Old Madras Road, Bengaluru",
+  "Gopalan College of Engineering And Management-Whitefield, Bengaluru",
+  "JSS Science and Technology University-Mysuru",
+  "Sri Jayachamarajendra College of Engineering constituent college of JSS Science and Technology University-Manasagangothri, Mysuru",
+  "Kalpataru Institute of Technology-B H Road, Tiptur",
+  "Karavali Institute of Technology, Mangaluru",
+  "KNS Institute of Technology-Yelahanka, Bengaluru",
+  "Mysuru Royal Institute of Technology-Palahallli, Mandya District",
+  "Navodaya Institute of Technology-Bijangera, Raichur",
+  "Proudhadevaraya Institute of Technology-TB Dam Road, Hosapete",
+  "R.L. Jalappa Institute of Technology-Kodigehalli, Doddaballapur",
+  "R T E Societys Rural Engineering College-Hulkoti, Gadag",
+  "Raja Rajeswari College of Engineering-Kumbalgodu, Bengaluru",
+  "SDM Institute of Technology, Tulu Minority-Ujjire, Dakshina Kannada",
+  "SECAB Institute of Engineering andTechnology-Nauraspur-Bagalkot Road, Vijayapura",
+  "Siddaganga Institute of Technology-B H Road, Tumakuru",
+  "Sri Krishna Institute of Technology-Chikkabanavara, Bengaluru",
+  "Sri Taralabalu Jagadguru Institute of Technology-Haveri Dist., Ranebennur",
+  "T. John Institute of Technology-Bannerghatta Road, Bengaluru",
+  "Veerappa Nisty Engineering College-Shorapur, Yadgir",
+  "Vidyavardhaka College of Engineering-Gokulam, Mysuru"
+];
+ for(const name of names){const d=details(name,'Karnataka');assert.ok(d.phone&&d.email&&d.website&&d.address&&d.source,name);assert.equal(details(name,'Goa').phone,'')}
+ assert.match(details('Garden City University-Old Madras Road, Bengaluru','Karnataka').address,/560049/);
+ assert.equal(details('Garden City University Hoskote','Karnataka').phone,'');
+ assert.match(details('G Madegowda Institute of Technology-Maddur, Mandya District','Karnataka').address,/Maddur/);
+ assert.match(details('Cauvery Institute Of Technology-Sundahalli, Mandya','Karnataka').address,/Mandya/);
+ assert.match(details('Manav Rachna University, Faridabad','Haryana').address,/Plot B/);
+ assert.equal(details('National Law University Meghalaya, Shillong','Meghalaya').email,'admission@nlumeg.ac.in');
 });
