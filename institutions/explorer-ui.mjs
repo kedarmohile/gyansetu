@@ -3,7 +3,7 @@ import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,val
 import {combineFeeQuotes,fetchFRAFees,fetchCOMEDKFees} from './fee-evidence.mjs?v=20261227-fee2';
 import {RANKS} from './comedk-ranks.mjs?v=1';
 import {INTERNATIONAL} from './international-programmes.mjs?v=1';
-import {DOMESTIC_ADMISSIONS} from './domestic-admissions.mjs?v=12';
+import {DOMESTIC_ADMISSIONS} from './domestic-admissions.mjs?v=13';
 import {nationalManifest,districtRecords,official} from './national-directory.mjs';
 import {lookupPin,matchPinDistricts,validPin} from './pin-directory.mjs';
 const $=id=>document.getElementById(id), el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
@@ -79,6 +79,3 @@ const settled=await Promise.allSettled([fetchFRAFees(),fetchCOMEDKFees(),nationa
 const fra=settled[0].status==='fulfilled'?settled[0].value.rows:[],comedk=settled[1].status==='fulfilled'?settled[1].value.records:[];
 manifest=settled[2].status==='fulfilled'?settled[2].value:null;
 rows=assembleRows(combineFeeQuotes({fra,comedk}),RANKS,INTERNATIONAL,DOMESTIC_ADMISSIONS);loadNote=(fra.length&&comedk.length?'Published fee snapshots loaded':'Some fee snapshots unavailable')+' · '+(RANKS.length+DOMESTIC_ADMISSIONS.flatMap(r=>r.requirements).filter(q=>q.historicalRank).length)+' rank observations · '+DOMESTIC_ADMISSIONS.length+' domestic admission observations';updateLists();districts();render();
-
-
-

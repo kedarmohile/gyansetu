@@ -1,3 +1,4 @@
+import {HARYANA_MEGHALAYA_ADMISSIONS} from './haryana-meghalaya-admissions-2027.mjs?v=1';
 import {CENTRAL_NORTH_ADMISSIONS} from './central-north-admissions-2027.mjs?v=1';
 import {GUJARAT_ADMISSIONS} from './gujarat-admissions-2027.mjs?v=1';
 import {CENTRAL_ADMISSIONS} from './central-admissions-2027.mjs?v=1';
@@ -43,7 +44,7 @@ const mahe=(campus,institution)=>({
  note:'Recognized Class XII pass with Physics, Mathematics and English compulsory; Chemistry is one permitted optional subject, among others. For this PCM route the aggregate applies only to Physics, Mathematics and Chemistry. MET merit uses exam performance plus board marks; verify current intake, branch and entrance rules.'
 });
 export const DOMESTIC_ADMISSIONS=Object.freeze([
- ...CENTRAL_NORTH_ADMISSIONS,...GUJARAT_ADMISSIONS,...CENTRAL_ADMISSIONS,...EAST_ADMISSIONS,...NEXT_INTAKE_ADMISSIONS,...NATIONAL_ADMISSIONS,...JAC_ADMISSIONS,...REGIONAL_ADMISSIONS,...EXPANDED_ADMISSIONS,...SOUTHWEST_ADMISSIONS,
+ ...HARYANA_MEGHALAYA_ADMISSIONS,...CENTRAL_NORTH_ADMISSIONS,...GUJARAT_ADMISSIONS,...CENTRAL_ADMISSIONS,...EAST_ADMISSIONS,...NEXT_INTAKE_ADMISSIONS,...NATIONAL_ADMISSIONS,...JAC_ADMISSIONS,...REGIONAL_ADMISSIONS,...EXPANDED_ADMISSIONS,...SOUTHWEST_ADMISSIONS,
  ...Object.keys(vitCampuses).flatMap(campus=>[
   vit(campus,'cse-pcm','B.Tech Computer Science and Engineering',pcm(60,{mathematics:50}),' PCM/PCMB candidates use the MPCEA entrance combination.'),
   vit(campus,'ece-pcm','B.Tech Electronics and Communication Engineering',pcm(60,{mathematics:50}),' PCM/PCMB candidates use the MPCEA entrance combination.')
@@ -60,5 +61,3 @@ export const DOMESTIC_ADMISSIONS=Object.freeze([
  {id:'srm-2027-engineering',institution:'SRM Institute of Science and Technology (confirm campus)',state:'Tamil Nadu',country:'India',program:'B.Tech / integrated M.Tech Engineering (regular PCM route)',streams:['engineering'],year:'2027-28',route:'SRMJEEE 2027 · resident Indian route',source:SRM+'#page=1',requirements:[pcm(60)],additionalSources:[{url:'https://webstor.srmist.edu.in/web_assets/downloads/2027/important-dates-for-srmjeee-ug-2027.pdf',label:'Official SRMJEEE application dates'}],note:'The published rule permits other subjects besides Chemistry with Physics and Mathematics. The standard regular-stream route requires recognized Class XII studies and a minimum age condition. SRMJEEE Phase I application deadline 2 April 2027 and Phase II 4 June 2027; confirm campus/branch, dates and all conditions.'},
  {id:'srm-2027-biotech-pcb',institution:'SRM Institute of Science and Technology (confirm campus)',state:'Tamil Nadu',country:'India',program:'B.Tech Biotechnology / Genetic / Biomedical Engineering (PCB route)',streams:['engineering'],year:'2027-28',route:'SRMJEEE 2027 · resident Indian route',source:SRM+'#page=1',requirements:[pcb(60)],note:'PCB is one published subject combination for these departments. Students admitted without Mathematics as a major subject have a required first-year Mathematics course. Confirm branch at your selected campus, age, examination and all admission conditions.'}
 ]);
-
-
