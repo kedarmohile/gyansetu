@@ -1,4 +1,4 @@
-import {VERIFIED_ON,SOURCES,CATEGORIES,TYPES,PORTALS,selectEvents,calendarICS,indiaDate} from './knowledge/calendar.mjs?v=20261227-nsp1';
+import {VERIFIED_ON,SOURCES,CATEGORIES,TYPES,PORTALS,selectEvents,calendarICS,indiaDate} from './knowledge/calendar.mjs?v=20261231-calendar1';
 const $=id=>document.getElementById(id);
 const tr=(en,mr,hi)=>({en,mr,hi});
 const copy={
