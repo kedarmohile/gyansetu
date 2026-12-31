@@ -29,11 +29,14 @@ IMU = 'https://www.imu.edu.in/imunew/uploads/files/admissions/2026/Prospectus_20
 IMU_REVISED = 'https://imu.edu.in/imunew/uploads/files/admissions/2026/Prospectus_2026-27_05032026.pdf'
 NALSAR = 'https://nalsar.ac.in/wp-content/uploads/2026/04/3-Fee-Structure-B.A-LLB-Hons.pdf'
 NALSAR_COPY = 'https://nalsar.ac.in/programmes/undergraduate-study-in-law/'
+NLSIU = 'https://www.nls.ac.in/programme/ba-llb-hons/'
+IGRUA = 'https://www.igrua.gov.in/approved-courses'
 YEAR = '2026-27'
-URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, *FRA_HEALTH_SOURCES.values()}
+URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, *FRA_HEALTH_SOURCES.values()}
 COMEDK_ALIASES = {COMEDK.replace('https://comedk.org/', f'https://{host}/') for host in ('comedk.org', 'www.comedk.org', 'mail.comedk.org')}
 IMU_ALIASES = [{url.replace('https://www.imu.edu.in/', 'https://imu.edu.in/'), url.replace('https://imu.edu.in/', 'https://www.imu.edu.in/')} for url in (IMU, IMU_REVISED)]
 NALSAR_ALIASES = [{url, url.replace('https://nalsar.ac.in/', 'https://www.nalsar.ac.in/')} for url in (NALSAR, NALSAR_COPY)]
+CURATED_HTML_ALIASES = [{url, url.replace('https://www.', 'https://', 1)} for url in (NLSIU, IGRUA)]
 SIZE_LIMIT = 12 * 1024 * 1024
 IMU_SIZE_LIMIT = 60 * 1024 * 1024  # image-rich official prospectuses
 FIELDS = ('institution', 'district', 'route', 'meeting', 'tuition', 'other', 'amount')
@@ -46,7 +49,7 @@ class InvalidSource(ValueError):
 
 class KnownRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not any(req.full_url in aliases and newurl in aliases for aliases in [COMEDK_ALIASES, *IMU_ALIASES, *NALSAR_ALIASES]):
+        if not any(req.full_url in aliases and newurl in aliases for aliases in [COMEDK_ALIASES, *IMU_ALIASES, *NALSAR_ALIASES, *CURATED_HTML_ALIASES]):
             raise InvalidSource('unexpected redirect')
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
@@ -564,6 +567,91 @@ def compare_nalsar(linked, corroborating):
             'corroboratingDocument': corroborating,
             'scope': 'First-year 2026–27 BA LL.B. (Hons.) dated official fee document, general and explicit SC/ST deposits. No later-year fee or admission eligibility inference.'}
 
+# NLSIU is a combined UG charge including deposits, explicitly a later year
+# than the 2026–27 regulator schedules. IGRUA includes full-course training
+# only; incidental and monthly charges remain separate. Neither is tuition.
+NLSIU_BASELINE = {'generalTotal': 538000, 'scStTotal': 532000}
+IGRUA_BASELINE = {'amount': 5500000, 'approxUniformMaterials': 250000,
+                  'hostelMonthlyTwin': 2000, 'approxMessMonthly': 15000}
+INR_TOKEN = r'(?:[0-9]{1,3}(?:,[0-9]{2,3})+|[0-9]+)'
+
+
+def source_block(visible, start, end):
+    starts = list(re.finditer(start, visible, flags=re.I))
+    if len(starts) != 1:
+        raise InvalidSource('expected fee section heading missing or ambiguous')
+    tail = visible[starts[0].end():]
+    terminator = re.search(end, tail, flags=re.I)
+    if not terminator or terminator.start() > 5000:
+        raise InvalidSource('fee section boundary could not be established')
+    return tail[:terminator.start()]
+
+
+def single_positive(block, pattern):
+    values = re.findall(pattern, block, flags=re.I)
+    if len(values) != 1:
+        raise InvalidSource('named fee amount missing or ambiguous')
+    value = parse_number(values[0])
+    if value <= 0:
+        raise InvalidSource('named fee must be positive')
+    return value
+
+
+def nlsiu_amounts(raw):
+    parser = FeeTable()
+    parser.feed(raw.decode('utf-8-sig', errors='strict'))
+    visible = clean(' '.join(parser.visible))
+    if not re.match(r'5\s*[-–]\s*Year\s+B\.A\.,\s*LL\.B\.\s*\(Hons\.\)\s*[-–]\s*National Law School of India University', visible, flags=re.I):
+        raise InvalidSource('NLSIU programme title not confirmed')
+    block = source_block(visible, r'Fee Structure\s*\|\s*UG Programmes\s*\|\s*AY\s*2027\s*[-–]\s*28\b',
+                         r'Financial Aid\b')
+    if not re.search(r'Total fee\s*\(including refundable deposits\)\s*:', block, flags=re.I):
+        raise InvalidSource('NLSIU combined fee scope changed')
+    if not re.search(r'Fees are subject to approval by the University.s Governing Bodies and further revision', block, flags=re.I):
+        raise InvalidSource('NLSIU approval/revision condition not confirmed')
+    amounts = {key: single_positive(block, label + r'\s*Category\s*:\s*Rs\.\s*(' + INR_TOKEN + r')(?=\s|/|$)')
+               for key, label in (('generalTotal', 'General'), ('scStTotal', 'SC/ST'))}
+    if amounts['scStTotal'] > amounts['generalTotal']:
+        raise InvalidSource('NLSIU SC/ST combined fee exceeds general total')
+    return amounts
+
+
+def igrua_amounts(raw):
+    parser = FeeTable()
+    parser.feed(raw.decode('utf-8-sig', errors='strict'))
+    visible = clean(' '.join(parser.visible))
+    if not visible.startswith('Approved Courses | Official Website of Indira Gandhi Rashtriya Uran Akademi'):
+        raise InvalidSource('IGRUA official course page title not confirmed')
+    block = source_block(visible, r'The Course Fee\s*&\s*other Charges\b', r'Other Courses\b')
+    amount = single_positive(block, r'Course Fee for Ab-initio to CPL Course with I/R and multi-engine endorsement is Rs\.\s*(' + INR_TOKEN + r')(?=\s|/|$)')
+    if not re.search(r'no GST is applicable on the same at present', block, flags=re.I):
+        raise InvalidSource('IGRUA course GST scope changed')
+    estimates = re.findall(r'Additional expenditure for about Rs\.\s*([0-9]+(?:\.[0-9]{1,2})?)\s*Lac\s+is payable towards cost of Uniform, Study Material, Navigation Computer, Head Phones', block, flags=re.I)
+    if len(estimates) != 1:
+        raise InvalidSource('IGRUA uniform/material estimate missing or ambiguous')
+    whole, _, fraction = estimates[0].partition('.')
+    extras = int(whole) * 100000 + int(fraction.ljust(5, '0') or '0')
+    if not 0 < extras <= 10000000:
+        raise InvalidSource('IGRUA uniform/material estimate outside supported range')
+    hostel = single_positive(block, r'twin sharing basis against subsidized charges of Rs\.\s*(' + INR_TOKEN + r')\s*/-\s*per head per month')
+    mess = single_positive(block, r'Messing Charges are on actual consumption and may cost approximately Rs\.\s*(' + INR_TOKEN + r')\s*/-\s*per month')
+    # Same-page rate table must agree with main course paragraph before reporting.
+    rates = [cells[2] for cells in parser.rows if len(cells) == 3 and cells[0] == '1.' and cells[1] == 'Ab-initio to CPL Course']
+    if len(rates) != 1 or single_positive(rates[0], r'^Rs\.\s*(' + INR_TOKEN + r')$') != amount:
+        raise InvalidSource('IGRUA duplicate course fee table missing or disagrees')
+    if not re.search(r'DGCA/ RTR Examination and License fee will be payable by the trainee directly', block, flags=re.I):
+        raise InvalidSource('IGRUA exam/licence exclusion not confirmed')
+    return {'amount': amount, 'approxUniformMaterials': extras, 'hostelMonthlyTwin': hostel, 'approxMessMonthly': mess}
+
+
+def compare_curated_html(observed, baseline, published_id, scope, year):
+    changed = [{'field': key, 'before': before, 'after': observed[key]}
+               for key, before in baseline.items() if observed[key] != before]
+    return {'status': 'drift-review' if changed else 'unchanged', 'baselineRows': 1, 'observedRows': 1,
+            'publishedIds': [published_id], 'academicYear': year, 'changed': changed,
+            'observed': observed, 'scope': scope}
+
+
 def safe_error(exc):
     # No upstream content or exception body is emitted as Markdown/log output.
     if isinstance(exc, HTTPError):
@@ -583,7 +671,7 @@ def run(output, getter=fetch_source):
     report = {'observedAt': now.isoformat(), 'academicYear': YEAR, 'notes': [
         'Read-only comparison with live public endpoints; no production mutation or eligibility assurance.',
         'Candidate is staged for manual verification before publication; never an automatically approved current fee.',
-        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table and NALSAR first-year law fee document; other providers and new-cycle source discovery remain unimplemented.'
+        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges and IGRUA full-course training/incidentals; other providers and new-cycle source discovery remain unimplemented.'
     ], 'sources': {}}
     for id, source, snapshot in [('fra-engineering', FRA, FRA_SNAPSHOT), ('comedk-round1-pdf', COMEDK, COMEDK_SNAPSHOT)]:
         result = {'source': source, 'baseline': snapshot}
@@ -627,6 +715,17 @@ def run(output, getter=fetch_source):
         nalsar['status'], nalsar['reason'] = safe_error(exc)
         nalsar['failedSource'] = NALSAR
     report['sources']['nalsar-ba-llb-fees'] = nalsar
+    for id, source, parser, baseline, published, scope, year in (
+        ('nlsiu-ba-llb-fees', NLSIU, nlsiu_amounts, NLSIU_BASELINE, 'national-nlsiu-law-27',
+         '2027–28 UG combined charge including refundable deposits; subject to university approval/revision; not tuition and not proof of accommodation.', '2027-28'),
+        ('igrua-cpl-cost', IGRUA, igrua_amounts, IGRUA_BASELINE, 'national-igrua-pilot-26',
+         'Full-course ab-initio CPL with instrument and multi-engine endorsement; materials estimate and monthly hostel/mess separate. No exam/licence fees or type-rating included; source is rolling and has no explicit cycle heading.', 'rolling source; baseline 2026-27')):
+        result = {'source': source, 'baseline': 'institutions/national-fee-evidence-2027.mjs', 'academicYear': year}
+        try:
+            result.update(compare_curated_html(parser(getter(source)), baseline, published, scope, year))
+        except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+            result['status'], result['reason'] = safe_error(exc)
+        report['sources'][id] = result
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     lines = ['### Official fee source drift (read-only)', '', '| Source | Result | Baseline rows | Observed rows |', '|---|---|---:|---:|']
     for id, result in report['sources'].items():
@@ -658,4 +757,5 @@ def main():
 
 if __name__ == '__main__':
     sys.exit(main())
+
 

@@ -87,6 +87,20 @@ NALSAR_FAQ = """<html><body><h1>Admission Notifications 2026-27</h1>
 <h2>How much do I need to pay to NALSAR by the stated deadline?</h2></body></html>"""
 
 
+# Small independently authored synthetic fixtures preserving the verified source
+# headings, labels, units and scope; never downloaded official pages as fixtures.
+NLSIU_PAGE = """<html><head><title>5-Year B.A., LL.B. (Hons.) - National Law School of India University</title></head><body>
+<h3>Fee Structure | UG Programmes | AY 2027-28</h3><p>Total fee (including refundable deposits):</p>
+<p>a. General Category: Rs. 5,38,000/-<br>b. SC/ST Category: Rs. 5,32,000/-</p>
+<p>(Fees are subject to approval by the University’s Governing Bodies and further revision)</p>
+<h3>Financial Aid</h3><p>Additional information.</p></body></html>"""
+IGRUA_PAGE = """<html><head><title>Approved Courses | Official Website of Indira Gandhi Rashtriya Uran Akademi</title></head><body>
+<h2>The Course Fee &amp; other Charges</h2><p>The Course Fee for Ab-initio to CPL Course with I/R and multi-engine endorsement is Rs. 55,00,000 and no GST is applicable on the same at present.</p>
+<p>Additional expenditure for about Rs. 2.5 Lac is payable towards cost of Uniform, Study Material, Navigation Computer, Head Phones etc. DGCA/ RTR Examination and License fee will be payable by the trainee directly.</p>
+<p>Separate Hostels are provided on twin sharing basis against subsidized charges of Rs. 2000/- per head per month. Messing Charges are on actual consumption and may cost approximately Rs. 15,000/- per month.</p>
+<h2>Other Courses</h2><table><tr><th>S. No.</th><th>Particulars</th><th>Rates</th></tr><tr><td>1.</td><td>Ab-initio to CPL Course</td><td>Rs. 55,00,000</td></tr></table></body></html>"""
+
+
 def fixture_pdf(page=IMU_PAGE, page_number=43):
     # A minimal valid 43-page PDF, with the relevant text on page 43.
     ids = list(range(4, 47))
@@ -188,7 +202,7 @@ class FeeSourceTests(unittest.TestCase):
             def blocked(_):
                 raise TimeoutError()
             report = m.run(path, blocked)
-            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 8)
+            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 10)
             self.assertFalse((path / 'fra-candidate.json').exists())
             self.assertTrue((path / 'report.json').exists())
 
@@ -196,7 +210,7 @@ class FeeSourceTests(unittest.TestCase):
         before_rows = m.parse_fra_html(rows_html([row(n, f'EN{n:04}') for n in range(1, 251)]))
         after_rows = rows_html([row(n, f'EN{n:04}') for n in range(1, 252)])
         pdf = b'%PDF-1.4\nvalid\n%%EOF\n'
-        responses = {m.FRA_SNAPSHOT: json.dumps(baseline(before_rows)).encode(), m.FRA: after_rows, m.COMEDK_SNAPSHOT: comedk(pdf), m.COMEDK: pdf, m.IMU: fixture_pdf(), m.IMU_REVISED: fixture_pdf(), m.NALSAR: fixture_pdf(NALSAR_PAGE, 1), m.NALSAR_COPY: NALSAR_FAQ.encode(), **health_responses()}
+        responses = {m.FRA_SNAPSHOT: json.dumps(baseline(before_rows)).encode(), m.FRA: after_rows, m.COMEDK_SNAPSHOT: comedk(pdf), m.COMEDK: pdf, m.IMU: fixture_pdf(), m.IMU_REVISED: fixture_pdf(), m.NALSAR: fixture_pdf(NALSAR_PAGE, 1), m.NALSAR_COPY: NALSAR_FAQ.encode(), m.NLSIU: NLSIU_PAGE.encode(), m.IGRUA: IGRUA_PAGE.encode(), **health_responses()}
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             result = m.run(path, responses.__getitem__)
@@ -206,6 +220,8 @@ class FeeSourceTests(unittest.TestCase):
             self.assertEqual(result['sources']['comedk-round1-pdf']['status'], 'unchanged')
             self.assertEqual(result['sources']['imu-campus-fees']['status'], 'unchanged')
             self.assertEqual(result['sources']['nalsar-ba-llb-fees']['status'], 'unchanged')
+            self.assertEqual(result['sources']['nlsiu-ba-llb-fees']['status'], 'unchanged')
+            self.assertEqual(result['sources']['igrua-cpl-cost']['status'], 'unchanged')
             self.assertEqual(artifact['source'], m.FRA)
             self.assertTrue(all(result['sources']['fra-health-'+stream.lower()]['status'] == 'unchanged' for stream in m.FRA_HEALTH_STREAMS))
             self.assertEqual(artifact['academicYear'], m.YEAR)
@@ -397,6 +413,57 @@ class FeeSourceTests(unittest.TestCase):
             self.assertTrue(all(r['status']=='validation-failed' for r in report.values()))
             self.assertFalse(list(output.glob('*candidate.json')))
 
+    def test_nlsiu_and_igrua_scope_and_actual_published_baselines(self):
+        nlsiu = m.nlsiu_amounts(NLSIU_PAGE.encode())
+        igrua = m.igrua_amounts(IGRUA_PAGE.encode())
+        self.assertEqual(nlsiu, m.NLSIU_BASELINE)
+        self.assertEqual(igrua, m.IGRUA_BASELINE)
+        root = Path(__file__).resolve().parents[1]
+        script = "import {NATIONAL_COST_RECORDS as data} from './institutions/national-fee-evidence-2027.mjs'; console.log(JSON.stringify(data.filter(row => ['national-nlsiu-law-27','national-igrua-pilot-26'].includes(row.id))));"
+        proc = subprocess.run(['node', '--input-type=module', '-e', script], cwd=root, capture_output=True, text=True, check=True)
+        rows = {r['id']: r for r in json.loads(proc.stdout)}
+        nls = rows['national-nlsiu-law-27']
+        self.assertEqual(nls['amount'], nlsiu['generalTotal'])
+        self.assertEqual(nls['components']['scStPublishedTotal'], nlsiu['scStTotal'])
+        self.assertEqual(nls['year'], '2027-28')
+        self.assertEqual(nls['period'], 'published combined fee incl. deposits')
+        self.assertEqual(nls['source'], m.NLSIU)
+        cpl = rows['national-igrua-pilot-26']
+        self.assertEqual(cpl['amount'], igrua['amount'])
+        self.assertEqual(cpl['components'], {k:v for k,v in igrua.items() if k!='amount'})
+        self.assertEqual(cpl['period'], 'full course')
+        self.assertEqual(cpl['source'], m.IGRUA)
+
+    def test_nlsiu_drift_and_fail_closed(self):
+        changed = m.nlsiu_amounts(NLSIU_PAGE.replace('5,38,000','5,48,000').encode())
+        result = m.compare_curated_html(changed, m.NLSIU_BASELINE, 'national-nlsiu-law-27', 'combined', '2027-28')
+        self.assertEqual(result['academicYear'], '2027-28')
+        self.assertEqual(result['status'], 'drift-review')
+        self.assertEqual(result['changed'], [{'field':'generalTotal','before':538000,'after':548000}])
+        invalid = [NLSIU_PAGE.replace('2027-28','2026-27'), NLSIU_PAGE.replace('5-Year','3-Year'),
+            NLSIU_PAGE.replace('including refundable deposits','excluding refundable deposits'),
+            NLSIU_PAGE.replace('5,32,000','6,32,000'), NLSIU_PAGE.replace('SC/ST','OBC'),
+            NLSIU_PAGE.replace('General Category:','General Category: Rs. 5,38,000/- General Category:'),
+            NLSIU_PAGE.replace('Financial Aid','Other'), NLSIU_PAGE.replace('subject to approval','approved'), '<html>blocked</html>']
+        for fixture in invalid:
+            with self.subTest(fixture=fixture), self.assertRaises(m.InvalidSource):
+                m.nlsiu_amounts(fixture.encode())
+        self.assertEqual(m.nlsiu_amounts(NLSIU_PAGE.replace('<body>','<body><script>Fee Structure | UG Programmes | AY 2027-28</script>').encode()), m.NLSIU_BASELINE)
+
+    def test_igrua_drift_and_fail_closed(self):
+        updated = IGRUA_PAGE.replace('55,00,000','56,00,000').replace('2.5 Lac','2.75 Lac')
+        result = m.compare_curated_html(m.igrua_amounts(updated.encode()), m.IGRUA_BASELINE, 'national-igrua-pilot-26', 'full course', 'rolling')
+        self.assertEqual(result['status'], 'drift-review')
+        self.assertEqual(result['observed']['approxUniformMaterials'], 275000)
+        self.assertEqual(result['observed']['amount'], 5600000)
+        invalid = [IGRUA_PAGE.replace('55,00,000','56,00,000',1), IGRUA_PAGE.replace('I/R and multi-engine endorsement','single-engine endorsement'),
+            IGRUA_PAGE.replace('per head per month','per year'), IGRUA_PAGE.replace('15,000/- per month','15,000/- per year'),
+            IGRUA_PAGE.replace('no GST is applicable','GST is applicable'), IGRUA_PAGE.replace('DGCA/ RTR Examination','Included examination'),
+            IGRUA_PAGE.replace('2.5 Lac','2.555 Lac'), IGRUA_PAGE.replace('Other Courses','Unclear boundary'), '<html>blocked</html>']
+        for fixture in invalid:
+            with self.subTest(fixture=fixture), self.assertRaises(m.InvalidSource):
+                m.igrua_amounts(fixture.encode())
+
     def test_fixed_registry_rejects_other_url_before_network(self):
         with self.assertRaises(m.InvalidSource):
             m.fetch_source('https://example.org/foo')
@@ -404,4 +471,5 @@ class FeeSourceTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
 
