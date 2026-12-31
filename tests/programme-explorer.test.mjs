@@ -48,11 +48,11 @@ const vitBio=DOMESTIC_ADMISSIONS.find(r=>r.id==='vit-2027-vellore-biotech-pcb');
 const bits=DOMESTIC_ADMISSIONS.find(r=>r.id==='bits-2026-goa-cse');
 const pcm={physics:60,chemistry:60,mathematics:60};
 test('verified domestic evidence has distinct IDs and no invented fees',()=>{
- assert.equal(DOMESTIC_ADMISSIONS.length,54+HARYANA_MEGHALAYA_ADMISSIONS.length+CENTRAL_NORTH_ADMISSIONS.length+GUJARAT_ADMISSIONS.length+CENTRAL_ADMISSIONS.length+EAST_ADMISSIONS.length+NEXT_INTAKE_ADMISSIONS.length+NATIONAL_ADMISSIONS.length+JAC_ADMISSIONS.length+SOUTHWEST_ADMISSIONS.length);
+ assert.equal(DOMESTIC_ADMISSIONS.length,54+KERALA_BIHAR_BENGAL_ADMISSIONS.length+HARYANA_MEGHALAYA_ADMISSIONS.length+CENTRAL_NORTH_ADMISSIONS.length+GUJARAT_ADMISSIONS.length+CENTRAL_ADMISSIONS.length+EAST_ADMISSIONS.length+NEXT_INTAKE_ADMISSIONS.length+NATIONAL_ADMISSIONS.length+JAC_ADMISSIONS.length+SOUTHWEST_ADMISSIONS.length);
  assert.equal(new Set(DOMESTIC_ADMISSIONS.map(r=>r.id)).size,DOMESTIC_ADMISSIONS.length);
  assert.equal(assembleRows([],[],[],DOMESTIC_ADMISSIONS).length,DOMESTIC_ADMISSIONS.length);
  assert.ok(DOMESTIC_ADMISSIONS.every(r=>r.country==='India'&&(r.amount==null||(Number.isFinite(r.amount)&&r.amount>0&&r.kind))&&r.source.startsWith('https://')&&r.requirements.every(q=>validScore(q.exam,q.historicalRank?q.max:q.min))));
- assert.equal(DOMESTIC_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length,9+HARYANA_MEGHALAYA_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length+CENTRAL_NORTH_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length+GUJARAT_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length);
+ assert.equal(DOMESTIC_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length,9+KERALA_BIHAR_BENGAL_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length+HARYANA_MEGHALAYA_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length+CENTRAL_NORTH_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length+GUJARAT_ADMISSIONS.filter(r=>r.requirements.some(q=>q.priorCycle)).length);
 });
 test('VIT 2027 uses exact subject combination with required mathematics or biology',()=>{
  assert.equal(scoreStatus(vit,{exam:'pcm',score:60,components:{mathematics:50}}),'minimum-met');
@@ -75,8 +75,8 @@ test('domestic streams, geography, matches and missing fee controls',()=>{
  assert.equal(filterRows(d,{country:'India',state:'Goa',stream:'engineering',exam:'pcm',score:75,components:pcm,onlyMatches:true}).length,1);
  assert.deepEqual(filterRows(d,{country:'India',state:'Goa',stream:'engineering',exam:'pcm',score:74,components:pcm,includeBelow:false}).map(r=>r.id),['xaviers-goa-2026-bca']);
  assert.equal(filterRows(d,{stream:'school'}).length,0);
- assert.equal(filterRows(d,{budget:100000,includeUnknownFee:false}).length,5+HARYANA_MEGHALAYA_ADMISSIONS.filter(r=>r.amount<=100000).length+CENTRAL_NORTH_ADMISSIONS.filter(r=>r.amount<=100000).length+GUJARAT_ADMISSIONS.filter(r=>r.amount<=100000).length+CENTRAL_ADMISSIONS.filter(r=>r.amount<=100000).length+EAST_ADMISSIONS.filter(r=>r.amount<=100000).length+NEXT_INTAKE_ADMISSIONS.filter(r=>r.amount<=100000).length+NATIONAL_ADMISSIONS.filter(r=>Number.isFinite(r.amount)&&r.amount<=100000).length+SOUTHWEST_ADMISSIONS.filter(r=>Number.isFinite(r.amount)&&r.amount<=100000).length);
- assert.equal(filterRows(d,{budget:100000,includeUnknownFee:true}).length,35+HARYANA_MEGHALAYA_ADMISSIONS.filter(r=>r.amount<=100000).length+CENTRAL_NORTH_ADMISSIONS.filter(r=>r.amount<=100000).length+GUJARAT_ADMISSIONS.filter(r=>r.amount<=100000).length+CENTRAL_ADMISSIONS.filter(r=>r.amount<=100000).length+EAST_ADMISSIONS.filter(r=>r.amount<=100000).length+NEXT_INTAKE_ADMISSIONS.filter(r=>r.amount<=100000).length+NATIONAL_ADMISSIONS.filter(r=>!Number.isFinite(r.amount)||r.amount<=100000).length+JAC_ADMISSIONS.length+SOUTHWEST_ADMISSIONS.filter(r=>!Number.isFinite(r.amount)||r.amount<=100000).length);
+ assert.equal(filterRows(d,{budget:100000,includeUnknownFee:false}).length,5+KERALA_BIHAR_BENGAL_ADMISSIONS.filter(r=>Number.isFinite(r.amount)&&r.amount<=100000).length+HARYANA_MEGHALAYA_ADMISSIONS.filter(r=>r.amount<=100000).length+CENTRAL_NORTH_ADMISSIONS.filter(r=>r.amount<=100000).length+GUJARAT_ADMISSIONS.filter(r=>r.amount<=100000).length+CENTRAL_ADMISSIONS.filter(r=>r.amount<=100000).length+EAST_ADMISSIONS.filter(r=>r.amount<=100000).length+NEXT_INTAKE_ADMISSIONS.filter(r=>r.amount<=100000).length+NATIONAL_ADMISSIONS.filter(r=>Number.isFinite(r.amount)&&r.amount<=100000).length+SOUTHWEST_ADMISSIONS.filter(r=>Number.isFinite(r.amount)&&r.amount<=100000).length);
+ assert.equal(filterRows(d,{budget:100000,includeUnknownFee:true}).length,35+KERALA_BIHAR_BENGAL_ADMISSIONS.filter(r=>!Number.isFinite(r.amount)||r.amount<=100000).length+HARYANA_MEGHALAYA_ADMISSIONS.filter(r=>r.amount<=100000).length+CENTRAL_NORTH_ADMISSIONS.filter(r=>r.amount<=100000).length+GUJARAT_ADMISSIONS.filter(r=>r.amount<=100000).length+CENTRAL_ADMISSIONS.filter(r=>r.amount<=100000).length+EAST_ADMISSIONS.filter(r=>r.amount<=100000).length+NEXT_INTAKE_ADMISSIONS.filter(r=>r.amount<=100000).length+NATIONAL_ADMISSIONS.filter(r=>!Number.isFinite(r.amount)||r.amount<=100000).length+JAC_ADMISSIONS.length+SOUTHWEST_ADMISSIONS.filter(r=>!Number.isFinite(r.amount)||r.amount<=100000).length);
  assert.equal(scoreStatus(d.find(r=>r.id==='mahe-met-manipal'),{exam:'pcm',score:50}),'minimum-met');
  assert.equal(scoreStatus(d.find(r=>r.id==='srm-2027-engineering'),{exam:'pcm',score:60}),'minimum-met');
 });
@@ -338,4 +338,32 @@ test('Haryana and Meghalaya observations use sourced annual charges and separate
  assert.equal(get('nlu-meghalaya-ba-llb-non-domicile').amount,189500);
  assert.equal(filterRows(nlu,{state:'Meghalaya',budget:100000,includeUnknownFee:false}).length,3);
  assert.equal(scoreStatus(get('nlu-meghalaya-ba-llb-non-domicile'),{exam:'clat',score:1}),'unknown');
+});
+
+import {KERALA_BIHAR_BENGAL_ADMISSIONS} from '../institutions/kerala-bihar-bengal-admissions-2027.mjs';
+test('Kerala, Bihar and West Bengal evidence separates 2027 charges, onward tuition, and historical budget observations',()=>{
+ const rows=KERALA_BIHAR_BENGAL_ADMISSIONS;
+ const get=id=>rows.find(r=>r.id===id);
+ assert.equal(rows.length,55);
+ assert.equal(new Set(rows.map(r=>r.id)).size,55);
+ assert.ok(rows.every(r=>r.source.startsWith('https://')&&r.additionalSources.every(s=>s.url.startsWith('https://'))&&DOMESTIC_ADMISSIONS.some(x=>x.id===r.id)));
+ assert.equal(rows.filter(r=>r.state==='Kerala').length,8);
+ assert.equal(rows.filter(r=>r.state==='West Bengal').length,41);
+ assert.equal(rows.filter(r=>r.state==='Bihar').length,6);
+ assert.equal(get('jecc-2027-cse').amount,133250);
+ assert.equal(get('jecc-2027-cse').components.firstYearCashIncludingDeposit,143250);
+ assert.equal(scoreStatus(get('jecc-2027-cse'),{exam:'pcm',score:44}),'below-minimum');
+ assert.equal(scoreStatus(get('jecc-2027-cse'),{exam:'pcm',score:45}),'incomplete');
+ assert.equal(get('makaut-2026-onward-btech-vlsi').amount,52800);
+ assert.equal(get('makaut-2026-onward-btech-vlsi').components.publishedTotalProgrammeFee,232300);
+ assert.equal(get('makaut-2026-onward-mtech-biotech-dbt').amount,24000);
+ assert.equal(get('makaut-2026-onward-mba').amount,80000);
+ assert.equal(get('amity-patna-btech-cse').amount,192000);
+ assert.equal(get('amity-patna-bca-hons').amount,114000);
+ assert.equal(get('bit-patna-2026-bca').amount,undefined);
+ assert.equal(get('bit-patna-2026-bca').components.historicalTotalIncludingAdmissionAndCaution,814000);
+ assert.equal(scoreStatus(get('bit-patna-2026-bca'),{exam:'board',score:50}),'prior-cycle-minimum-met');
+ assert.equal(filterRows(rows,{state:'West Bengal',budget:100000,includeUnknownFee:false}).length,41);
+ assert.equal(filterRows(rows,{state:'Bihar',budget:100000,includeUnknownFee:false}).length,0);
+ assert.equal(filterRows(rows,{state:'Bihar',budget:100000,includeUnknownFee:true}).length,2);
 });
