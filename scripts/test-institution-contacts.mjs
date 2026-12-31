@@ -8,7 +8,7 @@ test('official office contact and provenance',()=>{const d=details('IIT Bombay',
 
 import {NEW_OFFICIAL_CONTACTS} from '../institutions/official-contacts-20261227.mjs';
 test('added official campus/office contacts use scoped exact names and secure evidence links',()=>{
- assert.equal(NEW_OFFICIAL_CONTACTS.length,174);
+ assert.equal(NEW_OFFICIAL_CONTACTS.length,215);
  for(const r of NEW_OFFICIAL_CONTACTS){
   const d=details(r.name,r.state);
   assert.equal(d.website,new URL(r.website).href);
@@ -60,7 +60,7 @@ test('second campus batch respects unrelated institutions and source uncertainti
  assert.equal(details('Rajiv Gandhi Institute of Technology','Maharashtra').phone,'');
  assert.equal(match("Alva's Institute of Engineering and Technology").phone,'+918050585606');
  assert.match(match("Alva's Institute of Engineering and Technology").contactNote,/differing postal codes/);
- assert.equal(match('Sri Siddhartha School of Engineering').email,'');
+ assert.equal(match('Sri Siddhartha School of Engineering').email,'office@ssse.in');
 });
 
 
@@ -143,4 +143,60 @@ test('December 31 second batch resolves all 29 new COMEDK campus aliases and two
  assert.match(details('Cauvery Institute Of Technology-Sundahalli, Mandya','Karnataka').address,/Mandya/);
  assert.match(details('Manav Rachna University, Faridabad','Haryana').address,/Plot B/);
  assert.equal(details('National Law University Meghalaya, Shillong','Meghalaya').email,'admission@nlumeg.ac.in');
+});
+
+
+test("December 31 remaining COMEDK campus rows resolve with all four fields and scope",()=>{
+ const names=[
+  "Anuvartik Mirji Bharatesh Institute of Technology-Shindhollicross, Belagavi",
+  "Chanakya University-Devanahalli, Bengaluru Rural",
+  "Dr H N National College Of Engineering-Jayanagar, Bengaluru",
+  "GM Institute of Technology-P B Road, Davangere",
+  "GSSS Institute of Engineering and Technology for Women-Metagalli, Mysuru",
+  "JSS Academy of Technical Education-Kengeri Main Road, Bengaluru",
+  "Jnana Vikas Institute of Technology-Bidadi, Ramnagar Taluk, Bengaluru Rural",
+  "K.S School of Engineering And Management-Off Kanakapura Road, Bengaluru",
+  "K.S. Institute of Technology-Kanakapura Main Road, Bengaluru",
+  "KVG College Of Engineering-Sullia, Dakshina Kannada",
+  "M.S. Engineering College-Sadahalli, Bengaluru",
+  "Malnad College of Engineering-Rangoli Halla, Hassan",
+  "Maharaja Institute of Technology-Thandavapura, Mysuru",
+  "The National Institute of Engineering North Campus-Koorgalli, Mysuru",
+  "Rao Bahadur Y Mahabaleswarappa Engineering College-Cantonment, Ballari",
+  "Sapthagiri NPS University-Hesarghatta Main Road, Bengaluru",
+  "Shri Madhwa Vadiraja Institute of Technology and Management-Bantakal, Udupi",
+  "SJM Institute of Technology-NH 4 Bye-pass, Chitradurga",
+  "The National Institute of Engineering South Campus-Mananthavady Road, Mysuru",
+  "Vivekananda College of Engineering and Technology-Puttur, Dakshin Kannada",
+  "Jyothy Institute of Technology-Tathguni, Bengaluru",
+  "Lingaraj Appa Engineering-Gornalli, Bidar",
+  "Cambridge Institute of Technology North Campus-Kundana, Bengaluru",
+  "GITAM Deemed to be University-Dodaballapur taluk, Bengaluru",
+  "Sir M V School Of Architecture-Yelahanka, Bengaluru",
+  "Jain College of Engineering and Technology-Unkal, Hubballi",
+  "R V Institute of Technology and Management-J P Nagar, Bengaluru",
+  "Biluru Gurubasava Mahaswamiji Institute of Technology-Mudhol, Bagalkot",
+  "H.K.E. Societys Sir M. Visvesvaraya College of Engineering-Yermarus Camp, Raichur",
+  "BGS College of Engineering and Technology-Mahalaxmipuram, Bengaluru",
+  "East West College of Engineering-Yelahanka, Bengaluru",
+  "Seshadripuram Institute of Technology - Kadakola Industrial Area, Mysuru",
+  "Cauvery College of Engineering-KBL Layout, Mysuru",
+  "Harsha Institute of Technology-Nelamangala Taluk, Bangalore Rural",
+  "Ramaiah University College of Engineering-Jigani, Bangalore",
+  "Jain Institute of Technology-Avaragere Village, Davangere",
+  "Amruta Institute of Engineering and Management Science-Bidadi,",
+  "CMN Institute of Technology- Off Magadi Road, Herohalli, Bengaluru",
+  "ISBR College of Engineering and Technology-Electronic City Phase 2, Bengaluru",
+  "Koshys Institute of Technology",
+  "Shri Swami Nagabhushan Gurukul College of Engineering and Technology - Halasangi, Vijayapura"
+];
+ for(const name of names){const d=details(name,"Karnataka");assert.ok(d.website&&d.address&&d.email&&d.phone&&d.source,name);assert.equal(details(name,"Goa").phone,"");assert.equal(details(name,"Karnataka","","UK").phone,"")}
+ assert.notEqual(details("The National Institute of Engineering North Campus-Koorgalli, Mysuru","Karnataka").map,details("The National Institute of Engineering South Campus-Mananthavady Road, Mysuru","Karnataka").map);
+ assert.match(details("Cambridge Institute of Technology North Campus-Kundana, Bengaluru","Karnataka").address,/Kundana/);
+ assert.match(details("Ramaiah University College of Engineering-Jigani, Bangalore","Karnataka").address,/Jigani/);
+ assert.match(details("ISBR College of Engineering and Technology-Electronic City Phase 2, Bengaluru","Karnataka").address,/Phase II/);
+});
+
+ test("Five previously masked email addresses have official sources",()=>{
+ for(const [name,email] of [["Dayananda Sagar College of Engineering","ppl-dsce@dayanandasagar.edu"],["East West Institute of Technology","principal@ewit.edu"],["KLE College of Engineering and Technology, Chikodi","principal@klecet.edu.in"],["SDM College of Engineering and Technology, Dharwad","principal@sdmcet.ac.in"],["Sri Siddhartha School of Engineering","office@ssse.in"]]){const d=details(name,"Karnataka");assert.equal(d.email,email);assert.ok(d.source&&d.phone)}
 });
