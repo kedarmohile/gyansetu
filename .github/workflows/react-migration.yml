@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [journey-mobile, react-journey-browser, react-secondary, react-site-smoke, react-fee-panels, react-detail-extra]
+        suite: [journey-mobile, react-journey-browser, react-secondary, react-site-smoke, react-fee-panels, react-detail-extra, directory-browser]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,5 +52,6 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright@1.58.2
       - run: npx playwright install --with-deps chromium
       - run: node tests/${{ matrix.suite }}.mjs
+
 
 

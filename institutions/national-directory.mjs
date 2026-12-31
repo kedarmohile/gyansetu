@@ -20,6 +20,18 @@ export async function districtRecords(kind,district,fetcher=fetch){
  const rows=await r.json();if(!Array.isArray(rows)||rows.length!==district.count||rows.some(x=>!Array.isArray(x)||x.length!==4||x.some(v=>typeof v!=='string')))throw Error('district invalid');
  return rows;
 }
-export function findRecords(rows,query,limit=100){
- const q=String(query??'').normalize('NFKC').toLowerCase().trim();const hits=rows.filter(row=>!q||row.join(' ').normalize('NFKC').toLowerCase().includes(q));return {count:hits.length,rows:hits.slice(0,Math.max(1,Math.min(200,limit)))};
+function matchingRecords(rows,query){
+ const q=String(query??'').normalize('NFKC').toLowerCase().trim();
+ return rows.filter(row=>!q||row.join(' ').normalize('NFKC').toLowerCase().includes(q));
 }
+export function findRecords(rows,query,limit=100){
+ const hits=matchingRecords(rows,query);return {count:hits.length,rows:hits.slice(0,Math.max(1,Math.min(200,limit)))};
+}
+// One loaded district is searched in full; render bounded pages, not an arbitrary result cap.
+export function directoryPage(rows,query,requestedPage=1,pageSize=100){
+ const size=Number.isSafeInteger(pageSize)?Math.max(1,Math.min(200,pageSize)):100;
+ const hits=matchingRecords(rows,query),count=hits.length,pages=Math.max(1,Math.ceil(count/size));
+ const page=Math.max(1,Math.min(pages,Number.isSafeInteger(requestedPage)?requestedPage:1)),offset=(page-1)*size;
+ return {count,pages,page,start:count?offset+1:0,end:Math.min(offset+size,count),rows:hits.slice(offset,offset+size)};
+}
+
