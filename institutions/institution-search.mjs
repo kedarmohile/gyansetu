@@ -3,6 +3,9 @@
 // admission evidence, contact enrichment, or inferring a campus relationship.
 const entry=(institution,state,aliases,source,country='India')=>({institution,state,country,aliases,source});
 export const INSTITUTION_ALIASES=[
+ entry('Dr. B. R. Ambedkar Institute of Technology, Sri Vijaya Puram','Andaman and Nicobar Islands',['DBRAIT','BRAIT','Dr.B.R. Ambedkar Institute of Technology','Ambedkar Institute of Technology Port Blair'],'https://dbrait.andamannicobar.gov.in/about.aspx'),
+ entry('Mahatma Gandhi Government College, Mayabunder','Andaman and Nicobar Islands',['MGGCM','MGGC Mayabunder','Mahatma Gandhi Govt. College'],'https://mggcm.and.nic.in/'),
+ entry('National Institute of Fashion Technology, Daman','Dadra and Nagar Haveli and Daman and Diu',['NIFT Daman'],'https://www.nift.ac.in/contact-us/daman'),
  entry('National Institute of Technology Srinagar','Jammu and Kashmir',['NIT Srinagar','NIT SRI'],'https://nitsri.ac.in/'),
  entry('National Institute of Technology Puducherry, Karaikal','Puducherry',['NIT Puducherry','NIT Karaikal','NITPY'],'https://nitpy.ac.in/institute'),
  entry('National Institute of Technology Arunachal Pradesh, Jote','Arunachal Pradesh',['NIT Arunachal Pradesh','NITAP'],'https://www.nitap.ac.in/'),
