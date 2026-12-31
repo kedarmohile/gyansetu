@@ -8,7 +8,7 @@ test('official office contact and provenance',()=>{const d=details('IIT Bombay',
 
 import {NEW_OFFICIAL_CONTACTS} from '../institutions/official-contacts-20261227.mjs';
 test('added official campus/office contacts use scoped exact names and secure evidence links',()=>{
- assert.equal(NEW_OFFICIAL_CONTACTS.length,215);
+ assert.equal(NEW_OFFICIAL_CONTACTS.length,220);
  for(const r of NEW_OFFICIAL_CONTACTS){
   const d=details(r.name,r.state);
   assert.equal(d.website,new URL(r.website).href);
@@ -199,4 +199,51 @@ test("December 31 remaining COMEDK campus rows resolve with all four fields and 
 
  test("Five previously masked email addresses have official sources",()=>{
  for(const [name,email] of [["Dayananda Sagar College of Engineering","ppl-dsce@dayanandasagar.edu"],["East West Institute of Technology","principal@ewit.edu"],["KLE College of Engineering and Technology, Chikodi","principal@klecet.edu.in"],["SDM College of Engineering and Technology, Dharwad","principal@sdmcet.ac.in"],["Sri Siddhartha School of Engineering","office@ssse.in"]]){const d=details(name,"Karnataka");assert.equal(d.email,email);assert.ok(d.source&&d.phone)}
+});
+
+
+test("Regional admission programme contacts stay scoped to their exact campuses",()=>{
+ const names=[
+  [
+    "Maulana Abul Kalam Azad University of Technology (in-house), Haringhata",
+    "West Bengal",
+    "registrar@makautwb.ac.in"
+  ],
+  [
+    "Jyothi Engineering College, Cheruthuruthy",
+    "Kerala",
+    "admission@jecc.ac.in"
+  ],
+  [
+    "Amity University Bihar, Patna",
+    "Bihar",
+    "admissions@ptn.amity.edu"
+  ],
+  [
+    "Birla Institute of Technology, Patna",
+    "Bihar",
+    "admissionbitp@bitmesra.ac.in"
+  ],
+  [
+    "National Institute of Technology Arunachal Pradesh, Jote",
+    "Arunachal Pradesh",
+    "nitarunachal@nitap.ac.in"
+  ]
+];
+ for(const [institution,state,email] of names){const d=programmeContact({institution,state,country:"India"});assert.equal(d.email,email);assert.ok(d.website&&d.phone&&d.address&&d.source);assert.equal(details(institution,"Goa").email,"")}
+ assert.match(details("MAKAUT Haringhata","West Bengal").map,/741249/);
+ assert.equal(details("MAKAUT Salt Lake campus","West Bengal").phone,"");
+ assert.equal(details("BIT Patna","Jharkhand").phone,"");
+ assert.equal(details("Jyothi Engineering College","Karnataka").phone,"");
+});
+
+import {KERALA_BIHAR_BENGAL_ADMISSIONS} from '../institutions/kerala-bihar-bengal-admissions-2027.mjs';
+import {ARUNACHAL_ADMISSIONS} from '../institutions/arunachal-admissions-2027.mjs';
+test('All regional admission rows from the four-state evidence batches resolve actionable contact fields',()=>{
+  const rows=[...KERALA_BIHAR_BENGAL_ADMISSIONS,...ARUNACHAL_ADMISSIONS];
+  assert.equal(rows.length,60);
+  for(const row of rows){
+    const d=programmeContact(row);
+    assert.ok(d.phone&&d.email&&d.website&&d.address&&d.source,row.id);
+  }
 });
