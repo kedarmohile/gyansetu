@@ -24,11 +24,12 @@ function setup(search,hash=''){
  return harness
 }
 const file=(kind)=>kind+'-01234567890123456789.json';
-const manifest={schema:1,built:'fixture',sources:{school:{edition:'School fixture'},college:{edition:'College fixture'}},kinds:Object.fromEntries(['school','college'].map(kind=>[kind,{count:2,states:[{name:'Karnataka',count:2,districts:[{name:'Belagavi',count:2,file:file(kind)}]}]}]))};
+const fixtureSchools=[['GS-S1','Fixture School','590001','Karnataka'],['GS-S2','Other School','','Karnataka'],...Array.from({length:203},(_,i)=>['GS-X'+(i+3),'Campus '+(i+3),'590001','Karnataka'])];
+const manifest={schema:1,built:'fixture',sources:{school:{edition:'School fixture'},college:{edition:'College fixture'}},kinds:Object.fromEntries(['school','college'].map(kind=>{const count=kind==='school'?fixtureSchools.length:2;return [kind,{count,states:[{name:'Karnataka',count,districts:[{name:'Belagavi',count,file:file(kind)}]}]}]}))};
 const requests=[];
 globalThis.fetch=async url=>{
  const u=String(url);requests.push(u);
- const json=u.endsWith('manifest.json')?manifest:u.endsWith(file('college'))?[['GS-1','Fixture College','','Karnataka'],['GS-2','Fixture Institute','','Karnataka']]:u.endsWith(file('school'))?[['GS-S1','Fixture School','590001','Karnataka'],['GS-S2','Other School','','Karnataka']]:u.endsWith('590001.json')?[{pincode:'590001',officename:'Belgaum',Districtname:'Belgaum',statename:'Karnataka'}]:null;
+ const json=u.endsWith('manifest.json')?manifest:u.endsWith(file('college'))?[['GS-1','Fixture College','','Karnataka'],['GS-2','Fixture Institute','','Karnataka']]:u.endsWith(file('school'))?fixtureSchools:u.endsWith('590001.json')?[{pincode:'590001',officename:'Belgaum',Districtname:'Belgaum',statename:'Karnataka'}]:null;
  return {ok:json!==null,json:async()=>json}
 };
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
@@ -42,7 +43,26 @@ test('directory: language, kind, district load, text search, explicit PIN lookup
  assert.ok(!requests.some(x=>x.endsWith('590001.json')),'PIN never fetched before explicit click');
  H.change('state','0');H.change('district','0');await H.click('load');
  assert.match(H.text(H.x('records')),/Fixture School/);
+ assert.equal(H.x('records').children.length,100);
+ assert.equal(H.x('previous-page').props.disabled,true);
+ assert.doesNotMatch(H.text(H.x('records')),/Get travel distance/);
+ await H.click('next-page');assert.equal(H.x('records').props.start,101);
+ await H.click('next-page');assert.equal(H.x('records').props.start,201);assert.equal(H.x('records').children.length,5);
+ assert.equal(H.x('next-page').props.disabled,true);
+ await H.click('previous-page');assert.equal(H.x('records').props.start,101);
  H.change('query','Other');assert.doesNotMatch(H.text(H.x('records')),/Fixture School/);assert.match(H.text(H.x('records')),/Other School/);
+ assert.equal(H.x('records').props.start,1);
+ H.change('query','Fixture');await H.click('pin-find');
+ assert.match(H.text(H.x('records')),/Get travel distance & directions/);
+ const link=H.x('records').children[0].children.find(x=>x?.props?.className==='directory-route');
+ const url=new URL(link.props.href);
+ assert.equal(url.searchParams.get('origin'),'590001, India');
+ assert.match(url.searchParams.get('destination'),/Fixture School, Belagavi, 590001, Karnataka, India/);
+ assert.equal(link.props.rel,'noopener noreferrer');
+ assert.ok(!requests.some(x=>x.includes('google.com/maps/dir')));
+ H.change('pin','590002');assert.doesNotMatch(H.text(H.x('records')),/Get travel distance/);
+ await H.click('pin-find');assert.doesNotMatch(H.text(H.x('records')),/Get travel distance/);
+ H.change('pin','590001');
  H.change('kind','college');assert.equal(H.x('state').props.value,'');
  await H.click('pin-find');const pinBox=H.x('pin-results');assert.match(H.text(pinBox),/Belgaum/);
  const apply=pinBox.children.flat(Infinity).find(x=>x?.type==='button');assert.ok(apply);await apply.props.onClick();await flush();
@@ -122,4 +142,19 @@ test('PIN route destination is encoded, India only, and never claims a numeric d
  assert.equal(pinRouteUrl('590001',{name:'Oxford'},'England','United Kingdom'),null);
  assert.equal(pinRouteUrl('123',{name:'College'},'Karnataka'),null);
  assert.equal(pinRouteUrl('590001',{},'Karnataka'),null);
+});
+
+
+
+test('directory paging covers every filtered record; bounds and empty results are honest',async()=>{
+ const {directoryPage,findRecords}=await import('../institutions/national-directory.mjs');
+ const rows=fixtureSchools;
+ const combined=[1,2,3].flatMap(p=>directoryPage(rows,'',p).rows);
+ assert.deepEqual(combined,rows);assert.equal(new Set(combined.map(x=>x[0])).size,205);
+ assert.equal(directoryPage(rows,'',999).page,3);assert.equal(directoryPage(rows,'',-1).page,1);
+ assert.equal(directoryPage(rows,'',NaN).page,1);
+ assert.deepEqual(directoryPage(rows,'unmatched',3),{count:0,pages:1,page:1,start:0,end:0,rows:[]});
+ assert.equal(directoryPage(rows,'campus',3).rows.length,3);
+ assert.equal(findRecords(rows,'campus').count,203);
+ assert.equal(findRecords(rows,'campus').rows.length,100);
 });
