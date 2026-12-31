@@ -7,6 +7,12 @@ const h='https://gyansetuindia.org';
 test('records approved public routes and validated career only',()=>{
  assert.deepEqual(buildEvent(h+'/journeys/?path=pilot&lang=hi&pin=416507&query=secret','','mr'),{page:'career:pilot',language:'hi',source:'direct-or-unknown'});
  assert.equal(buildEvent(h+'/journeys/?path=private-name','','mr').page,'journeys');
+ for(const id of ["science","commerce","arts","after10","after12","fyjc-admission","polytechnic","doctor","pilot","engineer","collector-professor","collector","professor","nurse","law","ca","scientist","architecture-design","veterinary","jee","neet","mhtcet","cuet","upsc","mpsc","ssc","defence","bank","railway","police","college","scholarship","abroad","funding","bsc-agri","soil","agritech","farming","dairy","business","startup","export","food","machinery","iti","jobs","resume","interview","english","genai","digital","adult","teacher","parent","career-change","hotel","tourism","adventure-career","merchant-navy","chef","events","cabin-crew","business-setup","tech-startup","iit","iim","phd","net","military","computer-science","civil-engineering","mechanical-engineering","electronics-engineering","ai-data-science"]){
+  assert.equal(buildEvent(h+'/journeys/?path=profile-'+id,'','en').page,'career:'+id);
+  assert.equal(buildEvent(h+'/journeys/?path='+id,'','en').page,'career:'+id);
+  assert.equal(buildEvent(h+'/journeys/?path=content-'+id+'-overview','','en').page,'career:'+id);
+ }
+ assert.equal(buildEvent(h+'/journeys/?path=profile-private-name','','en').page,'journeys');
  assert.equal(buildEvent(h+'/institutions/directory.html?kind=school','','en').page,'institutions-directory');
  assert.equal(buildEvent('https://kedarmohile.github.io/gyansetu/index.html','','en').page,'home');
  for(const p of ['/privacy.html','/data-deletion.html','/dashboard.html','/terms.html','/owner'])assert.equal(buildEvent(h+p,'','en'),null);

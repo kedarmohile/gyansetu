@@ -1,6 +1,6 @@
 // GyanSetu anonymous aggregate page counter (no cookies, fingerprinting or visitor IDs).
 const PATHS = new Map([["/","home"],["/index.html","home"],["/guide.html","guidance"],["/fees.html","fees"],["/opportunities.html","opportunities"],["/international.html","international"],["/journeys/","journeys"],["/journeys/index.html","journeys"],["/institutions/explore.html","institutions-programmes"],["/institutions/directory.html","institutions-directory"]]);
-const CAREERS=new Set(["science","commerce","arts","after10","after12","fyjc-admission","polytechnic","doctor","pilot","engineer","collector-professor","collector","professor","nurse","law","ca","scientist","architecture-design","veterinary","jee","neet","mhtcet","cuet","upsc","mpsc","ssc","defence","bank","railway","police","college","scholarship","abroad","funding","bsc-agri","soil","agritech","farming","dairy","business","startup","export","food","machinery","iti","jobs","resume","interview","english","genai","digital","adult","teacher","parent","career-change","hotel","tourism","adventure-career","merchant-navy","chef","events","cabin-crew","business-setup","tech-startup","iit","iim","phd","net","military"]);
+const CAREERS=new Set(["science","commerce","arts","after10","after12","fyjc-admission","polytechnic","doctor","pilot","engineer","collector-professor","collector","professor","nurse","law","ca","scientist","architecture-design","veterinary","jee","neet","mhtcet","cuet","upsc","mpsc","ssc","defence","bank","railway","police","college","scholarship","abroad","funding","bsc-agri","soil","agritech","farming","dairy","business","startup","export","food","machinery","iti","jobs","resume","interview","english","genai","digital","adult","teacher","parent","career-change","hotel","tourism","adventure-career","merchant-navy","chef","events","cabin-crew","business-setup","tech-startup","iit","iim","phd","net","military","computer-science","civil-engineering","mechanical-engineering","electronics-engineering","ai-data-science"]);
 const SITE_HOSTS=new Set(["gyansetuindia.org","www.gyansetuindia.org","kedarmohile.github.io"]);
 const LANGS=new Set(["en","mr","hi"]);
 const ENDPOINT="https://eojcvuizhvqlnoksjuur.supabase.co/functions/v1/gyansetu-traffic-v1";
@@ -16,7 +16,9 @@ export function buildEvent(href,referrer,documentLang){
   }
   let page=PATHS.get(path);
   if(!page)return null;
-  const career=url.searchParams.get("path");
+  const pathKey=url.searchParams.get("path")||"";
+  let career=pathKey.startsWith("profile-")?pathKey.slice(8):pathKey;
+  if(!CAREERS.has(career)&&pathKey.startsWith("content-"))career=[...CAREERS].sort((a,b)=>b.length-a.length).find(id=>pathKey.startsWith("content-"+id+"-"))||"";
   if(page==="journeys"&&CAREERS.has(career))page="career:"+career;
   const candidate=url.searchParams.get("lang")||documentLang;
   const language=LANGS.has(candidate)?candidate:"unknown";
