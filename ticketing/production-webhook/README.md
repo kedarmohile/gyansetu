@@ -1,0 +1,6 @@
+# Production WhatsApp runtime (source of record)
+This folder is a separate, reproducible snapshot of the currently deployed production webhook source—not the original dashboard test bootstrap.
+Baseline: Vercel deployment dpl_GY98aG5z3N4YkFgMHQhj2wDn6zUp (21 source file SHA-1 hashes verified). Only language selection, public response routing and associated tests are changed. No production credentials or Apps Script runtime changes are included.
+Deploy only the source files in deployment-manifest.json relative to this folder, as project root of gyansetu-webhook. Do not deploy test fixtures or the ledger simulation. Validate in preview, then production, retaining previous deployment rollback.
+Local verification: `node --test ticketing/whatsapp-bootstrap/*.test.mjs`. Signed inbound account gates, durable outbox, idempotency, privacy, 24-hour service window and opt-out checks remain unchanged.
+Exact greetings infer reply language only for that turn. Explicit 1/2/3 (or language name) persists preference. Short public guidance is allowlisted to the site's existing routes; unresolved questions use private intake. No raw question echo or LLM service required. No actual voice transcription is claimed.
