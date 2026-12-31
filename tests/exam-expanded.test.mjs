@@ -18,7 +18,7 @@ test('new exam packs contain distinct explained original questions and official 
 });
 test('abroad uses eight separate exams while Indian pathways keep original and appropriate postgraduate/design resources',()=>{
  assert.deepEqual(examPacksFor('abroad'),['ielts','toefl','sat','gre','gmat','mcat','act','pte'].map(id=>EXAM_PACKS[id]));
- assert.deepEqual(examPacksFor('doctor'),[EXAM_PACKS.neet]);
+ assert.deepEqual(examPacksFor('doctor'),[EXAM_PACKS.neet,EXAM_PACKS.cms]);
  for(const id of ['engineer','computer-science','civil-engineering','mechanical-engineering','electronics-engineering','ai-data-science']) {
    assert.ok(examPacksFor(id).includes(EXAM_PACKS.jee)); assert.ok(examPacksFor(id).includes(EXAM_PACKS.gate));
  }
