@@ -3,7 +3,7 @@ const PATHS = new Map([["/","home"],["/index.html","home"],["/guide.html","guida
 const CAREERS=new Set(["science","commerce","arts","after10","after12","fyjc-admission","polytechnic","doctor","pilot","engineer","collector-professor","collector","professor","nurse","law","ca","scientist","architecture-design","veterinary","jee","neet","mhtcet","cuet","upsc","mpsc","ssc","defence","bank","railway","police","college","scholarship","abroad","funding","bsc-agri","soil","agritech","farming","dairy","business","startup","export","food","machinery","iti","jobs","resume","interview","english","genai","digital","adult","teacher","parent","career-change","hotel","tourism","adventure-career","merchant-navy","chef","events","cabin-crew","business-setup","tech-startup","iit","iim","phd","net","military","computer-science","civil-engineering","mechanical-engineering","electronics-engineering","ai-data-science"]);
 const SITE_HOSTS=new Set(["gyansetuindia.org","www.gyansetuindia.org","kedarmohile.github.io"]);
 const LANGS=new Set(["en","mr","hi"]);
-const ENDPOINT="https://eojcvuizhvqlnoksjuur.supabase.co/functions/v1/gyansetu-traffic-v1";
+const ENDPOINT="https://eojcvuizhvqlnoksjuur.supabase.co/functions/v1/gyansetu-traffic-v2";
 const ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVvamN2dWl6aHZxbG5va3NqdXVyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgwMTUwNDEsImV4cCI6MjExMzU5MTA0MX0.O7NYb6YL8vOS7vPthnd0v0y8Fnu29zbnDn5i4JHvGX4"; // Public anon JWT; no service credentials.
 export const OPT_OUT="gsAggregateTrafficDisabled";
 export function buildEvent(href,referrer,documentLang){
@@ -43,8 +43,18 @@ export async function report({href,referrer,documentLang,storage,nav,fetcher}){
     if(nav.globalPrivacyControl===true||nav.doNotTrack==="1"||nav.doNotTrack==="yes"||storage.getItem(OPT_OUT)==="1")return false;
     const v=buildEvent(href,referrer,documentLang);
     if(!v||(nav.webdriver&&v.source!=="verification"))return false;
-    await fetcher(ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","apikey":ANON_KEY,"Authorization":"Bearer "+ANON_KEY},body:JSON.stringify(v),keepalive:true,credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"});
-    return true;
+    const day=new Date(Date.now()+19800000).toISOString().slice(0,10);
+    const marker=v.source==="verification"?"gsTrafficTestDay":"gsTrafficBrowserDay";
+    const send=async()=>{
+      let unique=false;
+      try{if(storage.getItem(marker)!==day&&typeof storage.setItem==="function"){storage.setItem(marker,day);unique=true;}}catch{}
+      try{
+        const response=await fetcher(ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","apikey":ANON_KEY,"Authorization":"Bearer "+ANON_KEY},body:JSON.stringify({...v,unique}),keepalive:true,credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"});
+        if(response?.ok===false)throw Error("not accepted");
+        return true;
+      }catch{if(unique)try{if(storage.getItem(marker)===day)storage.removeItem(marker)}catch{}return false;}
+    };
+    return nav.locks?.request?await nav.locks.request(marker,send):await send();
   }catch{return false;}
 }
 if(typeof window!=="undefined"){
