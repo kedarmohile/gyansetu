@@ -5,6 +5,7 @@ import {CAREER_OUTCOMES_2026 as O} from '../journeys/career-outcomes-2026.mjs';
 import {CAREER_FIRST_JOB_2026 as J} from '../journeys/career-first-job-2026.mjs';
 import {CAREER_OPPORTUNITIES_2026 as X} from '../journeys/career-opportunities-2026.mjs';
 import {CAREER_PROGRESSION_EVIDENCE_2027 as Y} from '../journeys/career-progression-evidence-2027.mjs';
+import {CAREER_ACTION_EVIDENCE_2027 as A} from '../journeys/career-action-evidence-2027.mjs';
 import {PHASE_ACTIONS} from '../journeys/phase-deliverables.mjs';
 test('all additional examples are rooted in official sources and translated',()=>{
  const ids=Object.keys(E);assert.equal(ids.length,74);assert.deepEqual(ids.sort(),Object.keys(PHASE_ACTIONS).sort());
@@ -14,7 +15,7 @@ test('all additional examples are rooted in official sources and translated',()=
    assert.ok(['scheme','outcome'].includes(r.kind));
    const url=new URL(r.url);
    assert.equal(url.protocol,'https:');
-   assert.ok(['icaiplacements.icai.org','www.icmai.in','seedfund.startupindia.gov.in','www.msmedi.dcmsme.gov.in','pmkisan.gov.in','csn.mahapolice.gov.in','www.mahadbt.maharashtra.gov.in','mahadbt.maharashtra.gov.in','bursary.dhe.goa.gov.in','negd.gov.in','dsel.education.gov.in','tribal.nic.in','www.upsc.gov.in','dte.maharashtra.gov.in','www.online-inspire.gov.in','www.barti.in','ssc.gov.in','www.ibps.in','data.tourism.gov.in','nats.education.gov.in','www.msde.gov.in','dgt.gov.in','indiannursingcouncil.org','coa.gov.in','icai-call-sahayata.icai.org','www.allindiabarexamination.com','ctet.nic.in','vci.dahd.gov.in','sdmis.nios.ac.in','www.nisd.gov.in','udyamregistration.gov.in','www.startupindia.gov.in','www.fssai.gov.in','www.pib.gov.in','www.tourism.gov.in','content.dgft.gov.in','www.manage.gov.in','www.nitiforstates.gov.in','soilhealth.dac.gov.in','www.nddb.coop','www.dgshipping.gov.in','www.nielit.gov.in','www.skillindiadigital.gov.in','ncs.gov.in','www.swayam.gov.in','www.nimindia.net','www.dgca.gov.in','www.ugc.gov.in','www.kys.udiseplus.gov.in','www.rrbcdg.gov.in','www.mahapolice.gov.in','acad.iitb.ac.in','iima.ac.in','www.nqr.gov.in','mahafyjcadmissions.in','www.education.gov.in','josaa.nic.in','nta.gov.in','fe2026.mahacet.org','www.nmc.org.in','www.pariksha.dgca.gov.in','aiimsnagpur.edu.in','www.isro.gov.in','www.barc.gov.in','www.powergrid.in','www.indiapost.gov.in','www.aai.aero','cdnbbsr.s3waas.gov.in','www.imu.edu.in','www.delhihighcourt.nic.in','circ.icar.gov.in','nrcb.org.in','nchm.gov.in','www.ngmaindia.gov.in','ncr.indianrailways.gov.in','www.aaiclas.aero','intern.meity.gov.in','www.dpiit.gov.in','necouncil.gov.in','cdn.s3waas.gov.in','www.iimb.ac.in','igrua.gov.in','niftem.ac.in'].includes(url.hostname));
+   assert.ok(['icaiplacements.icai.org','www.icmai.in','seedfund.startupindia.gov.in','www.msmedi.dcmsme.gov.in','pmkisan.gov.in','csn.mahapolice.gov.in','www.mahadbt.maharashtra.gov.in','mahadbt.maharashtra.gov.in','bursary.dhe.goa.gov.in','negd.gov.in','dsel.education.gov.in','tribal.nic.in','www.upsc.gov.in','dte.maharashtra.gov.in','www.online-inspire.gov.in','www.barti.in','ssc.gov.in','www.ibps.in','data.tourism.gov.in','nats.education.gov.in','www.msde.gov.in','dgt.gov.in','indiannursingcouncil.org','coa.gov.in','icai-call-sahayata.icai.org','www.allindiabarexamination.com','ctet.nic.in','vci.dahd.gov.in','sdmis.nios.ac.in','www.nisd.gov.in','udyamregistration.gov.in','www.startupindia.gov.in','www.fssai.gov.in','www.pib.gov.in','www.tourism.gov.in','content.dgft.gov.in','www.manage.gov.in','www.nitiforstates.gov.in','soilhealth.dac.gov.in','www.nddb.coop','www.dgshipping.gov.in','www.nielit.gov.in','www.skillindiadigital.gov.in','ncs.gov.in','www.swayam.gov.in','www.nimindia.net','www.dgca.gov.in','www.ugc.gov.in','www.kys.udiseplus.gov.in','www.rrbcdg.gov.in','www.mahapolice.gov.in','acad.iitb.ac.in','iima.ac.in','www.nqr.gov.in','mahafyjcadmissions.in','www.education.gov.in','josaa.nic.in','nta.gov.in','fe2026.mahacet.org','www.nmc.org.in','www.pariksha.dgca.gov.in','aiimsnagpur.edu.in','www.isro.gov.in','www.barc.gov.in','www.powergrid.in','www.indiapost.gov.in','www.aai.aero','cdnbbsr.s3waas.gov.in','www.imu.edu.in','www.delhihighcourt.nic.in','circ.icar.gov.in','nrcb.org.in','nchm.gov.in','www.ngmaindia.gov.in','ncr.indianrailways.gov.in','www.aaiclas.aero','intern.meity.gov.in','www.dpiit.gov.in','necouncil.gov.in','cdn.s3waas.gov.in','www.iimb.ac.in','igrua.gov.in','niftem.ac.in','mpsc.gov.in','ielts.org','www.mba.com','diksha.gov.in'].includes(url.hostname));
    for(const lang of ['en','mr','hi']){assert.ok(r.title[lang].length>10);assert.ok(r.body[lang].length>100);}
    const idx=r.stage??(r.kind==='scheme'?2:4);
    const phase=addCareerEvidenceToPhase(id,idx,PHASE_ACTIONS[id][idx]);
@@ -203,4 +204,21 @@ test('9 new sourced progression records preserve each language and enter the app
  assert.match(Y.farming[0].body.en,/₹6,000.*Never share Aadhaar or OTP/);
  assert.match(Y.police[0].body.en,/waiting-list entry is not appointment/);
  assert.match(Y.scientist[0].body.en,/60%.*6.32.*45 days.*not recruitment/);
+});
+
+test('January action evidence: exact practice resources, no eligibility guarantees, phase-specific output',()=>{
+ assert.equal(Object.keys(A).length,9);
+ assert.equal(Object.values(A).flat().length,10);
+ for (const [id,records] of Object.entries(A)) for (const r of records) {
+   assert.ok(E[id].some(x=>x.url===r.url&&x.body.en===r.body.en),id);
+   assert.ok([2,3].includes(r.stage),id);
+   for(const lang of ['en','mr','hi']) assert.ok(r.body[lang].length>200,id+':'+lang);
+   assert.equal(addCareerEvidenceToPhase(id,r.stage,PHASE_ACTIONS[id][r.stage]).links.filter(x=>x.url===r.url).length,1,id);
+ }
+ assert.match(A.ssc[0].body.en,/interface, not predicting/);
+ assert.match(A.teacher[0].url,/archive/);
+ assert.match(A.abroad[0].url,/academic-test/);
+ assert.match(A.abroad[1].body.en,/two full-length official practice exams/);
+ assert.match(A.bank[0].body.en,/historical example/);
+ assert.match(A.export[0].body.en,/written freight and lab quotes/);
 });
