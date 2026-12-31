@@ -202,7 +202,7 @@ class FeeSourceTests(unittest.TestCase):
             def blocked(_):
                 raise TimeoutError()
             report = m.run(path, blocked)
-            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 10)
+            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 11)
             self.assertFalse((path / 'fra-candidate.json').exists())
             self.assertTrue((path / 'report.json').exists())
 
@@ -210,7 +210,7 @@ class FeeSourceTests(unittest.TestCase):
         before_rows = m.parse_fra_html(rows_html([row(n, f'EN{n:04}') for n in range(1, 251)]))
         after_rows = rows_html([row(n, f'EN{n:04}') for n in range(1, 252)])
         pdf = b'%PDF-1.4\nvalid\n%%EOF\n'
-        responses = {m.FRA_SNAPSHOT: json.dumps(baseline(before_rows)).encode(), m.FRA: after_rows, m.COMEDK_SNAPSHOT: comedk(pdf), m.COMEDK: pdf, m.IMU: fixture_pdf(), m.IMU_REVISED: fixture_pdf(), m.NALSAR: fixture_pdf(NALSAR_PAGE, 1), m.NALSAR_COPY: NALSAR_FAQ.encode(), m.NLSIU: NLSIU_PAGE.encode(), m.IGRUA: IGRUA_PAGE.encode(), **health_responses()}
+        responses = {m.FRA_SNAPSHOT: json.dumps(baseline(before_rows)).encode(), m.FRA: after_rows, m.COMEDK_SNAPSHOT: comedk(pdf), m.COMEDK: pdf, m.IMU: fixture_pdf(), m.IMU_REVISED: fixture_pdf(), m.NALSAR: fixture_pdf(NALSAR_PAGE, 1), m.NALSAR_COPY: NALSAR_FAQ.encode(), m.NLSIU: NLSIU_PAGE.encode(), m.IGRUA: IGRUA_PAGE.encode(), m.NLU_MEG: self.nlu_page().encode(), **health_responses()}
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
             result = m.run(path, responses.__getitem__)
@@ -222,6 +222,7 @@ class FeeSourceTests(unittest.TestCase):
             self.assertEqual(result['sources']['nalsar-ba-llb-fees']['status'], 'unchanged')
             self.assertEqual(result['sources']['nlsiu-ba-llb-fees']['status'], 'unchanged')
             self.assertEqual(result['sources']['igrua-cpl-cost']['status'], 'unchanged')
+            self.assertEqual(result['sources']['nlu-meghalaya-ug-fees']['status'], 'unchanged')
             self.assertEqual(artifact['source'], m.FRA)
             self.assertTrue(all(result['sources']['fra-health-'+stream.lower()]['status'] == 'unchanged' for stream in m.FRA_HEALTH_STREAMS))
             self.assertEqual(artifact['academicYear'], m.YEAR)
@@ -464,6 +465,53 @@ class FeeSourceTests(unittest.TestCase):
             with self.subTest(fixture=fixture), self.assertRaises(m.InvalidSource):
                 m.igrua_amounts(fixture.encode())
 
+    @staticmethod
+    def nlu_page():
+        rows = [
+            ('Tuition', '20,000', '40,000', '1,59,500'),
+            ('Infrastructure Fees', '14,000', '14,000', '14,000'),
+            ('Development Fees', '6,000', '6,000', '6,000'),
+            ('Library Fees', '6,000', '6,000', '6,000'),
+            ('Sports and Extra-curricular', '4,000', '4,000', '4,000'),
+            ('Total Fee per Annum', '50,000', '70,000', '1,89,500'),
+            ('Hostel Fees per Annum (Fully Residential Programme)', '88,000', '88,000', '88,000'),
+            ('Caution Fees (Refundable)', '25,000', '25,000', '25,000'),
+            ('TOTAL', '1,63,000', '1,83,000', '3,02,500'),
+        ]
+        body = ''.join('<tr><td>'+label+'</td>'+''.join('<td>Rs. '+x+'</td>' for x in amounts)+'</tr>' for label,*amounts in rows)
+        return ('<html><h1>THE NATIONAL LAW UNIVERSITY OF MEGHALAYA</h1>'
+                '<h2>Per Annum Fee Structure (Indian Students)</h2>'
+                '<h3>Note: The revised fee structure for Domicile will be applicable to students admitted from the year 2026 onwards.</h3>'
+                '<table><tr><th></th><th colspan="2">Domicile</th><th>Non-Domicile</th></tr>'
+                '<tr><th></th><th>UG</th><th>PG</th><th>UG and PG</th></tr>'+body+'</table>'
+                '<h2>Per Annum Fee Structure (International Students)</h2><table>'
+                '<tr><td>Tuition</td><td>Rs. 1,59,500</td></tr></table></html>')
+
+    def test_nlu_meghalaya_fee_table_matches_six_published_records(self):
+        observed = m.nlu_meg_amounts(self.nlu_page().encode())
+        self.assertEqual(observed, m.NLU_MEG_BASELINE)
+        root = Path(__file__).resolve().parents[1]
+        script = "import {HARYANA_MEGHALAYA_ADMISSIONS as d} from './institutions/haryana-meghalaya-admissions-2027.mjs'; console.log(JSON.stringify(d.filter(r=>r.id.startsWith('nlu-meghalaya-'))));"
+        proc = subprocess.run(['node','--input-type=module','-e',script],cwd=root,capture_output=True,text=True,check=True)
+        rows=json.loads(proc.stdout)
+        self.assertEqual({r['id'] for r in rows},set(m.NLU_MEG_IDS))
+        self.assertEqual(len(rows),6)
+        for r in rows:
+            prefix = 'nonDomicile' if r['id'].endswith('-non-domicile') else 'domicile'
+            self.assertEqual(r['source'], m.NLU_MEG)
+            self.assertEqual(r['amount'], observed[prefix+'Academic'])
+            self.assertEqual(r['components'], dict(annualAcademicFee=observed[prefix+'Academic'],annualHostelFee=observed[prefix+'Hostel'],refundableCautionFee=observed[prefix+'Caution'],publishedTotalWithHostelAndCaution=observed[prefix+'CashTotal']))
+
+    def test_nlu_meghalaya_drift_and_fail_closed(self):
+        page=self.nlu_page()
+        changed=page.replace('Rs. 20,000','Rs. 21,000',1).replace('Rs. 50,000','Rs. 51,000',1).replace('Rs. 1,63,000','Rs. 1,64,000',1)
+        observed=m.nlu_meg_amounts(changed.encode())
+        self.assertEqual(observed['domicileAcademic'],51000)
+        self.assertEqual(m.compare_curated_html(observed,m.NLU_MEG_BASELINE,'nlu-meghalaya-ba-llb-domicile','UG','2026 onward')['status'],'drift-review')
+        for invalid in (page.replace('2026 onwards','2025 onwards'),page.replace('Indian Students','International Students',1),page.replace('UG and PG','PG only'),page.replace('Rs. 1,63,000','Rs. 1,64,000'),page.replace('Caution Fees (Refundable)','Caution Fees'),page.replace('Fully Residential Programme','Optional'),page.replace('Rs. 70,000','Rs. 71,000')):
+            with self.subTest(invalid=invalid[:150]):
+                with self.assertRaises(m.InvalidSource):m.nlu_meg_amounts(invalid.encode())
+
     def test_fixed_registry_rejects_other_url_before_network(self):
         with self.assertRaises(m.InvalidSource):
             m.fetch_source('https://example.org/foo')
@@ -471,5 +519,6 @@ class FeeSourceTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
 
 
