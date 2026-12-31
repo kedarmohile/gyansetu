@@ -31,12 +31,14 @@ NALSAR = 'https://nalsar.ac.in/wp-content/uploads/2026/04/3-Fee-Structure-B.A-LL
 NALSAR_COPY = 'https://nalsar.ac.in/programmes/undergraduate-study-in-law/'
 NLSIU = 'https://www.nls.ac.in/programme/ba-llb-hons/'
 IGRUA = 'https://www.igrua.gov.in/approved-courses'
+NLU_MEG = 'https://nlumeg.ac.in/content?q=fees-structure'
 YEAR = '2026-27'
-URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, *FRA_HEALTH_SOURCES.values()}
+URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, *FRA_HEALTH_SOURCES.values()}
 COMEDK_ALIASES = {COMEDK.replace('https://comedk.org/', f'https://{host}/') for host in ('comedk.org', 'www.comedk.org', 'mail.comedk.org')}
 IMU_ALIASES = [{url.replace('https://www.imu.edu.in/', 'https://imu.edu.in/'), url.replace('https://imu.edu.in/', 'https://www.imu.edu.in/')} for url in (IMU, IMU_REVISED)]
 NALSAR_ALIASES = [{url, url.replace('https://nalsar.ac.in/', 'https://www.nalsar.ac.in/')} for url in (NALSAR, NALSAR_COPY)]
 CURATED_HTML_ALIASES = [{url, url.replace('https://www.', 'https://', 1)} for url in (NLSIU, IGRUA)]
+CURATED_HTML_ALIASES.append({NLU_MEG, NLU_MEG.replace("https://", "https://www.", 1)})
 SIZE_LIMIT = 12 * 1024 * 1024
 IMU_SIZE_LIMIT = 60 * 1024 * 1024  # image-rich official prospectuses
 FIELDS = ('institution', 'district', 'route', 'meeting', 'tuition', 'other', 'amount')
@@ -644,6 +646,54 @@ def igrua_amounts(raw):
     return {'amount': amount, 'approxUniformMaterials': extras, 'hostelMonthlyTwin': hostel, 'approxMessMonthly': mess}
 
 
+# Published domestic UG schedules, per annum; caution charge is refundable.
+NLU_MEG_BASELINE = {'domicileAcademic': 50000, 'nonDomicileAcademic': 189500,
+                    'domicileHostel': 88000, 'nonDomicileHostel': 88000,
+                    'domicileCaution': 25000, 'nonDomicileCaution': 25000,
+                    'domicileCashTotal': 163000, 'nonDomicileCashTotal': 302500}
+NLU_MEG_IDS = ['nlu-meghalaya-' + course + '-' + category
+               for category in ('domicile', 'non-domicile')
+               for course in ('ba-llb', 'bba-llb', 'bsc-llb')]
+
+
+def nlu_meg_amounts(raw):
+    parser = FeeTable()
+    parser.feed(raw.decode('utf-8-sig', errors='strict'))
+    visible = clean(' '.join(parser.visible))
+    if not re.search(r'THE NATIONAL LAW UNIVERSITY OF MEGHALAYA', visible, re.I):
+        raise InvalidSource('NLU Meghalaya identity not confirmed')
+    block = source_block(visible, r'Per Annum Fee Structure\s*\(Indian Students\)',
+                         r'Per Annum Fee Structure\s*\(International Students\)')
+    if not re.search(r'revised fee structure for Domicile will be applicable to students admitted from the year 2026 onwards', block, re.I):
+        raise InvalidSource('NLU Meghalaya domicile academic cycle not confirmed')
+    # The parsed rows preserve physical cells (including colspan header cells).
+    # Require the ordered category labels and a contiguous, unique domestic table.
+    labels = ('Tuition', 'Infrastructure Fees', 'Development Fees', 'Library Fees',
+              'Sports and Extra-curricular', 'Total Fee per Annum',
+              'Hostel Fees per Annum (Fully Residential Programme)',
+              'Caution Fees (Refundable)', 'TOTAL')
+    candidates = [i for i, row in enumerate(parser.rows)
+                  if len(row) == 4 and row[0] == labels[0]]
+    if len(candidates) != 1:
+        raise InvalidSource('NLU Meghalaya domestic fee table missing or ambiguous')
+    start = candidates[0]
+    headers = parser.rows[max(0, start-2):start]
+    if len(headers) != 2 or [x for x in headers[0] if x] != ['Domicile', 'Non-Domicile'] or [x for x in headers[1] if x] != ['UG', 'PG', 'UG and PG']:
+        raise InvalidSource('NLU Meghalaya category order changed')
+    rows = parser.rows[start:start+len(labels)]
+    if len(rows) != len(labels) or any(len(row) != 4 or row[0] != label for row, label in zip(rows, labels)):
+        raise InvalidSource('NLU Meghalaya fee row scope or order changed')
+    amounts = [[single_positive(cell, r'^Rs\.\s*(' + INR_TOKEN + r')$')
+                for cell in row[1:]] for row in rows]
+    # Reconcile all three category columns, even PG which is not in the published UG records.
+    for column in range(3):
+        if sum(row[column] for row in amounts[:5]) != amounts[5][column] or sum(row[column] for row in amounts[5:8]) != amounts[8][column]:
+            raise InvalidSource('NLU Meghalaya academic or cash total does not reconcile')
+    return {prefix + suffix: amounts[index][column]
+            for prefix, column in (('domicile', 0), ('nonDomicile', 2))
+            for suffix, index in (('Academic', 5), ('Hostel', 6), ('Caution', 7), ('CashTotal', 8))}
+
+
 def compare_curated_html(observed, baseline, published_id, scope, year):
     changed = [{'field': key, 'before': before, 'after': observed[key]}
                for key, before in baseline.items() if observed[key] != before]
@@ -671,7 +721,7 @@ def run(output, getter=fetch_source):
     report = {'observedAt': now.isoformat(), 'academicYear': YEAR, 'notes': [
         'Read-only comparison with live public endpoints; no production mutation or eligibility assurance.',
         'Candidate is staged for manual verification before publication; never an automatically approved current fee.',
-        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges and IGRUA full-course training/incidentals; other providers and new-cycle source discovery remain unimplemented.'
+        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals and NLU Meghalaya domestic UG charges; other providers and new-cycle source discovery remain unimplemented.'
     ], 'sources': {}}
     for id, source, snapshot in [('fra-engineering', FRA, FRA_SNAPSHOT), ('comedk-round1-pdf', COMEDK, COMEDK_SNAPSHOT)]:
         result = {'source': source, 'baseline': snapshot}
@@ -726,6 +776,17 @@ def run(output, getter=fetch_source):
         except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
             result['status'], result['reason'] = safe_error(exc)
         report['sources'][id] = result
+    nlu = {'source': NLU_MEG, 'baseline': 'institutions/haryana-meghalaya-admissions-2027.mjs',
+           'academicYear': '2026 onward domicile; rolling non-domicile'}
+    try:
+        observed = nlu_meg_amounts(getter(NLU_MEG))
+        nlu.update(compare_curated_html(observed, NLU_MEG_BASELINE, NLU_MEG_IDS[0],
+                   'Indian UG annual academic fee by domicile, full-residential hostel charge and refundable caution charge separately; no international, PG or admission eligibility claim.',
+                   nlu['academicYear']))
+        nlu.update({'baselineRows': 6, 'observedRows': 6, 'publishedIds': NLU_MEG_IDS})
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        nlu['status'], nlu['reason'] = safe_error(exc)
+    report['sources']['nlu-meghalaya-ug-fees'] = nlu
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     lines = ['### Official fee source drift (read-only)', '', '| Source | Result | Baseline rows | Observed rows |', '|---|---|---:|---:|']
     for id, result in report['sources'].items():
@@ -757,5 +818,6 @@ def main():
 
 if __name__ == '__main__':
     sys.exit(main())
+
 
 
