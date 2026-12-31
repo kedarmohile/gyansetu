@@ -8,7 +8,7 @@ test('official office contact and provenance',()=>{const d=details('IIT Bombay',
 
 import {NEW_OFFICIAL_CONTACTS} from '../institutions/official-contacts-20261227.mjs';
 test('added official campus/office contacts use scoped exact names and secure evidence links',()=>{
- assert.equal(NEW_OFFICIAL_CONTACTS.length,114);
+ assert.equal(NEW_OFFICIAL_CONTACTS.length,143);
  for(const r of NEW_OFFICIAL_CONTACTS){
   const d=details(r.name,r.state);
   assert.equal(d.website,new URL(r.website).href);
@@ -61,4 +61,44 @@ test('second campus batch respects unrelated institutions and source uncertainti
  assert.equal(match("Alva's Institute of Engineering and Technology").phone,'+918050585606');
  assert.match(match("Alva's Institute of Engineering and Technology").contactNote,/differing postal codes/);
  assert.equal(match('Sri Siddhartha School of Engineering').email,'');
+});
+
+
+test('December 31 COMEDK exact campus aliases resolve all 29 new office records',()=>{
+ const names=[
+  "SJB Institute of Technology-Kengeri, Bengaluru",
+  "SJC Institute of Technology-BB Road, Chikkaballapur",
+  "S.E.A. College of Engineering and Technology-K R Puram, Bengaluru",
+  "Sai Vidya Institute of Technology-Rajan Kunte, Bengaluru",
+  "Shree Devi Institute of Technology-Kenjar, Mangaluru",
+  "Tontadarya College of Engineering-Mundaragi Road , Gadag",
+  "Vemana Institute of Technology-Koramangala, Bengaluru",
+  "Reva University-Yelahanka, Bengaluru",
+  "APS College of Engineering-Kanakapura Road, Bengaluru",
+  "Basavakalyan Engineering College-NH9 Basavakalyan, Bidar",
+  "BMS Institute of Technology and Management-Yelahanka, Bengaluru",
+  "Brindavan College of Engineering-Yelahanka, Bengaluru",
+  "CMR Institute of Technology, ITPL Main Road, Kundalahalli, Bengaluru",
+  "Channabasaveshwara Institute of Technology- Gubbi, Tumakuru",
+  "City Engineering College-Doddakalasandra, Bengaluru",
+  "Coorg Institute of Technology-Ponnampet, South Kodagu",
+  "DON BOSCO Institute of Technology-Kumbalgodu, Bengaluru",
+  "East Point College of Engineering and Technology-Avalahalli, Bengaluru",
+  "KLS Vishwanathrao Deshpande Institute of Technology-Dandeli Road, Haliyal",
+  "Nagarjuna College of Engineering And Technology-Devanahalli, Bengaluru",
+  "P.E.S.College of Engineering-PES College Road, Mandya",
+  "Sahyadri College of Engineering and Management-Adyar, Mangaluru",
+  "Sambhram Institute of Technology-Jalahalli East, Bengaluru",
+  "Sri Sairam College of Engineering-Anekal, Bengaluru",
+  "Smt. Kamala and Sri Venkappa M. Agadi College of Engineering and Technology- Laxmeswar, Gadag",
+  "Sri Venkateshwara College of Engineering-KIAL Road, Bengaluru",
+  "ATME College of Engineering-Bannur Road, Mysuru",
+  "Mysore College of Engineering and Management-Chikkahalli, Mysuru",
+  "CMR University-Bagalur-Chagalatti, Bengaluru"
+];
+ for(const name of names){const d=details(name,'Karnataka');assert.ok(d.phone&&d.email&&d.website&&d.address&&d.source,name);assert.equal(details(name,'Goa').phone,'')}
+ assert.match(details('CMR University-Bagalur-Chagalatti, Bengaluru','Karnataka').address,/562149/);
+ assert.match(details('CMR Institute of Technology, ITPL Main Road, Kundalahalli, Bengaluru','Karnataka').address,/560037/);
+ assert.equal(details('CMR University City Campus','Karnataka').phone,'');
+ assert.match(details('APS College of Engineering','Karnataka').contactNote,/conflicting PINs/);
 });
