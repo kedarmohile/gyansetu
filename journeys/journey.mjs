@@ -19,7 +19,7 @@ import {EDUCATION_GAP} from './education-gap.mjs?v=20261223-2';
 import {CAREER_EVIDENCE_2026,addCareerEvidenceToPhase} from './career-evidence-2026.mjs?v=20261231-firstjob1';
 import {PHASE_ACTIONS} from './phase-deliverables.mjs?v=20261224-1';
 import {PHASE_ACTION_LABELS as PA} from './phase-actions.mjs?v=20261223-7';
-import {renderExamScholarship} from './exam-scholarship.mjs?v=20261231-admission-exams1';
+import {renderExamScholarship} from './exam-scholarship.mjs?v=20261231-professional-exams1';
 import contentA from './content-a.mjs';
 import contentB from './content-b.mjs';
 import {tr,local,getLang,hrefFor,safeUrl,calculateCosts,validCost,walk,findById,search} from './journey-core.mjs';
