@@ -102,6 +102,17 @@ test('programme explorer: path preset, score validation, component requirements,
  await H.click('pin-find');assert.match(H.text(H.x('pin-status')),/PIN not verified/);
  assert.match(H.text(H.x('directory-results')),/Get travel distance & directions/);
  H.change('pin','123');await H.click('pin-find');assert.doesNotMatch(H.text(H.x('directory-results')),/Get travel distance & directions/);
+ await H.click('reset');H.change('stream','all');H.change('pin','403726');await H.click('pin-find');
+ assert.equal(H.x('radius').props.disabled,true);
+ await H.click('pin-reference');assert.match(H.text(H.x('origin-status')),/BITS Pilani/);
+ assert.equal(H.x('radius').props.disabled,false);
+ assert.equal(H.x('sort').props.value,'distance');
+ H.change('radius','100');H.change('unknown-distance',false);
+ assert.match(H.text(H.x('results')),/K K Birla Goa campus/);
+ assert.match(H.text(H.x('results')),/straight-line distance/);
+ assert.doesNotMatch(H.text(H.x('results')),/Campus coordinates unavailable/);
+ await H.click('clear-origin'); assert.equal(H.x('radius').props.disabled,true);
+ assert.equal(H.x('sort').props.value,'name');
  await H.click('reset');H.change('stream','aviation');H.change('query','Indira Gandhi');H.change('budget','1000');
  assert.match(H.text(H.draw()),/Other published cost schedules/);
  assert.match(H.text(H.draw()),/55,00,000/);
@@ -174,4 +185,28 @@ test('PIN fallback uses explicit source dates, preserves ambiguity and never inv
  let count=0;await assert.rejects(lookupPin('012345',async()=>{count++}));assert.equal(count,0);
  const remote=await lookupPin('590001',async()=>({ok:true,json:async()=>[{pincode:'590001',officename:'Belgaum',Districtname:'Belgaum',statename:'Karnataka'}]}));
  assert.deepEqual(remote,[{office:'Belgaum',district:'Belgaum',state:'Karnataka'}]);
+});
+
+test('published reference points and radius preserve unknown campuses by default',async()=>{
+ const {campusPoint,pinReference,coarseOrigin,distanceToRow,distanceKm,distanceLabel}=await import('../institutions/campus-distance.mjs');
+ const {filterRows}=await import('../institutions/explorer-core.mjs');
+ const goa={institution:'BITS Pilani, K K Birla Goa campus',state:'Goa',country:'India',program:'Engineering'};
+ const dtu={institution:'Delhi Technological University (DTU)',state:'Delhi',country:'India',program:'Engineering'};
+ const unknown={...goa,institution:'BITS Pilani, unknown campus'};
+ const origin=pinReference('403726');
+ assert.ok(origin?.source.startsWith('https://'));
+ assert.equal(pinReference('416509'),null);
+ assert.equal(campusPoint({...goa,state:'Rajasthan'}),null);
+ assert.equal(campusPoint({...goa,country:'USA'}),null);
+ assert.equal(campusPoint(unknown),null);
+ assert.equal(distanceToRow(goa,origin),0);
+ assert.ok(distanceToRow(dtu,origin)>1000);
+ assert.equal(distanceToRow(unknown,origin),null);
+ assert.equal(distanceKm({lat:'0',lon:0},origin),null);
+ assert.match(distanceLabel(0),/Less than 1/);
+ assert.deepEqual(coarseOrigin({coords:{latitude:18.526,longitude:73.8451}}),{kind:'device',lat:18.53,lon:73.85});
+ assert.equal(coarseOrigin({coords:{latitude:50,longitude:10}}),null);
+ assert.deepEqual(filterRows([dtu,unknown,goa],{origin,radius:'100',sort:'distance'}),[goa,unknown]);
+ assert.deepEqual(filterRows([dtu,unknown,goa],{origin,radius:'100',sort:'distance',includeUnknownDistance:false}),[goa]);
+ assert.deepEqual(filterRows([unknown,dtu,goa],{origin,sort:'distance'}),[goa,dtu,unknown]);
 });
