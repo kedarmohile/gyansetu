@@ -1,3 +1,4 @@
+import {CAREER_OPPORTUNITIES_2026} from './career-opportunities-2026.mjs?v=20261231-opportunities1';
 import {CAREER_FIRST_JOB_2026} from './career-first-job-2026.mjs?v=20261231-firstjob1';
 import {CAREER_OUTCOMES_2026} from './career-outcomes-2026.mjs?v=20261231-outcomes1';
 import {CAREER_PRACTICE_AFFORDABILITY_2026} from './career-practice-affordability-2026.mjs?v=20261231-affordability1';
@@ -80,7 +81,7 @@ const baselineEvidence={
   'hotel':[hsrt],'chef':[hsrt],'tourism':[hsrt]
 };
 
-export const CAREER_EVIDENCE_2026=Object.fromEntries([...new Set([...Object.keys(baselineEvidence),...Object.keys(PRACTICAL_PROGRESSION_2026),...Object.keys(CAREER_PRACTICE_NEXT_2026),...Object.keys(CAREER_PRACTICE_ADVANCED_2026),...Object.keys(CAREER_PRACTICE_ADMISSIONS_2026),...Object.keys(CAREER_PRACTICE_AFFORDABILITY_2026),...Object.keys(CAREER_OUTCOMES_2026),...Object.keys(CAREER_FIRST_JOB_2026)])].map(id=>[id,[...(baselineEvidence[id]||[]),...(PRACTICAL_PROGRESSION_2026[id]||[]),...(CAREER_PRACTICE_NEXT_2026[id]||[]),...(CAREER_PRACTICE_ADVANCED_2026[id]||[]),...(CAREER_PRACTICE_ADMISSIONS_2026[id]||[]),...(CAREER_PRACTICE_AFFORDABILITY_2026[id]||[]),...(CAREER_OUTCOMES_2026[id]||[]),...(CAREER_FIRST_JOB_2026[id]||[])]]));
+export const CAREER_EVIDENCE_2026=Object.fromEntries([...new Set([...Object.keys(baselineEvidence),...Object.keys(PRACTICAL_PROGRESSION_2026),...Object.keys(CAREER_PRACTICE_NEXT_2026),...Object.keys(CAREER_PRACTICE_ADVANCED_2026),...Object.keys(CAREER_PRACTICE_ADMISSIONS_2026),...Object.keys(CAREER_PRACTICE_AFFORDABILITY_2026),...Object.keys(CAREER_OUTCOMES_2026),...Object.keys(CAREER_FIRST_JOB_2026),...Object.keys(CAREER_OPPORTUNITIES_2026)])].map(id=>[id,[...(baselineEvidence[id]||[]),...(PRACTICAL_PROGRESSION_2026[id]||[]),...(CAREER_PRACTICE_NEXT_2026[id]||[]),...(CAREER_PRACTICE_ADVANCED_2026[id]||[]),...(CAREER_PRACTICE_ADMISSIONS_2026[id]||[]),...(CAREER_PRACTICE_AFFORDABILITY_2026[id]||[]),...(CAREER_OUTCOMES_2026[id]||[]),...(CAREER_FIRST_JOB_2026[id]||[]),...(CAREER_OPPORTUNITIES_2026[id]||[])]]));
 
 // Surface the financial/published-outcome evidence in the relevant actionable
 // phase, not merely in the separate evidence accordion. Keep the other phases
