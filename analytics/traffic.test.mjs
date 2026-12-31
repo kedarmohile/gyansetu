@@ -34,10 +34,10 @@ test('preferences, bots, untracked pages, unavailable storage and offline do not
  assert.equal(calls,0);
  assert.equal(await report({...input,fetcher:async()=>{throw Error('offline')}}),false);
 });
-test('network payload has exactly three fields and does not transmit browser referrer or cookies',async()=>{
+test('network payload has exactly four fields and does not transmit browser referrer or cookies',async()=>{
  const input={href:h+'/journeys/?path=doctor&token=secret&lang=mr',referrer:'https://external.example/sensitive',documentLang:'en',storage:{getItem:()=>null},nav:{},fetcher:async(url,init)=>{
- assert.match(url,/\/functions\/v1\/gyansetu-traffic-v1$/);
- assert.deepEqual(JSON.parse(init.body),{page:'career:doctor',language:'mr',source:'other-referral'});
+ assert.match(url,/\/functions\/v1\/gyansetu-traffic-v2$/);
+ assert.deepEqual(JSON.parse(init.body),{page:'career:doctor',language:'mr',source:'other-referral',unique:false});
  assert.equal(init.credentials,'omit');assert.equal(init.referrerPolicy,'no-referrer');assert.equal(init.keepalive,true);
  }};
  assert.equal(await report(input),true);
@@ -56,4 +56,17 @@ test('collector authorization boundary, validation and success/cap routing',asyn
  assert.equal((await handler(req(h,good))).status,204);
  accepted=false;assert.equal((await handler(req(h,good))).status,429);
  assert.equal(calls,2);
+});
+
+test('daily browser deduplication and verification separation',async()=>{
+ const data=new Map(),events=[];
+ const storage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ const input={href:h+'/',referrer:'',documentLang:'en',storage,nav:{},fetcher:async(_u,opts)=>{events.push(JSON.parse(opts.body));return {ok:true}}};
+ await report(input);await report({...input,href:h+'/guide.html'});await report({...input,href:h+'/?analytics_test=1'});
+ assert.deepEqual(events.map(e=>e.unique),[true,false,true]);
+});
+test('failed collection releases browser-day marker',async()=>{
+ const data=new Map();
+ const input={href:h+'/',referrer:'',documentLang:'en',storage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)},nav:{},fetcher:async()=>({ok:false})};
+ assert.equal(await report(input),false);assert.equal(data.size,0);
 });
