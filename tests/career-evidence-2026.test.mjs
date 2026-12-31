@@ -10,7 +10,7 @@ test('all additional examples are rooted in official sources and translated',()=
    assert.ok(['scheme','outcome'].includes(r.kind));
    const url=new URL(r.url);
    assert.equal(url.protocol,'https:');
-   assert.ok(['dte.maharashtra.gov.in','www.online-inspire.gov.in','www.barti.in','ssc.gov.in','www.ibps.in','data.tourism.gov.in','nats.education.gov.in','www.msde.gov.in','dgt.gov.in','indiannursingcouncil.org','coa.gov.in','icai-call-sahayata.icai.org','www.allindiabarexamination.com','ctet.nic.in','vci.dahd.gov.in','sdmis.nios.ac.in','www.nisd.gov.in','udyamregistration.gov.in','www.startupindia.gov.in','www.fssai.gov.in','www.pib.gov.in','www.tourism.gov.in','content.dgft.gov.in','www.manage.gov.in','soilhealth.dac.gov.in','www.nddb.coop','www.dgshipping.gov.in','www.nielit.gov.in','www.skillindiadigital.gov.in','ncs.gov.in','www.swayam.gov.in','www.nimindia.net','www.dgca.gov.in','www.ugc.gov.in','www.kys.udiseplus.gov.in','www.rrbcdg.gov.in','www.mahapolice.gov.in','acad.iitb.ac.in','iima.ac.in','www.nqr.gov.in','mahafyjcadmissions.in','www.education.gov.in','josaa.nic.in','nta.gov.in','fe2026.mahacet.org','www.nmc.org.in','www.pariksha.dgca.gov.in'].includes(url.hostname));
+   assert.ok(['www.mahadbt.maharashtra.gov.in','mahadbt.maharashtra.gov.in','bursary.dhe.goa.gov.in','negd.gov.in','dsel.education.gov.in','tribal.nic.in','www.upsc.gov.in','dte.maharashtra.gov.in','www.online-inspire.gov.in','www.barti.in','ssc.gov.in','www.ibps.in','data.tourism.gov.in','nats.education.gov.in','www.msde.gov.in','dgt.gov.in','indiannursingcouncil.org','coa.gov.in','icai-call-sahayata.icai.org','www.allindiabarexamination.com','ctet.nic.in','vci.dahd.gov.in','sdmis.nios.ac.in','www.nisd.gov.in','udyamregistration.gov.in','www.startupindia.gov.in','www.fssai.gov.in','www.pib.gov.in','www.tourism.gov.in','content.dgft.gov.in','www.manage.gov.in','soilhealth.dac.gov.in','www.nddb.coop','www.dgshipping.gov.in','www.nielit.gov.in','www.skillindiadigital.gov.in','ncs.gov.in','www.swayam.gov.in','www.nimindia.net','www.dgca.gov.in','www.ugc.gov.in','www.kys.udiseplus.gov.in','www.rrbcdg.gov.in','www.mahapolice.gov.in','acad.iitb.ac.in','iima.ac.in','www.nqr.gov.in','mahafyjcadmissions.in','www.education.gov.in','josaa.nic.in','nta.gov.in','fe2026.mahacet.org','www.nmc.org.in','www.pariksha.dgca.gov.in'].includes(url.hostname));
    for(const lang of ['en','mr','hi']){assert.ok(r.title[lang].length>10);assert.ok(r.body[lang].length>100);}
    const idx=r.stage??(r.kind==='scheme'?2:4);
    const phase=addCareerEvidenceToPhase(id,idx,PHASE_ACTIONS[id][idx]);
@@ -78,4 +78,18 @@ test('admission evidence includes verifiable processes, actual aid limits and co
  assert.match(E.pilot[0].body.en,/₹2,500 per paper/);
  assert.match(E.funding[0].body.en,/₹10 lakh limit is for this interest benefit/);
  assert.match(E.abroad[0].body.en,/not assume.*work rights/);
+});
+
+
+test('affordability evidence is conditional by state, course, year, and award type',()=>{
+ const find=(id,part)=>E[id].find(r=>r.title.en.includes(part));
+ assert.match(find('engineer','DTE tuition').body.en,/CAP.*50%.*100%.*₹8 lakh.*before sanction/);
+ assert.match(find('polytechnic','hostel').body.en,/₹60,000.*₹51,000.*₹43,000.*₹38,000.*10 months.*2023–24/);
+ assert.match(find('college','Goa Bursary').body.en,/₹40,000.*₹5,000.*below ₹5 lakh.*paid receipts/);
+ assert.match(find('scholarship','Karnataka SSP').body.en,/relevant department.*not treat all SSP awards/);
+ assert.match(find('parent','NMMSS').body.en,/2025–26.*₹12,000.*₹3.5 lakh.*not a fresh post-Class-X application/);
+ assert.match(find('iit','ST Top Class').body.en,/2024–25.*₹2.5 lakh\/year.*one-time ₹45,000/);
+ assert.match(find('net','UGC PG').body.en,/₹1.5 lakh per year for two years.*age 30.*PG component/);
+ assert.match(find('arts','Maharashtra DHE').body.en,/depend on course, income, gender and college type/);
+ assert.match(find('upsc','UPSC practice').body.en,/official.*CSAT papers.*timed paper.*official cutoffs only by exam stage, year and category/);
 });
