@@ -3,6 +3,10 @@
 export const VERIFIED_ON='2026-12-25';
 const tr=(en,mr,hi)=>({en,mr,hi});
 export const SOURCES={
+ jeemain:{name:'NTA JEE Main January 2027 city-intimation notice',publication:'2026-12-30',url:'https://nta.ac.in/Download/Notice/Notice_20261230203620.pdf#page=1',portal:'https://jeemain.nta.nic.in/'},
+ viteee:{name:'VITEEE 2027 official prospectus (observed 31 Dec 2026)',publication:'2026-12',url:'https://vit.ac.in/files/VITEEE/VITEEE_Prospectus.pdf#page=21',portal:'https://viteee.vit.ac.in/'},
+ srm:{name:'SRMJEEE UG 2027 official important dates (observed 31 Dec 2026)',publication:'2026-12',url:'https://webstor.srmist.edu.in/web_assets/downloads/2027/important-dates-for-srmjeee-ug-2027.pdf#page=1',portal:'https://www.srmist.edu.in/admission-india/engineering/'},
+ bitsat:{name:'BITSAT 2027 official brochure (observed 31 Dec 2026)',publication:'2026-12',url:'https://www.bitsadmission.com/FD/downloads/BITSAT-2027_Brochure.pdf?29122026=#page=12',portal:'https://www.bitsadmission.com/FD/FD.html'},
  upsc:{name:'UPSC annual calendar 2027',publication:'2026-05-20',url:'https://www.upsc.gov.in/uploads/2026/06/Calendar-Year-2027-Engl-200526.pdf',portal:'https://www.upsc.gov.in/examination-calendar/'},
  advanced:{name:'JEE Advanced 2027 — IIT Delhi',publication:'2026-11-13',url:'https://jeeadv.ac.in/index.html',portal:'https://jeeadv.ac.in/'},
  comedk:{name:'COMEDK UGET 2027 notification',publication:'2026-12-14',url:'https://www.comedk.org/uploads/Notification-of-UG-Entrance-Test-Date.pdf',portal:'https://comedk.org/about-uget-and-notification-2027'},
@@ -47,10 +51,26 @@ const data=[
 ["nsp-csss","scholarships","PM-USP CSSS — student application","PM-USP CSSS — विद्यार्थी अर्ज","PM-USP CSSS — छात्र आवेदन","nsp",null,"2026-12-31",null,null],
 ["nsp-icar","scholarships","ICAR NTS UG/PG and PG scholarship — check individual listing","ICAR NTS UG/PG व PG शिष्यवृत्ती — स्वतंत्र योजना तपासा","ICAR NTS UG/PG और PG छात्रवृत्ति — अलग योजना देखें","nsp",null,"2026-12-31",null,null]
 ];
-export const EVENTS=data.flatMap(([id,category,en,mr,hi,source,notice,deadline,start,end,result,counselling,counsellingEnd])=>{
+const legacyEvents=data.flatMap(([id,category,en,mr,hi,source,notice,deadline,start,end,result,counselling,counsellingEnd])=>{
  const base={exam:id,category,title:tr(en,mr,hi),source,certainty:['upsc','cet','bv','nsp'].includes(source)?'provisional':'announced'};
  return [[notice,'notification'],[deadline,'application'],[start,'exam'],[result,'result'],[counselling,'counselling']].filter(([date])=>date).map(([date,type])=>({...base,id:id+'-'+type,type,date,end:type==='exam'?end:type==='counselling'?(counsellingEnd||date):date}));
 });
+// Each row is a separately published milestone; gaps between papers are not exam days.
+const milestones=(exam,source,title,rows,certainty='provisional')=>rows.map(([key,type,date,end])=>({id:exam+'-'+key,exam,category:'engineering',title,source,certainty,type,date,end:end||date}));
+export const EVENTS=[...legacyEvents,
+ ...milestones('jee-main-paper1','jeemain',tr('JEE Main 2027 — Paper 1 (BE/BTech)','JEE Main 2027 — पेपर 1 (BE/BTech)','JEE Main 2027 — पेपर 1 (BE/BTech)'),[
+ ['city','city','2026-12-30'],['exam-first','exam','2027-01-20','2027-01-24'],['exam-second','exam','2027-01-28']
+ ],'announced'),
+ ...milestones('jee-main-paper2','jeemain',tr('JEE Main 2027 — Paper 2A/2B (BArch/BPlanning)','JEE Main 2027 — पेपर 2A/2B (BArch/BPlanning)','JEE Main 2027 — पेपर 2A/2B (BArch/BPlanning)'),[['exam','exam','2027-01-28']],'announced'),
+ ...milestones('viteee','viteee',tr('VITEEE 2027','VITEEE 2027','VITEEE 2027'),[
+ ['deadline','application','2027-03-31'],['admit','admit','2027-04-25','2027-04-30'],['exam','exam','2027-04-27','2027-05-02']]),
+ ...milestones('srmjeee-1','srm',tr('SRMJEEE 2027 — Phase I','SRMJEEE 2027 — टप्पा I','SRMJEEE 2027 — चरण I'),[['deadline','application','2027-04-02'],['exam','exam','2027-04-17','2027-04-18']]),
+ ...milestones('srmjeee-2','srm',tr('SRMJEEE 2027 — Phase II','SRMJEEE 2027 — टप्पा II','SRMJEEE 2027 — चरण II'),[['deadline','application','2027-06-04'],['exam','exam','2027-06-19','2027-06-20']]),
+ ...milestones('bitsat-1','bitsat',tr('BITSAT 2027 — Session 1','BITSAT 2027 — सत्र 1','BITSAT 2027 — सत्र 1'),[
+ ['open','registration','2026-12-28'],['deadline','application','2027-03-23'],['edit','edit','2027-03-29','2027-03-30'],['city','city','2027-04-08'],['slot','slot','2027-04-08','2027-04-09'],['admit','admit','2027-04-17'],['exam','exam','2027-04-20','2027-04-22']]),
+ ...milestones('bitsat-2','bitsat',tr('BITSAT 2027 — Session 2','BITSAT 2027 — सत्र 2','BITSAT 2027 — सत्र 2'),[
+ ['open','registration','2027-04-21'],['deadline','application','2027-05-03'],['edit','edit','2027-05-07'],['city','city','2027-05-14'],['slot','slot','2027-05-14','2027-05-15'],['admit','admit','2027-05-24'],['exam','exam','2027-05-27','2027-05-29']])
+];
 export const CATEGORIES={
  engineering:tr('Engineering & technology','अभियांत्रिकी व तंत्रज्ञान','इंजीनियरिंग और प्रौद्योगिकी'),
  public:tr('Public services','लोकसेवा','लोक सेवा'),
@@ -62,8 +82,12 @@ export const CATEGORIES={
  scholarships:tr('Scholarships','शिष्यवृत्ती','छात्रवृत्ति'),
  hospitality:tr('Hospitality','आतिथ्य','आतिथ्य')
 };
-export const TYPES={notification:tr('Planned notification','नियोजित अधिसूचना','नियोजित अधिसूचना'),application:tr('Planned application deadline','नियोजित अर्ज अंतिम तारीख','नियोजित आवेदन अंतिम तिथि'),exam:tr('Exam date / window','परीक्षा तारीख / कालावधी','परीक्षा तिथि / अवधि'),result:tr('Planned result','नियोजित निकाल','नियोजित परिणाम'),counselling:tr('Planned counselling','नियोजित समुपदेशन','नियोजित काउंसलिंग')};
+export const TYPES={registration:tr('Registration opens','नोंदणी सुरू','पंजीकरण शुरू'),edit:tr('Application correction','अर्ज दुरुस्ती','आवेदन सुधार'),city:tr('Exam city information (not admit card)','परीक्षा शहर माहिती (प्रवेशपत्र नाही)','परीक्षा शहर सूचना (प्रवेश पत्र नहीं)'),slot:tr('Slot booking','वेळ निवड','स्लॉट बुकिंग'),admit:tr('Admit card download starts / window','प्रवेशपत्र डाउनलोड सुरू / कालावधी','प्रवेश पत्र डाउनलोड शुरू / अवधि'),notification:tr('Planned notification','नियोजित अधिसूचना','नियोजित अधिसूचना'),application:tr('Planned application deadline','नियोजित अर्ज अंतिम तारीख','नियोजित आवेदन अंतिम तिथि'),exam:tr('Exam date / window','परीक्षा तारीख / कालावधी','परीक्षा तिथि / अवधि'),result:tr('Planned result','नियोजित निकाल','नियोजित परिणाम'),counselling:tr('Planned counselling','नियोजित समुपदेशन','नियोजित काउंसलिंग')};
 export const PORTALS=[
+ {name:'JEE Main',url:SOURCES.jeemain.portal},
+ {name:'BITSAT',url:SOURCES.bitsat.portal},
+ {name:'VITEEE',url:SOURCES.viteee.portal},
+ {name:'SRMJEEE',url:SOURCES.srm.portal},
  {name:'National Testing Agency (JEE Main, NEET, CUET)',url:'https://nta.ac.in/'},
  {name:'National Scholarship Portal',url:'https://scholarships.gov.in/'},
  {name:'MahaDBT',url:'https://mahadbt.maharashtra.gov.in/home/index'},
