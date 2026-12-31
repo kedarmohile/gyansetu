@@ -16,11 +16,12 @@ function setup(search,hash=''){
  function draw(){index=0;tree=component.type(component.props);for(const effect of effects.splice(0))effect();return tree}
  function find(node,id){if(!node||typeof node!=='object')return null;if(Array.isArray(node)){for(const child of node){const x=find(child,id);if(x)return x}return null}if(node.props?.id===id)return node;return find(node.children,id)}
  function x(id){const node=find(draw(),id);assert.ok(node,'missing element '+id);return node}
+ function rendered(node,predicate){if(!node||typeof node!=='object')return null;if(Array.isArray(node)){for(const child of node){const found=rendered(child,predicate);if(found)return found}return null}if(typeof node.type==='function')return rendered(node.type({...node.props,children:node.children.length===1?node.children[0]:node.children}),predicate);if(predicate(node))return node;return rendered(node.children,predicate)}
  function change(id,value){x(id).props.onChange({target:{value,checked:value}});draw()}
  async function click(id){await x(id).props.onClick();draw()}
  globalThis.document={documentElement:{},querySelector:()=>({})};
  globalThis.location={search,hash,href:'https://gyansetuindia.org/institutions/explore.html'+search,origin:'https://gyansetuindia.org'};
- globalThis.__gsReactHarness=harness={React,createRoot(){return {render(el){component=el;draw()}}},x,change,click,draw,text(node){if(node==null||typeof node==='boolean')return '';if(typeof node!=='object')return String(node);if(Array.isArray(node))return node.map(harness.text).join('');if(typeof node.type==='function')return harness.text(node.type(node.props));return harness.text(node.children)}};
+ globalThis.__gsReactHarness=harness={React,createRoot(){return {render(el){component=el;draw()}}},x,change,click,draw,rendered,text(node){if(node==null||typeof node==='boolean')return '';if(typeof node!=='object')return String(node);if(Array.isArray(node))return node.map(harness.text).join('');if(typeof node.type==='function')return harness.text(node.type({...node.props,children:node.children.length===1?node.children[0]:node.children}));return harness.text(node.children)}};
  return harness
 }
 const file=(kind)=>kind+'-01234567890123456789.json';
@@ -113,6 +114,18 @@ test('programme explorer: path preset, score validation, component requirements,
  assert.doesNotMatch(H.text(H.x('results')),/Campus coordinates unavailable/);
  await H.click('clear-origin'); assert.equal(H.x('radius').props.disabled,true);
  assert.equal(H.x('sort').props.value,'name');
+ await H.click('reset');H.change('stream','all');H.change('query','Kristu Jayanti');H.change('pin','562149');await H.click('pin-find');
+ await H.click('pin-reference');H.change('radius','100');H.change('unknown-distance',false);
+ assert.match(H.text(H.x('results')),/Kristu Jayanti Airport Road Campus/);
+ const airportCard=H.rendered(H.x('results'),node=>node.type==='article'&&H.text(node).includes('Kristu Jayanti Airport Road Campus'));
+ const campusLink=H.rendered(airportCard,node=>node.type==='a'&&node.props.href?.includes('campus=arc'));
+ assert.equal(campusLink?.props.href,'https://kristujayanti.edu.in/programmes/?campus=arc');
+ const route=H.rendered(airportCard,node=>node.type==='button'&&H.text(node)==='Get travel distance & directions (Maps)');
+ assert.ok(route);let opened=null;globalThis.window={open(...args){opened=args}};
+ route.props.onClick();assert.match(new URL(opened[0]).searchParams.get('destination'),/Kristu Jayanti Airport Road Campus, Bengaluru, 562149/);
+ assert.equal(opened[2],'noopener,noreferrer');delete globalThis.window;
+ assert.match(H.text(H.x('results')),/straight-line distance/);
+ assert.doesNotMatch(H.text(H.x('results')),/Campus coordinates unavailable/);
  await H.click('reset');H.change('stream','aviation');H.change('query','Indira Gandhi');H.change('budget','1000');
  assert.match(H.text(H.draw()),/Other published cost schedules/);
  assert.match(H.text(H.draw()),/55,00,000/);
@@ -209,4 +222,45 @@ test('published reference points and radius preserve unknown campuses by default
  assert.deepEqual(filterRows([dtu,unknown,goa],{origin,radius:'100',sort:'distance'}),[goa,unknown]);
  assert.deepEqual(filterRows([dtu,unknown,goa],{origin,radius:'100',sort:'distance',includeUnknownDistance:false}),[goa]);
  assert.deepEqual(filterRows([unknown,dtu,goa],{origin,sort:'distance'}),[goa,dtu,unknown]);
+});
+
+test('campus evidence expands nationwide radius coverage while keeping separate campuses distinct',async()=>{
+ const {CAMPUS_POINTS,campusPoint,pinReference,distanceToRow}=await import('../institutions/campus-distance.mjs');
+ const {DOMESTIC_ADMISSIONS}=await import('../institutions/domestic-admissions.mjs');
+ const {filterRows}=await import('../institutions/explorer-core.mjs');
+ const scoped=(institution,state,program)=>({institution,state,program,country:'India'});
+ const points=DOMESTIC_ADMISSIONS.filter(campusPoint);
+ assert.ok(points.length>=354,'verified programme distance coverage must not regress');
+ assert.ok(CAMPUS_POINTS.length>=28);
+ for(const p of CAMPUS_POINTS){
+  assert.match(p.pin,/^\d{6}$/);
+  assert.ok(p.lat>=6&&p.lat<=38.5&&p.lon>=68&&p.lon<=98);
+  assert.match(p.source,/^https:\/\//);
+  if(p.programmeScope)assert.match(p.programmeScope.source,/^https:\/\//);
+ }
+ const states=new Set(points.map(r=>r.state));
+ for(const state of ['Chhattisgarh','West Bengal','Haryana','Sikkim','Tripura','Puducherry','Jharkhand','Delhi','Gujarat','Telangana','Karnataka'])assert.ok(states.has(state),`missing ${state} coverage`);
+ const kju='Kristu Jayanti (Deemed to be University), Bengaluru';
+ const central=scoped(kju,'Karnataka','BCA Cyber Security');
+ const airport=scoped(kju,'Karnataka','BBA Aviation Management');
+ const ambiguous=scoped(kju,'Karnataka','B.Com.');
+ assert.equal(campusPoint(central)?.pin,'560077');
+ assert.equal(campusPoint(airport)?.pin,'562149');
+ assert.equal(campusPoint(ambiguous),null);
+ assert.equal(campusPoint(scoped(kju,'Karnataka','unlisted course')),null);
+ assert.equal(campusPoint({...central,state:'Goa'}),null);
+ assert.equal(campusPoint({...airport,country:'USA'}),null);
+ assert.ok(distanceToRow(airport,pinReference('560077'))>6);
+ assert.deepEqual(filterRows([airport,ambiguous,central],{origin:pinReference('560077'),radius:'5',sort:'distance',includeUnknownDistance:false}),[central]);
+ assert.deepEqual(filterRows([airport,ambiguous,central],{origin:pinReference('560077'),radius:'5',sort:'distance'}),[central,ambiguous]);
+ assert.equal(campusPoint(scoped('P P Savani University, Surat','Gujarat','BCA (Hons)'))?.pin,'394125');
+ assert.equal(campusPoint(scoped('P P Savani University, Vesu, Surat','Gujarat','BCA (Hons)')),null);
+ assert.equal(campusPoint(scoped('Netaji Subhas University of Technology (NSUT) — East campus','Delhi','B.Tech')),null);
+ assert.equal(campusPoint(scoped('Netaji Subhas University of Technology (NSUT) — West campus','Delhi','B.Tech')),null);
+ const ggv=points.find(r=>r.institution==='Guru Ghasidas Vishwavidyalaya, Bilaspur');
+ assert.equal(distanceToRow(ggv,pinReference('495009')),0);
+ const nitpy=points.find(r=>r.institution==='National Institute of Technology Puducherry, Karaikal');
+ assert.equal(campusPoint(nitpy)?.pin,'609609');
+ assert.equal(pinReference('609307'),null);
+ assert.equal(distanceToRow(nitpy,pinReference('609609')),0);
 });
