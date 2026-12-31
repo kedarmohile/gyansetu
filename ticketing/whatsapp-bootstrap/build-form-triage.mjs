@@ -13,6 +13,7 @@ const bundle=[
  wrap('../../knowledge/notices.mjs','GS_NOTICES','','freshNotices'),
  wrap('../../guidance-engine.mjs','GS_RISK','','riskFlags'),
  wrap('../../knowledge/engine.mjs','GS_KNOWLEDGE','const {GROUPS,PROFILES}=GS_CATALOG;const {SOURCES,sourceLinks}=GS_SOURCES;const {freshNotices}=GS_NOTICES;const {riskFlags}=GS_RISK;','routeQuery,profileAnswer,PROFILES'),
+ wrap('../../intake-schema.mjs','GS_INTAKE','','parseIntake,intakeMarkdown'),
  wrap('routing.mjs','GS_ROUTING','','route,normalizePhone,FORM_URL'),
  wrap('workflow.mjs','GS_P0','const {routeQuery,profileAnswer,PROFILES}=GS_KNOWLEDGE;const {route,normalizePhone,FORM_URL}=GS_ROUTING;','planGuidance,exceptionBrief')
 ].join('\n\n');
