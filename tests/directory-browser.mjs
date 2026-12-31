@@ -21,6 +21,7 @@ try{
    const url=r.request().url();
    if(url.startsWith(origin+'/'))return fallback&&url.includes('/directory-react.mjs')?r.abort():r.continue();
    requests.push(url);
+   if(url.endsWith('/590001.json'))return r.fulfill({status:404,headers:{'Access-Control-Allow-Origin':'*'},body:'Not found'});
    const body=url.includes('national-directory-data/snapshot/manifest.json')?manifest:url.endsWith(file('school'))?schools:url.endsWith(file('college'))?colleges:url.endsWith('/590001.json')?[{pincode:'590001',officename:'Belgaum',Districtname:'Belgaum',statename:'Karnataka'}]:null;
    return body===null?r.abort():r.fulfill({status:200,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'},body:JSON.stringify(body)});
   });
@@ -41,6 +42,7 @@ try{
   assert.equal(await page.locator('#pagination').isVisible(),false);
   assert.equal(await page.locator('.directory-route').count(),0);
   await page.locator('#pin-find').click();await page.locator('.directory-route').waitFor();
+  const evidence=page.getByRole('link',{name:/Government district snapshot/});await evidence.waitFor();assert.match(await evidence.getAttribute('href'),/belagavi.nic.in/);
   const route=new URL(await page.locator('.directory-route').getAttribute('href'));
   assert.equal(route.searchParams.get('origin'),'590001, India');
   assert.match(route.searchParams.get('destination'),/Fixture School 205, Belagavi, 590001, Karnataka, India/);
@@ -52,3 +54,4 @@ try{
   assert.deepEqual(errors,[]);await page.close();console.log(width+'px '+(fallback?'static fallback':'React')+': 205 schools across all pages, filtered final record, PIN route privacy and trilingual UI passed');
  }
 }finally{await browser?.close();server.close()}
+
