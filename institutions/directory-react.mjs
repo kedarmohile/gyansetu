@@ -1,4 +1,4 @@
-import {loadStateContacts,directoryContact,contactName,contactBlock} from './institution-contacts.mjs?v=17';
+import {loadStateContacts,directoryContact,contactName,contactBlock} from './institution-contacts.mjs?v=18';
 import {nationalManifest,districtRecords,directoryPage,official} from './national-directory.mjs?v=20261231-pages1';
 import {lookupPin,matchPinDistricts,validPin,pinRouteUrl} from './pin-directory.mjs?v=20261231-fallback1';
 import {React, createRoot} from "../assets/react-runtime.mjs";
@@ -57,7 +57,7 @@ function Directory(){
   h('ol',{id:'records',start:hits?.start||1},...(hits?.rows||[]).map((x,i)=>{
    const stateName=states[Number(state)]?.name,districtName=districts[Number(district)]?.name;
    const d=directoryContact(x,stateName,districtName,contacts);
-   const route=pinRouteUrl(routePin,{...d,address:[d.address,districtName,kind==='school'&&validPin(x[2])?x[2]:''].filter(Boolean).join(', ')},stateName);
+   const route=d.map?pinRouteUrl(routePin,{...d,address:[d.address,districtName,kind==='school'&&validPin(x[2])?x[2]:''].filter(Boolean).join(', ')},stateName):null;
    return h('li',{key:x[0]+':'+i},h('strong',null,contactName(h,d)),' · '+[x[0],x[2],x[3]].filter(Boolean).join(' · '),contactBlock(h,d,lang),route?h('a',{href:route,target:'_blank',rel:'noopener noreferrer',className:'directory-route'},pg[5]):null)
   })),
   hits&&hits.pages>1?h('nav',{id:'pagination',className:'row','aria-label':pg[2]},h('button',{id:'previous-page',type:'button',disabled:hits.page===1,onClick:()=>setPage(hits.page-1)},pg[0]),h('span',{role:'status'},hits.page+' / '+hits.pages),h('button',{id:'next-page',type:'button',disabled:hits.page===hits.pages,onClick:()=>setPage(hits.page+1)},pg[1])):null,
@@ -66,3 +66,4 @@ function Directory(){
  )
 }
 createRoot(document.querySelector('main')).render(h(Directory));
+
