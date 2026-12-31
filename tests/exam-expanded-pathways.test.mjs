@@ -32,3 +32,34 @@ test('new paths render each localized exam source and question, with conditional
  assert.equal(walk(tree,'summary').length,3*expected.length);
  }
 });
+
+
+test('open school, trade, digital qualification and graduate aptitude practice use distinct published resources',()=>{
+ const mapping={adult:['nios'],after10:['board10','nios'],after12:['board12','nios'],iti:['ctsFitter'],machinery:['ctsFitter'],digital:['nielit'],military:['defence','afcat'],defence:['defence','afcat']};
+ const names=['nios','ctsFitter','nielit','afcat'],qs=new Set();
+ const domains=new Set(['rckochi.nios.ac.in','rckolkata.nios.ac.in','bharatskills.gov.in','lms.nielit.gov.in','www.nielit.gov.in','www.careerairforce.gov.in']);
+ for(const name of names){
+  const a=EXAM_PACKS[name];
+  assert.equal(a.questions.length,3,name);
+  assert.ok(a.links.some(l=>['previous','sample'].includes(l.kind)),name);
+  for(const l of a.links){
+   const url=new URL(l.url);assert.equal(url.protocol,'https:');assert.ok(domains.has(url.hostname));
+   for(const lang of ['en','mr','hi'])assert.ok(l.label[lang].length>20);
+  }
+  for(const q of a.questions){
+   assert.ok(!qs.has(q.question.en));qs.add(q.question.en);
+   for(const lang of ['en','mr','hi'])assert.ok(q.question[lang].length>30&&q.answer[lang].length>30);
+  }
+ }
+ assert.equal(qs.size,12);
+ for(const [route,keys] of Object.entries(mapping))assert.deepEqual(examPacksFor(route),keys.map(k=>EXAM_PACKS[k]),route);
+ assert.match(EXAM_PACKS.nios.links[0].label.en,/2012–2015.*current subject code/);
+ assert.match(EXAM_PACKS.ctsFitter.links[0].label.en,/earlier NSQF Level 5.*current trade level/);
+ assert.match(EXAM_PACKS.nielit.links[1].label.en,/not CCC/);
+ assert.match(EXAM_PACKS.afcat.links[0].label.en,/current pattern/);
+ assert.ok(EXAM_PACKS.ctsFitter.questions[0].answer.en.includes('24.95–25.05'));
+ assert.ok(EXAM_PACKS.nielit.questions[0].answer.en.includes('₹225'));
+ assert.ok(EXAM_PACKS.afcat.questions[0].answer.en.includes('₹3,600'));
+ assert.ok(EXAM_PACKS.board10.links.some(l=>l.url.startsWith('https://www.maa.ac.in/')&&l.label.en.includes('March 2023')));
+ assert.ok(EXAM_PACKS.board12.links.some(l=>l.url.startsWith('https://www.gbshse.in/')&&l.label.en.includes('2027 model')));
+});
