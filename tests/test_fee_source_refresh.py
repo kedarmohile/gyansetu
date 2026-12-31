@@ -202,7 +202,7 @@ class FeeSourceTests(unittest.TestCase):
             def blocked(_):
                 raise TimeoutError()
             report = m.run(path, blocked)
-            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 13)
+            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 14)
             self.assertFalse((path / 'fra-candidate.json').exists())
             self.assertTrue((path / 'report.json').exists())
 
@@ -596,6 +596,43 @@ class FeeSourceTests(unittest.TestCase):
                 self.assertEqual(r['components'],m.MAKAUT_BASELINE[r['id']])
                 self.assertEqual(r['amount'],r['components']['oddSemesterTuition']+r['components']['evenSemesterTuition'])
 
+    def test_pau_tables_and_published_rows(self):
+        # Independently authored text fixture; actual live PDF is tested by the review workflow.
+        labels = ['College of Agriculture', 'College of Horticulture & Forestry',
+                  'College of Agricultural Engineering and Technology', 'College of Basic Sciences and Humanities',
+                  'College of Community Science']
+        headers = ['Agri. Biotechnology Food Technology', 'Horticulture', 'Agril. Engg.',
+                   'Agribusi. Mgt. Integrated MBA MJMC', 'Community Science Fashion Nutrition Early Childhood Interior']
+        pages = []
+        for i, (_, _, t, f, g) in enumerate(m.PAU_TABLES):
+            deposit = [10600] * len(t)
+            row = lambda label, values: label + '   ' + '   '.join(map(str, values))
+            pages.append('\n'.join([labels[i], 'Prospectus 2026-27', headers[i],
+                         row('University Admission Fee', [a-b-10600 for a,b in zip(f,g)]),
+                         row('Tuition Fee', t), 'Refundable Securities',
+                         row('Library & Book Bank Security', deposit),
+                         row('Total Fee (1st Semester)', f), row('Total for each subsequent semester', g)]))
+        observed = m.pau_table_rows(pages)
+        self.assertEqual(observed, m.pau_baseline())
+        self.assertEqual(m.compare_pau(observed)['status'], 'unchanged')
+        revised = pages.copy()
+        revised[0] = revised[0].replace('17040', '18040', 1).replace('61255','62255',1).replace('27085','28085',1)
+        self.assertEqual(m.compare_pau(m.pau_table_rows(revised))['status'], 'drift-review')
+        for changed in (pages[:-1], [pages[0].replace('2026-27','2027-28'),*pages[1:]],
+                        [pages[0].replace('61255','61155'),*pages[1:]],
+                        [pages[0].replace('Tuition Fee','Unknown Fee'),*pages[1:]]):
+            with self.assertRaises(m.InvalidSource):
+                m.pau_table_rows(changed)
+        root = Path(__file__).resolve().parents[1]
+        script = "import {AGRICULTURAL_ADMISSIONS as d} from './institutions/agricultural-admissions-2027.mjs'; console.log(JSON.stringify(d.filter(r=>r.id.startsWith('pau-'))));"
+        rows = json.loads(subprocess.run(['node','--input-type=module','-e',script],cwd=root,capture_output=True,text=True,check=True).stdout)
+        self.assertEqual(len(rows),20)
+        for r in rows:
+            page = observed[r['source'].split('#page=')[1]]
+            c = r['components']
+            self.assertIn((c['oneTimeAdmission'],c['annualTuition']//2,c['refundableLibraryBookBank'],c['firstSemesterCash'],c['secondSemesterCash']), zip(*page.values()))
+            self.assertEqual(r['amount'],c['firstSemesterCash']+c['secondSemesterCash']-c['refundableLibraryBookBank'])
+
     def test_fixed_registry_rejects_other_url_before_network(self):
         with self.assertRaises(m.InvalidSource):
             m.fetch_source('https://example.org/foo')
@@ -603,6 +640,7 @@ class FeeSourceTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
 
 
 
