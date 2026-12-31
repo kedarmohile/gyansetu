@@ -869,8 +869,9 @@ def pau_table_rows(pages):
     out = {}
     for idx, (page, (heading, anchors, tuition, _, _)) in enumerate(zip(pages, PAU_TABLES), 1):
         flat = re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFKC', page).lower())
-        if heading not in flat or '202627' not in flat or 'refundablesecurities' not in flat:
-            raise InvalidSource('PAU fee cycle, college or refund scope changed')
+        missing = [label for label, token in (('college', heading), ('cycle', '202627'), ('refund scope', 'refundablesecurities')) if token not in flat]
+        if missing:
+            raise InvalidSource(f'PAU page {idx} missing expected ' + ', '.join(missing))
         header = re.split(r'University\s+Admission\s+Fee', page, maxsplit=1, flags=re.I)[0]
         header = re.sub(r'[^a-z0-9]', '', header.lower())
         if not all(x in header for x in anchors):
