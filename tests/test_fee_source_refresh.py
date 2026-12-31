@@ -6,6 +6,7 @@ import json
 import tempfile
 import subprocess
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location('fee_sources', Path(__file__).resolve().parents[1] / 'scripts/check_fee_sources.py')
@@ -632,6 +633,16 @@ class FeeSourceTests(unittest.TestCase):
             c = r['components']
             self.assertIn((c['oneTimeAdmission'],c['annualTuition']//2,c['refundableLibraryBookBank'],c['firstSemesterCash'],c['secondSemesterCash']), zip(*page.values()))
             self.assertEqual(r['amount'],c['firstSemesterCash']+c['secondSemesterCash']-c['refundableLibraryBookBank'])
+
+    def test_pau_fallback_does_not_mask_primary_failure(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(m,'pau_pdf_pages',side_effect=[m.InvalidSource('primary invalid'), ['fallback']]), patch.object(m,'pau_table_rows',return_value=m.pau_baseline()):
+            def getter(url):
+                if url in (m.PAU,m.PAU_PROSPECTUS):
+                    return b'fixture'
+                raise TimeoutError()
+            result=m.run(Path(directory),getter)['sources']['pau-fee-tables-2026-27']
+            self.assertEqual(result['status'],'validation-failed')
+            self.assertEqual(result['corroboratingStatus'],'unchanged')
 
     def test_fixed_registry_rejects_other_url_before_network(self):
         with self.assertRaises(m.InvalidSource):

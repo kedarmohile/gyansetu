@@ -35,8 +35,9 @@ NLU_MEG = 'https://nlumeg.ac.in/content?q=fees-structure'
 JECC = 'https://www.jecc.ac.in/Admission/Home/btech'
 MAKAUT = 'https://makautwb.ac.in/page.php?id=220'
 PAU = 'https://pau-apms.in/prospectus/fee_structure.pdf'
+PAU_PROSPECTUS = 'https://pau-apms.in/prospectus/Prospectus2026.pdf'
 YEAR = '2026-27'
-URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, PAU, *FRA_HEALTH_SOURCES.values()}
+URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, PAU, PAU_PROSPECTUS, *FRA_HEALTH_SOURCES.values()}
 COMEDK_ALIASES = {COMEDK.replace('https://comedk.org/', f'https://{host}/') for host in ('comedk.org', 'www.comedk.org', 'mail.comedk.org')}
 IMU_ALIASES = [{url.replace('https://www.imu.edu.in/', 'https://imu.edu.in/'), url.replace('https://imu.edu.in/', 'https://www.imu.edu.in/')} for url in (IMU, IMU_REVISED)]
 NALSAR_ALIASES = [{url, url.replace('https://nalsar.ac.in/', 'https://www.nalsar.ac.in/')} for url in (NALSAR, NALSAR_COPY)]
@@ -68,7 +69,7 @@ def fetch_source(url):
             raise InvalidSource('unexpected response status')
         if response.headers.get('Content-Encoding', 'identity').lower() != 'identity':
             raise InvalidSource('unexpected content encoding')
-        limit = IMU_SIZE_LIMIT if url in (IMU, IMU_REVISED) else SIZE_LIMIT
+        limit = IMU_SIZE_LIMIT if url in (IMU, IMU_REVISED, PAU_PROSPECTUS) else SIZE_LIMIT
         raw = response.read(limit + 1)
         if not raw or len(raw) > limit:
             raise InvalidSource('empty response or response exceeds size limit')
@@ -849,11 +850,11 @@ PAU_TABLES = (
 )
 
 
-def pau_pdf_pages(raw):
+def pau_pdf_pages(raw, first=1):
     if not raw.startswith(b'%PDF-') or b'%%EOF' not in raw[-2048:]:
         raise InvalidSource('expected a complete PAU PDF')
     try:
-        proc = subprocess.run(['pdftotext', '-f', '1', '-l', '5', '-layout', '-', '-'],
+        proc = subprocess.run(['pdftotext', '-f', str(first), '-l', str(first+4), '-layout', '-', '-'],
                               input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                               timeout=45, check=False)
     except subprocess.TimeoutExpired as exc:
@@ -1032,11 +1033,19 @@ def run(output, getter=fetch_source):
     except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
         makaut['status'], makaut['reason'] = safe_error(exc)
     report['sources']['makaut-in-house-2026-onward'] = makaut
-    pau = {'source': PAU, 'baseline': 'institutions/agricultural-admissions-2027.mjs', 'academicYear': '2026-27'}
+    pau = {'source': PAU, 'corroboratingSource': PAU_PROSPECTUS, 'baseline': 'institutions/agricultural-admissions-2027.mjs', 'academicYear': '2026-27'}
     try:
         pau.update(compare_pau(pau_table_rows(pau_pdf_pages(getter(PAU)))))
     except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
         pau['status'], pau['reason'] = safe_error(exc)
+        # The dated full prospectus is an independent corroboration, never a
+        # substitute for a broken or changed rolling fee-document endpoint.
+        try:
+            corroborating = compare_pau(pau_table_rows(pau_pdf_pages(getter(PAU_PROSPECTUS), 63)))
+            pau['corroboratingStatus'] = corroborating['status']
+            pau['corroboratingChanged'] = corroborating['changed']
+        except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as fallback:
+            pau['corroboratingStatus'], pau['corroboratingReason'] = safe_error(fallback)
     report['sources']['pau-fee-tables-2026-27'] = pau
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     lines = ['### Official fee source drift (read-only)', '', '| Source | Result | Baseline rows | Observed rows |', '|---|---|---:|---:|']
@@ -1046,7 +1055,7 @@ def run(output, getter=fetch_source):
         if 'reason' in result:
             lines.append(f"\n{id}: {result['reason']}")
         if result.get('corroboratingReason'):
-            lines.append(f"\n{id} optional corroborating FAQ: {result['corroboratingReason']}. Dated linked PDF is the authoritative check.")
+            lines.append(f"\n{id} optional corroborating source: {result['corroboratingReason']}. Linked fee document remains the authoritative check.")
         if result.get('sourceTextWarnings'):
             lines.append(f"\n{id}: {len(result['sourceTextWarnings'])} source name encoding warning(s); preserved exact published names. See report.")
     fra = report['sources']['fra-engineering']
