@@ -29,3 +29,31 @@ test('Nagaland and Manipur official programme rows, fees, scopes and evidence',(
  assert.equal(scoreStatus(direct[0],{exam:'pcm',score:44}),'prior-cycle-below');
  assert.equal(scoreStatus(pg[0],{exam:'pcm',score:80}),'unknown');
 });
+
+import {details,programmeContact} from '../institutions/institution-contacts.mjs';
+test('all Northeast programme rows have exact-campus official contact data and safe maps',()=>{
+ for(const r of NAGALAND_ADMISSIONS){
+  const d=programmeContact(r);
+  assert.equal(d.website,'https://www.nitnagaland.ac.in/');
+  assert.equal(d.phone,'+913862241821');
+  assert.equal(d.email,'registrar@nitnagaland.ac.in');
+  assert.match(d.address,/797103/);
+  assert.match(new URL(d.map).searchParams.get('query'),/Chumukedima/);
+  assert.match(d.source,/administration\/registrar/);
+ }
+ for(const r of MANIPUR_ADMISSIONS){
+  const d=programmeContact(r);
+  assert.equal(d.website,'https://mitimphal.manipuruniv.ac.in/');
+  assert.equal(d.phone,'');
+  assert.equal(d.email,'principal.mit@manipuruniv.ac.in');
+  assert.match(d.address,/Canchipur.*795003/);
+  assert.match(d.contactNote,/phone not confirmed/);
+  assert.match(new URL(d.map).searchParams.get('query'),/Canchipur/);
+  assert.ok(!d.address.includes('Takyelpat'));
+ }
+ assert.equal(details('NIT Nagaland','Nagaland').phone,'+913862241821');
+ assert.equal(details('NIT Nagaland','Manipur').phone,'');
+ assert.equal(details('MIT Manipur University Canchipur','Manipur').email,'principal.mit@manipuruniv.ac.in');
+ assert.equal(details('MIT Manipur University Canchipur','Karnataka').email,'');
+ assert.equal(details('Manipur Institute of Technology, Takyelpat','Manipur').email,'');
+});
