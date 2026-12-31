@@ -1,4 +1,4 @@
-import {loadStateContacts,directoryContact,contactDOM} from './institution-contacts.mjs?v=12';
+import {loadStateContacts,directoryContact,contactDOM} from './institution-contacts.mjs?v=13';
 import {nationalManifest,districtRecords,directoryPage,official} from './national-directory.mjs?v=20261231-pages1';
 import {lookupPin,matchPinDistricts,validPin,pinRouteUrl} from './pin-directory.mjs?v=20261227-route1';
 const $=x=>document.getElementById(x);
