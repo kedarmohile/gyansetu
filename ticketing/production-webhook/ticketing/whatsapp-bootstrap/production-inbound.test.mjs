@@ -101,7 +101,8 @@ test('short multilingual answers direct to the actual relevant public route, not
  for(const [i,expected] of [[4,'journeys/index.html?path=pilot&lang=en'],[5,'institutions/directory.html?kind=school&lang=en'],[6,'institutions/explore.html?lang=en'],[7,'international.html?lang=en']]){
    assert.ok(f.sent[i].text.body.includes(expected));assert.ok(!f.sent[i].text.body.includes(FORM_URL));assert.ok(f.sent[i].text.body.length<500);
  }
- assert.ok(f.sent[8].text.body.includes(FORM_URL));
+ assert.ok(f.sent[8].text.body.includes('https://gyansetuindia.org/intake.html?lang=en'));
+ assert.ok(f.sent[8].text.body.length<400);
 });
 test('a greeting in another language does not erase explicit preference; explicit name and number switch it',async()=>{
  const f=fixture();await f.run(event([msg('mr','1'),msg('hi','hi'),msg('pilot','pilot'),msg('hi2','Hindi'),msg('doctor','doctor'),msg('en','3'),msg('fees','pilot fees')]));

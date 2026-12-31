@@ -1,9 +1,8 @@
 // Deterministic, concise public guidance. No generative claims, off-site
 // redirects from user input, raw question echo, or case-data access.
 import {routeQuery,profileAnswer,PROFILES} from '../../knowledge/engine.mjs';
-import {FORM_URL} from './routing.mjs';
 const root='https://gyansetuindia.org/';
-export const GUIDANCE_URL=FORM_URL; // Replace only after the richer intake is published and verified.
+export const GUIDANCE_URL=root+'intake.html';
 const specialist=[
  ['computer-science',/\b(?:computer science|cse|computer engineering|software engineering)\b|संगणक अभियांत्रिकी|कंप्यूटर साइंस/iu,{en:'Computer science',mr:'संगणक अभियांत्रिकी',hi:'कंप्यूटर विज्ञान'}],
  ['civil-engineering',/\b(?:civil engineering|civil engineer)\b|स्थापत्य अभियांत्रिकी|सिविल इंजीनियर/iu,{en:'Civil engineering',mr:'स्थापत्य अभियांत्रिकी',hi:'सिविल इंजीनियरिंग'}],
@@ -21,7 +20,7 @@ export const localized=(lang,path)=>root+path+(path.includes('?')?'&':'?')+'lang
 export const journeyUrl=(id,lang)=>known.has(id)?localized(lang,'journeys/index.html?path='+encodeURIComponent(id)):null;
 const line=(s,u)=>s+'\n'+u;
 export function welcome(lang,selected=false){const c=t[lang]??t.en;return (selected?c.selected:c.welcome)+'\n'+c.more;}
-export function unresolved(lang){const c=t[lang]??t.en;return line(c.unknown,GUIDANCE_URL)+'\n'+c.noSecrets+'\n'+c.more;}
+export function unresolved(lang){const c=t[lang]??t.en;return line(c.unknown,localized(lang,'intake.html'))+'\n'+c.noSecrets+'\n'+c.more;}
 const fee=/\b(fees?|cost|budget|expenses|tuition)\b|फी|शुल्क|खर्च|फीस/iu;
 const school=/\b(?:school|schools)\b|शाळा|स्कूल|विद्यालय/iu;
 const nearby=/\b(?:near|nearby|find|search|list|district|pin|admission)\b|जवळ|शोध|जिल्हा|पास|खोज/iu;

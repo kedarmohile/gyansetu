@@ -62,7 +62,7 @@
     },
     {
       "path": "ticketing/whatsapp-bootstrap/public-reply.mjs",
-      "sha1": "f1e636ea228ab495568f2bcf8b32749fbaba4e32"
+      "sha1": "69f2c39cdf1edef41cc08dfe7eaeaed2ad3295f0"
     },
     {
       "path": "ticketing/whatsapp-bootstrap/routing.mjs",
