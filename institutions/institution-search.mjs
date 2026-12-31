@@ -3,6 +3,11 @@
 // admission evidence, contact enrichment, or inferring a campus relationship.
 const entry=(institution,state,aliases,source,country='India')=>({institution,state,country,aliases,source});
 export const INSTITUTION_ALIASES=[
+ entry('National Institute of Technology Srinagar','Jammu and Kashmir',['NIT Srinagar','NIT SRI'],'https://nitsri.ac.in/'),
+ entry('National Institute of Technology Puducherry, Karaikal','Puducherry',['NIT Puducherry','NIT Karaikal','NITPY'],'https://nitpy.ac.in/institute'),
+ entry('National Institute of Technology Arunachal Pradesh, Jote','Arunachal Pradesh',['NIT Arunachal Pradesh','NITAP'],'https://www.nitap.ac.in/'),
+ entry('National Institute of Technology Nagaland, Chümoukedima','Nagaland',['NIT Nagaland'],'https://www.nitnagaland.ac.in/'),
+ entry('Manipur Institute of Technology, Manipur University, Canchipur','Manipur',['MIT Manipur','MIT Imphal'],'https://mitimphal.manipuruniv.ac.in/'),
  entry('Maulana Abul Kalam Azad University of Technology (in-house), Haringhata','West Bengal',['MAKAUT','West Bengal University of Technology','WBUT'],'https://makaut.wb.gov.in/'),
  entry('Birla Institute of Technology, Patna','Bihar',['BIT','BIT Patna'],'https://bitmesra.ac.in/bitpatna'),
  entry('Bangalore Institute of Technology-V V Puram, Bengaluru','Karnataka',['BIT','BIT Bangalore','BIT Bengaluru'],'https://www.bit-bangalore.edu.in/explore-about'),
