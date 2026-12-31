@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: '24'
       - run: |
-          node --test journeys/pathway-photos.test.mjs journeys/first-job.test.mjs journeys/react-journey.test.mjs scripts/test-institution-react.mjs journeys/react-practical.test.mjs scripts/test-guide-panels.mjs journeys/react-calculators.test.mjs tests/provider-quotes.test.mjs tests/loan-terms.test.mjs
+          node --test journeys/pathway-photos.test.mjs journeys/first-job.test.mjs journeys/react-journey.test.mjs scripts/test-institution-react.mjs journeys/react-practical.test.mjs scripts/test-guide-panels.mjs journeys/react-calculators.test.mjs tests/provider-quotes.test.mjs tests/loan-terms.test.mjs tests/agricultural-admissions.test.mjs
           DATA_ONLY=1 node tests/react-fee-panels.mjs
           node --check fee-react.mjs
           node --check dashboard-react.mjs
