@@ -1,4 +1,4 @@
-import {NEW_OFFICIAL_CONTACTS} from './official-contacts-20261227.mjs?v=12';
+import {NEW_OFFICIAL_CONTACTS} from './official-contacts-20261227.mjs?v=13';
 import {OFFICIAL_CONTACTS} from './official-contacts.mjs?v=1';
 // Public institution contact snapshot, matched by AISHE code or unique state/name.
 // Website fields are historical directory entries, not live verification.
@@ -11,9 +11,10 @@ const officialIndex=new Map(OFFICIAL_CONTACTS.map(r=>[key(r.name),r]));
 for(const r of OFFICIAL_CONTACTS){const k=key(r.name);for(const [prefix,short] of [['indian institute of technology ','iit '],['national institute of technology ','nit '],['indian institute of information technology ','iiit ']])if(k.startsWith(prefix)){const alias=short+k.slice(prefix.length);if(!officialIndex.has(alias))officialIndex.set(alias,r)}}
 // Scope added aliases to their verified state; never transfer a campus contact
 // to another state or match via a substring.
-const scopedContacts=new Map();
+const scopedContacts=new Map(),scopedNames=new Set();
 for(const r of NEW_OFFICIAL_CONTACTS)for(const name of [r.name,...r.aliases]){
  const k=stateKey(r.state)+'|'+key(name);
+ scopedNames.add(key(name));
  if(scopedContacts.has(k)&&scopedContacts.get(k)!==r)scopedContacts.set(k,null);else scopedContacts.set(k,r);
 }
 const cache=new Map();let manifest;
@@ -29,7 +30,9 @@ export function loadStateContacts(state,fetcher=fetch){
  return cache.get(slug)
 }
 export function details(name,state,district='',country='India',row=null){
- const official=country==='India'?(scopedContacts.get(stateKey(state)+'|'+key(name))||officialIndex.get(key(name))):null;
+ const nk=key(name),sk=stateKey(state),scope=sk+'|'+nk;
+ // Never let an unscoped legacy record override a known, state-specific campus alias.
+ const official=country==='India'?(scopedContacts.has(scope)?scopedContacts.get(scope):sk&&scopedNames.has(nk)?null:officialIndex.get(nk)):null;
  const address=official?.address||row?.[2]||'',website=safeWebsite(official?.website||row?.[3]||''),place=[name,address,district||row?.[4],state,country].filter(Boolean).join(', ');
  return {name,address,website,map:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(place),search:'https://www.google.com/search?q='+encodeURIComponent([name,state,country,'official website admissions contact'].filter(Boolean).join(' ')),phone:official?.phone||'',email:official?.email||'',source:official?.source||'',addressSource:official?.addressSource||'',contactNote:official?.contactNote||''}
 }
