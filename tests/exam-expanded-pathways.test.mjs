@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EXAM_PACKS,examPacksFor,renderExamScholarship } from '../journeys/exam-scholarship.mjs';
 const keys=['nursing','nchm','ctet','csirnet','cuetpg','icarug','cseet','jipmat','cmat','nimcet','cma','comedk','nift'];
-const routes={nurse:['nursing'],hotel:['nchm','ugat'],chef:['nchm'],teacher:['ctet'],college:['cuet','cuetpg','cmat','nimcet','mat','xat','ugat'],commerce:['ca','cuet','cseet','cma','ugat'],'architecture-design':['architecture','uceed','nift'],engineer:['jee','mhtcet','gate','comedk'],'computer-science':['jee','gate','comedk'],'civil-engineering':['jee','gate','comedk'],'mechanical-engineering':['jee','gate','comedk'],'electronics-engineering':['jee','gate','comedk'],'ai-data-science':['jee','gate','comedk'],iim:['iim','jipmat'],professor:['net','csirnet'],'bsc-agri':['mhtcet','icarug'],phd:['net','gate','jam','csirnet'],scientist:['cuet','jam','gate','csirnet']};
+const routes={nurse:['nursing'],hotel:['nchm','ugat'],chef:['nchm'],teacher:['ctet'],college:['cuet','cuetpg','cmat','nimcet','mat','xat','ugat'],commerce:['ca','cuet','cseet','cma','ugat'],'architecture-design':['architecture','uceed','nift','niddat','ceed'],engineer:['jee','mhtcet','gate','comedk','ese','sscje'],'computer-science':['jee','gate','comedk'],'civil-engineering':['jee','gate','comedk','ese','sscje'],'mechanical-engineering':['jee','gate','comedk','ese','sscje'],'electronics-engineering':['jee','gate','comedk','ese'],'ai-data-science':['jee','gate','comedk'],iim:['iim','jipmat'],professor:['net','csirnet'],'bsc-agri':['mhtcet','icarug','icarpg'],phd:['net','gate','jam','csirnet'],scientist:['cuet','jam','gate','csirnet']};
 test('all thirteen added exam packs contain 39 unique explained questions and HTTPS official links',()=>{
  const questions=new Set();let count=0;
  for(const id of keys){
@@ -16,7 +16,7 @@ test('all thirteen added exam packs contain 39 unique explained questions and HT
 });
 test('paths preserve old relevant packs, add only relevant new ones, and do not imply unrelated exams',()=>{
  for(const [route,expected] of Object.entries(routes))assert.deepEqual(examPacksFor(route),expected.map(k=>EXAM_PACKS[k]),route);
- assert.deepEqual(examPacksFor('doctor'),[EXAM_PACKS.neet]);
+ assert.deepEqual(examPacksFor('doctor'),[EXAM_PACKS.neet,EXAM_PACKS.cms]);
  assert.deepEqual(examPacksFor('farming'),[]);
  assert.ok(!examPacksFor('iim').includes(EXAM_PACKS.cmat));
 });

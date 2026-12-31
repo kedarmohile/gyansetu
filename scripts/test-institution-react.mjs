@@ -163,7 +163,8 @@ test('PIN fallback uses explicit source dates, preserves ambiguity and never inv
  const {lookupPin}=await import('../institutions/pin-directory.mjs');
  const {DISTRICT_PIN_SNAPSHOTS}=await import('../institutions/pin-district-snapshot.mjs');
  const unavailable=async()=>({ok:false});
- assert.equal(new Set(DISTRICT_PIN_SNAPSHOTS.flatMap(x=>x.pins)).size,119);
+ assert.equal(new Set(DISTRICT_PIN_SNAPSHOTS.flatMap(x=>x.pins)).size,149);
+ assert.equal((await lookupPin('416509',unavailable))[0].district,'Kolhapur');
  const bel=await lookupPin('590001',unavailable);
  assert.equal(bel[0].district,'Belagavi');assert.equal(bel[0].provenance,'district-snapshot');assert.match(bel[0].source,/belagavi.nic.in/);
  assert.equal((await lookupPin('411001',async()=>{throw Error('network')}))[0].district,'Pune');

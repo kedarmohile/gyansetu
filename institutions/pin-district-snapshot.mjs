@@ -156,7 +156,10 @@ export const DISTRICT_PIN_SNAPSHOTS = [
       "413106",
       "413801"
     ]
-  }
+  },
+  {"district": "Kolhapur", "state": "Maharashtra", "source": "https://kolhapur.gov.in/en/std-pin-codes/", "published": "2018-05-22", "pins": ["416505", "416509", "416502", "416206", "416209", "416115", "416216", "416003", "416201", "416212", "416215", "416103"]},
+  {"district": "Satara", "state": "Maharashtra", "source": "https://www.satara.gov.in/en/std-and-pin-code/", "published": "2018-06-04", "pins": ["415001", "412803", "412802", "415501", "415523", "415508", "415506", "415510", "415206", "415012", "412806"]},
+  {"district": "Dharwad", "state": "Karnataka", "source": "https://dharwad.nic.in/en/std-and-pin-codes/", "published": "2026-09-24", "pins": ["580001", "580020", "582208", "581204", "581113", "581103", "582201"]}
 ];
 const byPin=new Map();
 for(const {pins,...record} of DISTRICT_PIN_SNAPSHOTS){for(const pin of pins){const rows=byPin.get(pin)||[];rows.push({...record,office:null,provenance:'district-snapshot'});byPin.set(pin,rows)}}
