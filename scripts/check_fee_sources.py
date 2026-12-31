@@ -842,11 +842,11 @@ def compare_makaut(observed):
 # Full official fee table rows, not an inferred programme cutoff or live offer.
 # Pages 1–5 cover all 20 PAU observations published in agricultural-admissions.
 PAU_TABLES = (
-    ('collegeofagriculture', ('agri', 'biotech', 'foodtech'), (17040,17040,81740,81740,21190,25850), (61255,60215,125955,125955,65345,69610), (27085,26045,91785,91785,31175,35440)),
+    ('collegeofagriculture', ('agri', 'biotechnology', 'food', 'technology'), (17040,17040,81740,81740,21190,25850), (61255,60215,125955,125955,65345,69610), (27085,26045,91785,91785,31175,35440)),
     ('collegeofhorticultureforestry', ('horticulture',), (17040,21190,25850), (61255,65345,69610), (27085,31175,35440)),
     ('collegeofagriculturalengineering', ('engg',), (23870,21190,21190,21190,25850), (68085,65345,65345,65345,69610), (33915,31175,31175,31175,35440)),
     ('collegeofbasicsciences', ('agribusi', 'integrated', 'mba', 'mjmc'), (38200,21190,21190,68960,57190,21190,25850), (82415,65575,65345,113115,101345,65345,69610), (48245,31405,31175,78945,67175,31175,35440)),
-    ('collegeofcommunityscience', ('communityscience','fashion','nutrition','earlychildhood','interior'), (13020,28340,28340,14060,14060,21190,25850), (57235,72555,72555,47785,47785,65345,69610), (23065,38385,38385,20345,20345,31175,35440)),
+    ('collegeofcommunityscience', ('community','science','fashion','nutrition','early','childhood','interior'), (13020,28340,28340,14060,14060,21190,25850), (57235,72555,72555,47785,47785,65345,69610), (23065,38385,38385,20345,20345,31175,35440)),
 )
 
 
@@ -875,8 +875,9 @@ def pau_table_rows(pages):
             raise InvalidSource(f'PAU page {idx} missing expected ' + ', '.join(missing))
         header = re.split(r'University\s+Admission\s+Fee', page, maxsplit=1, flags=re.I)[0]
         header = re.sub(r'[^a-z0-9]', '', header.lower())
-        if not all(x in header for x in anchors):
-            raise InvalidSource('PAU programme headings changed')
+        absent = [x for x in anchors if x not in header]
+        if absent:
+            raise InvalidSource(f'PAU page {idx} missing programme header tokens: ' + ', '.join(absent))
         fields = {}
         for key, label in (
                 ('oneTimeAdmission', r'University\s+Admission\s+Fee'),
@@ -892,7 +893,7 @@ def pau_table_rows(pages):
                 if key == 'firstSemesterCash':
                     matches = re.findall(r'^ *Total\s+Fee[ \t]*\n[ \t]*\(1\s*st\s+Semester\)[ \t]+([0-9, \t]+)$', page, flags=re.M | re.I)
                 if len(matches) != 1:
-                    raise InvalidSource('PAU fee row missing or ambiguous: ' + key)
+                    raise InvalidSource(f'PAU page {idx} fee row missing or ambiguous: ' + key)
             values = tuple(parse_number(n) for n in matches[0].split())
             if len(values) != len(tuition) or any(n <= 0 or n > 10000000 for n in values):
                 raise InvalidSource('PAU fee row shape changed')
