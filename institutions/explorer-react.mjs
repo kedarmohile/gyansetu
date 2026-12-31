@@ -3,7 +3,7 @@ import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,val
 import {combineFeeQuotes,fetchFRAFees,fetchCOMEDKFees,NATIONAL_COST_RECORDS} from './fee-evidence.mjs?v=20261227-fee2';
 import {RANKS} from './comedk-ranks.mjs?v=1';
 import {INTERNATIONAL} from './international-programmes.mjs?v=1';
-import {DOMESTIC_ADMISSIONS} from './domestic-admissions.mjs?v=21';
+import {DOMESTIC_ADMISSIONS} from './domestic-admissions.mjs?v=22';
 import {nationalManifest,districtRecords,official} from './national-directory.mjs';
 import {lookupPin,matchPinDistricts,validPin,pinRouteUrl} from './pin-directory.mjs?v=20261231-fallback1';
 import {campusPoint,pinReference,coarseOrigin,distanceToRow,distanceLabel} from './campus-distance.mjs?v=2';
