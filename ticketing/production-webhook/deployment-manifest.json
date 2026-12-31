@@ -1,0 +1,92 @@
+{
+  "files": [
+    {
+      "path": "api/webhook.js",
+      "sha1": "d70100d6fdf62f71276fb630f8bd3044cf01ae9e"
+    },
+    {
+      "path": "guidance-engine.mjs",
+      "sha1": "024f4eef443a4b6022001b9ffb6f19b8cfe2d70e"
+    },
+    {
+      "path": "knowledge/catalog.mjs",
+      "sha1": "4d41889c1521f1b7feb14aceeb92edf07c9e14fa"
+    },
+    {
+      "path": "knowledge/engine.mjs",
+      "sha1": "dfe5e793a7589004ee1bba16e7ec91dcd019a40e"
+    },
+    {
+      "path": "knowledge/notices.mjs",
+      "sha1": "91d76d26d3c8d8b382d7a33a840e14a04a344a50"
+    },
+    {
+      "path": "knowledge/sources.mjs",
+      "sha1": "7f65761c01c66c6886fb859ed660b958e4c5c1fd"
+    },
+    {
+      "path": "package.json",
+      "sha1": "14fe8842edafa8877716f2c443dee230d2b3e921"
+    },
+    {
+      "path": "ticketing/whatsapp-bootstrap/api/webhook.js",
+      "sha1": "3a8d298a95b552395f208d6c607cd46f6e2c35cb"
+    },
+    {
+      "path": "ticketing/whatsapp-bootstrap/language.mjs",
+      "sha1": "f832604227796ebcc0128887b49d835a1672c29f"
+    },
+    {
+      "path": "ticketing/whatsapp-bootstrap/ledger-client.mjs",
+      "sha1": "e5f846a2981d50f92101e7d6e587ed9be722d0b8"
+    },
+    {
+      "path": "ticketing/whatsapp-bootstrap/oidc-probe.mjs",
+      "sha1": "46a340df94d77d2b98d8f9c913bb4e86295bd250"
+    },
+    {
+      "path": "ticketing/whatsapp-bootstrap/outbox.mjs",
+      "sha1": "5c1809e5dfe36e344626e8c381c14a41f71274dc"
+    },
+    {
+      "path": "ticketing/whatsapp-bootstrap/package.json",
+      "sha1": "14fe8842edafa8877716f2c443dee230d2b3e921"
+    },
+    {
+      "path": "ticketing/whatsapp-bootstrap/production-inbound.mjs",
+      "sha1": "b2c5e1d7ed19d0d03b2ca6e3a07fe79785747069"
+    },
+    {
+      "path": "ticketing/whatsapp-bootstrap/production-runtime.mjs",
+      "sha1": "839d19ce49fc01d147e5e3e3a7968da4af028c2f"
+    },
+    {
+      "path": "ticketing/whatsapp-bootstrap/public-reply.mjs",
+      "sha1": "f1e636ea228ab495568f2bcf8b32749fbaba4e32"
+    },
+    {
+      "path": "ticketing/whatsapp-bootstrap/routing.mjs",
+      "sha1": "05d978d5c8efcc2b28f706caf8272d8998abdf3a"
+    },
+    {
+      "path": "ticketing/whatsapp-bootstrap/sheets-reader.mjs",
+      "sha1": "4d0f45155cc5984b11057342d1234ab3613c06cd"
+    },
+    {
+      "path": "ticketing/whatsapp-bootstrap/test-delivery-worker.mjs",
+      "sha1": "5142662a94abc98a86d932f937933aba49f0248d"
+    },
+    {
+      "path": "ticketing/whatsapp-bootstrap/test-runtime.mjs",
+      "sha1": "2ae8ae85f25bb585b59733b21d2e15e8ddc6abe5"
+    },
+    {
+      "path": "ticketing/whatsapp-bootstrap/whatsapp-send.mjs",
+      "sha1": "1a52e83959d1ab992101b8cf15ef9b5a97ab5893"
+    },
+    {
+      "path": "ticketing/whatsapp-bootstrap/workflow.mjs",
+      "sha1": "237684bd8799a4e4cc0bbb5593add9b911b260f8"
+    }
+  ]
+}
