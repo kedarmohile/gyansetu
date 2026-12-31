@@ -1,4 +1,4 @@
-import {loadStateContacts,directoryContact,contactDOM} from './institution-contacts.mjs?v=7';
+import {loadStateContacts,directoryContact,contactDOM} from './institution-contacts.mjs?v=8';
 import {nationalManifest,districtRecords,findRecords,official} from './national-directory.mjs';
 import {lookupPin,matchPinDistricts,validPin} from './pin-directory.mjs?v=20261224-1';
 const $=x=>document.getElementById(x);
@@ -35,5 +35,6 @@ $('language').value=w[new URLSearchParams(location.search).get('lang')]?new URLS
 $('load').onclick=async()=>{if(!m||$('state').value===''||$('district').value==='')return;clear();const id=run;const k=kind();const d=m.kinds[k].states[Number($('state').value)].districts[Number($('district').value)];$('status').textContent=text()[8];try{const data=await districtRecords(k,d);if(id!==run)return;rows=data;$('status').textContent='';render();if(k==='college'){const index=await loadStateContacts(m.kinds[k].states[Number($('state').value)].name);if(id===run){contacts=index;render()}}}catch{if(id===run)$('status').textContent=text()[7]}};
 const initial = new URLSearchParams(location.search); const region = new URLSearchParams(location.hash.slice(1)); if (['school','college'].includes(initial.get('kind'))) $('kind').value=initial.get('kind'); if(validPin(region.get('pin')||'')) $('pin').value=region.get('pin');
 localize();try{m=await nationalManifest();$('status').textContent='';states()}catch{$('status').textContent=text()[7]};
+
 
 
