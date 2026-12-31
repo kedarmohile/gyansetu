@@ -9,7 +9,7 @@ try{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url+'?lang=en');
   await page.locator('.cal-card').first().waitFor();
-  assert.equal(await page.locator('.cal-card').count(),63);
+  assert.equal(await page.locator('.cal-card').count(),88);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await page.locator('#category').selectOption('scholarships');
   await page.locator('#type').selectOption('application');
@@ -18,6 +18,13 @@ try{
   await page.locator('#type').selectOption('counselling');
   assert.equal(await page.locator('.cal-card').count(),2);
   await page.locator('#category').selectOption('');
+  await page.locator('#type').selectOption('');
+  await page.locator('#search').fill('JEE Main');
+  await page.locator('#type').selectOption('exam');
+  assert.equal(await page.locator('.cal-card').count(),3);
+  await page.locator('#search').fill('BITSAT');
+  await page.locator('#type').selectOption('slot');
+  assert.equal(await page.locator('.cal-card').count(),2);
   await page.locator('#type').selectOption('');
   await page.locator('#search').fill('COMEDK');
   assert.equal(await page.locator('.cal-card').count(),1);
