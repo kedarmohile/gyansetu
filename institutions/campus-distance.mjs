@@ -36,6 +36,18 @@ export const CAMPUS_POINTS=Object.freeze([
  // The fee directory's main campus rows and explicitly labelled Vesu rows are distinct.
  point('P P Savani University, Surat','Gujarat','394125',21.497899,73.007824,'https://www.ppsu.ac.in/school-of-engineering/news/TechVrutam_July%202024.pdf#page=4',[],'https://www.ppsu.ac.in/about'),
  point('BITS Pilani, Hyderabad campus','Telangana','500078',17.544325,78.571213,'https://ikac.bits-pilani.ac.in/NAAC-SSR_2018-19_2022-23/Criteria_4/4.1.1/4.1.1_hyd_supporting.pdf#page=5',[],'https://ipcservices.bits-pilani.ac.in/contact'),
+ // The VGU inspection land table swaps latitude/longitude headings; the same form's facility table identifies the values correctly.
+ point('Vivekananda Global University, Jaipur','Rajasthan','303012',26.81218,75.893789,'https://vgu.ac.in/assets/Standard%20Inspection%20Form%202-5-25.pdf#page=5',[],'https://vgu.ac.in/contact'),
+ // Explicit Ludhiana campus only; do not match the Ballowal Saunkhri campus or general institution name.
+ point('Punjab Agricultural University, Ludhiana','Punjab','141004',30.898446,75.80946,'https://new.pau.edu/content/iqac/meetings/M27723_1-new.pdf#page=3',[],'https://pau.edu/index.php?_page=admission'),
+ // Official campus mailing PIN, not the camera's reverse-geocoded PIN.
+ point('Symbiosis University of Applied Sciences, Indore','Madhya Pradesh','453112',22.752981,75.795431,'https://www.suas.ac.in/suas_ohio/wp-content/uploads/2025/12/Annual-Report-AY-2023-24.pdf#page=49',[],'https://suas.ac.in/contact-page/'),
+ point('MIT World Peace University, Pune','Maharashtra','411038',18.518582,73.814861,'https://mitwpu.edu.in/uploads/images/Report-IGBC-STUDENT-CHAPTER-2024-25.pdf#page=6',[],'https://mitwpu.edu.in/contact-us'),
+ point('Jyothi Engineering College, Cheruthuruthy','Kerala','679531',10.727434,76.290587,'https://www.jecc.ac.in/Department/admin/uploads/eResource/2019-23_MAGAZINE.pdf#page=23',[],'https://www.jecc.ac.in/Admission/Home/contact'),
+ // Kamala Nehru College publishes campus photo EXIF DMS coordinates on its IQAC report.
+ point('Kamala Nehru College, Delhi','Delhi','110049',28+33/60+22.43/3600,77+13/60+0.88/3600,'https://knc.du.ac.in/uploads/iqac/IQAC/Capacity-Building%20Programme%20for%20Teaching%20and%20Non_Teaching%20Staff.pdf#page=8',[],'https://knc.du.ac.in/uploads/focus/Emergency_Contact_.pdf#page=1'),
+ // College AISHE form expressly declares this is not the evening college.
+ point('Dyal Singh College, Delhi','Delhi','110003',28.59081,77.23119,'https://www.dsc.du.ac.in/wp-content/uploads/2022/07/C-6432-DCF-survey-year-2020-27.2.22.pdf#page=1'),
  point('Kristu Jayanti Central Campus, Bengaluru','Karnataka','560077',13.058958,77.64179,'https://www.kristujayanti.edu.in/AQAR24/5.3.3/2023-24/Cultural/32.pdf#page=9',[],'https://kristujayanti.edu.in/campus/central-campus/',scope(kjuInstitution,kjuProgrammeSource,[
   'BA History & Political Science','BA Political Science & Sociology','BA Psychology & English Literature','BSc Psychology','BA English Literature','BSc Visual Communication','BA Media and Communication','BA Political Science (Integrated with UPSC/ State Civil Service Examination Coaching)',
   'B.Com. International Finance and Accounting (ACCA Integrated)','B.Com. Strategic Finance (CMA Integrated)','B.Com. Professional Accounting','B.Com. Business Analytics','B.Com. Investment Banking','B.Com. Logistics and Supply Chain Management','B.Com. International Business and Finance (CPA Integrated)',
@@ -72,3 +84,4 @@ export function distanceKm(a,b){
 }
 export function distanceToRow(row,origin){return distanceKm(origin,campusPoint(row))}
 export function distanceLabel(km){return km===null?'Campus coordinates unavailable':(km<1?'Less than 1':Math.round(km).toLocaleString('en-IN'))+' km · approximate straight-line distance'}
+

@@ -1,12 +1,12 @@
-import {loadStateContacts,directoryContact,programmeContact,contactName,contactBlock} from './institution-contacts.mjs?v=17';
-import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=9-distance2';
+import {loadStateContacts,directoryContact,programmeContact,contactName,contactBlock} from './institution-contacts.mjs?v=18';
+import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=9-distance3';
 import {combineFeeQuotes,fetchFRAFees,fetchCOMEDKFees,NATIONAL_COST_RECORDS} from './fee-evidence.mjs?v=20261227-fee2';
 import {RANKS} from './comedk-ranks.mjs?v=1';
 import {INTERNATIONAL} from './international-programmes.mjs?v=1';
 import {DOMESTIC_ADMISSIONS} from './domestic-admissions.mjs?v=22';
 import {nationalManifest,districtRecords,official} from './national-directory.mjs';
 import {lookupPin,matchPinDistricts,validPin,pinRouteUrl} from './pin-directory.mjs?v=20261231-fallback1';
-import {campusPoint,pinReference,coarseOrigin,distanceToRow,distanceLabel} from './campus-distance.mjs?v=2';
+import {campusPoint,pinReference,coarseOrigin,distanceToRow,distanceLabel} from './campus-distance.mjs?v=3';
 import {React, createRoot} from "../assets/react-runtime.mjs";
 const {createElement:h,useEffect,useRef,useState}=React;
 const fields=['listening','reading','speaking','writing','physics','chemistry','mathematics','biology'];
@@ -19,7 +19,7 @@ const link=(url,label,key)=>h(SafeLink,{key,url},label);
 const meta=(txt)=>h('div',{className:'meta'},txt);
 const observationKey=r=>JSON.stringify([r.country,r.state,r.institution,r.program,r.year,r.amount,r.route,r.source,r.kind]);
 function DistanceEvidence({r,origin}){if(!origin||r.country!=='India')return null;const p=campusPoint(r);return h('div',{className:'meta'},distanceLabel(distanceToRow(r,origin)),p? h(React.Fragment,null,' · ',link(p.source,'Published campus point'),p.programmeScope?h(React.Fragment,null,' · ',p.name,' · ',link(p.programmeScope.source,'Programme campus assignment')):null,p.postalSource?h(React.Fragment,null,' · ',link(p.postalSource,'Campus postal address')):null):null)}
-function DirectionsLink({pin,contact,state,country='India',row}){const point=campusPoint(row),destination=point?.programmeScope?{name:point.name,address:point.pin}:contact;const url=pinRouteUrl(pin,destination,state,country);return url?h('button',{type:'button',className:'subtle',onClick:()=>window.open(url,'_blank','noopener,noreferrer')},'Get travel distance & directions (Maps)'):null}
+function DirectionsLink({pin,contact,state,country='India',row}){if(contact.map==='')return null;const point=campusPoint(row),destination=point?.programmeScope?{name:point.name,address:point.pin}:contact;const url=pinRouteUrl(pin,destination,state,country);return url?h('button',{type:'button',className:'subtle',onClick:()=>window.open(url,'_blank','noopener,noreferrer')},'Get travel distance & directions (Maps)'):null}
 const moneyINR=n=>'₹'+n.toLocaleString('en-IN');
 const componentLabel=k=>k.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,x=>x.toUpperCase());
 function FeeComponents({components}){
@@ -148,3 +148,4 @@ function Explorer(){
  h('ul',{id:'directory-results'},...directoryResults.map((x,i)=>h('li',{key:x[0]+':'+i},contactName(h,directoryContact(x,f.state,districts[Number(district)]?.name,contacts[f.state])),' · '+x[0]+(x[2]?' · '+x[2]:''),contactBlock(h,directoryContact(x,f.state,districts[Number(district)]?.name,contacts[f.state])),h(DirectionsLink,{pin:routePin,contact:directoryContact(x,f.state,districts[Number(district)]?.name,contacts[f.state]),state:f.state})))),h('a',{href:'directory.html'},'Open full college and school directory'))))
 }
 createRoot(document.querySelector('main')).render(h(Explorer));
+

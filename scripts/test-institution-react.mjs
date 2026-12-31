@@ -230,8 +230,8 @@ test('campus evidence expands nationwide radius coverage while keeping separate 
  const {filterRows}=await import('../institutions/explorer-core.mjs');
  const scoped=(institution,state,program)=>({institution,state,program,country:'India'});
  const points=DOMESTIC_ADMISSIONS.filter(campusPoint);
- assert.ok(points.length>=354,'verified programme distance coverage must not regress');
- assert.ok(CAMPUS_POINTS.length>=28);
+ assert.ok(points.length>=478,'verified programme distance coverage must not regress');
+ assert.ok(CAMPUS_POINTS.length>=35);
  for(const p of CAMPUS_POINTS){
   assert.match(p.pin,/^\d{6}$/);
   assert.ok(p.lat>=6&&p.lat<=38.5&&p.lon>=68&&p.lon<=98);
@@ -239,7 +239,7 @@ test('campus evidence expands nationwide radius coverage while keeping separate 
   if(p.programmeScope)assert.match(p.programmeScope.source,/^https:\/\//);
  }
  const states=new Set(points.map(r=>r.state));
- for(const state of ['Chhattisgarh','West Bengal','Haryana','Sikkim','Tripura','Puducherry','Jharkhand','Delhi','Gujarat','Telangana','Karnataka'])assert.ok(states.has(state),`missing ${state} coverage`);
+ for(const state of ['Punjab','Madhya Pradesh','Maharashtra','Rajasthan','Kerala','Chhattisgarh','West Bengal','Haryana','Sikkim','Tripura','Puducherry','Jharkhand','Delhi','Gujarat','Telangana','Karnataka'])assert.ok(states.has(state),`missing ${state} coverage`);
  const kju='Kristu Jayanti (Deemed to be University), Bengaluru';
  const central=scoped(kju,'Karnataka','BCA Cyber Security');
  const airport=scoped(kju,'Karnataka','BBA Aviation Management');
@@ -263,4 +263,70 @@ test('campus evidence expands nationwide radius coverage while keeping separate 
  assert.equal(campusPoint(nitpy)?.pin,'609609');
  assert.equal(pinReference('609307'),null);
  assert.equal(distanceToRow(nitpy,pinReference('609609')),0);
+});
+
+
+test('new campus coordinates require exact city and state, and official postal references',async()=>{
+ const {campusPoint,pinReference,distanceToRow}=await import('../institutions/campus-distance.mjs');
+ const {DOMESTIC_ADMISSIONS}=await import('../institutions/domestic-admissions.mjs');
+ const {filterRows}=await import('../institutions/explorer-core.mjs');
+ const cases=[
+  ['Vivekananda Global University, Jaipur','Rajasthan','303012',37],
+  ['Punjab Agricultural University, Ludhiana','Punjab','141004',20],
+  ['Symbiosis University of Applied Sciences, Indore','Madhya Pradesh','453112',12],
+  ['MIT World Peace University, Pune','Maharashtra','411038',9],
+  ['Jyothi Engineering College, Cheruthuruthy','Kerala','679531',8]
+ ];
+ for(const [institution,state,pin,count] of cases){
+  const rows=DOMESTIC_ADMISSIONS.filter(r=>r.institution===institution&&r.state===state);
+  assert.ok(rows.length>=count);
+  for(const row of rows){
+   assert.equal(campusPoint(row)?.pin,pin);
+   assert.equal(distanceToRow(row,pinReference(pin)),0);
+   assert.equal(campusPoint({...row,state:'Delhi'}),null);
+   assert.equal(campusPoint({...row,institution:institution+' other campus'}),null);
+  }
+ }
+ const pau=DOMESTIC_ADMISSIONS.find(r=>r.institution===cases[1][0]);
+ const satellite={...pau,institution:'Punjab Agricultural University, Ballowal Saunkhri'};
+ assert.equal(campusPoint(satellite),null);
+ const mit=DOMESTIC_ADMISSIONS.find(r=>r.institution===cases[3][0]);
+ const origin=pinReference('141004');
+ assert.deepEqual(filterRows([mit,satellite,pau],{origin,radius:'5',includeUnknownDistance:false}),[pau]);
+ assert.equal(pinReference('452005'),null,'camera reverse-geocode PIN is not a mailing PIN reference');
+});
+
+test('new metropolitan college contacts expose office details without similarly named campus collision',async()=>{
+ const {programmeContact}=await import('../institutions/institution-contacts.mjs');
+ const cases=[
+  ['Kamala Nehru College, Delhi','Delhi','+911126494881','office@knc.du.ac.in','110049'],
+  ['Dyal Singh College, Delhi','Delhi','+911124367819','principal@dsc.du.ac.in','110003'],
+  ['St. Aloysius Degree College, Bengaluru','Karnataka','+918025460226','info@sadc.edu.in','560005']
+ ];
+ for(const [institution,state,phone,email,pin] of cases){
+  const row={institution,state,country:'India'};
+  const d=programmeContact(row);
+  assert.equal(d.phone,phone);assert.equal(d.email,email);assert.ok(d.address.includes(pin));
+  assert.match(d.website,/^https:\/\//);assert.match(d.source,/^https:\/\//);
+  assert.ok(decodeURIComponent(d.map).includes(pin));
+  assert.equal(programmeContact({...row,state:'Goa'}).phone,'');
+  assert.equal(programmeContact({...row,country:'USA'}).email,'');
+ }
+ assert.equal(programmeContact({institution:'Dyal Singh Evening College',state:'Delhi',country:'India'}).email,'');
+});
+
+test('metro coordinates use exact independent campus evidence, not a multi-campus HQ',async()=>{
+ const {campusPoint,pinReference,distanceToRow}=await import('../institutions/campus-distance.mjs');
+ const row=(institution,state='Delhi')=>({institution,state,country:'India',program:'BA'});
+ const knc=row('Kamala Nehru College, Delhi'),dsc=row('Dyal Singh College, Delhi');
+ assert.equal(campusPoint(knc).pin,'110049');assert.equal(campusPoint(dsc).pin,'110003');
+ assert.equal(distanceToRow(knc,pinReference('110049')),0);
+ assert.ok(distanceToRow(knc,pinReference('110003'))>3);
+ assert.equal(campusPoint(row('Dyal Singh Evening College, Delhi')),null);
+ const hsnc=row('HSNC University, Mumbai (campus varies by programme)','Maharashtra');
+ assert.equal(campusPoint(hsnc),null);
+ const {programmeContact}=await import('../institutions/institution-contacts.mjs');
+ const d=programmeContact(hsnc,{byName:new Map()});
+ assert.equal(d.phone,'+918655962501');assert.equal(d.address,'');assert.equal(d.map,'');
+ assert.equal(campusPoint(row('St. Aloysius Degree College, Bengaluru','Karnataka')),null);
 });
