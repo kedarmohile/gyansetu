@@ -158,3 +158,19 @@ test('directory paging covers every filtered record; bounds and empty results ar
  assert.equal(findRecords(rows,'campus').count,203);
  assert.equal(findRecords(rows,'campus').rows.length,100);
 });
+
+test('PIN fallback uses explicit source dates, preserves ambiguity and never invents coverage',async()=>{
+ const {lookupPin}=await import('../institutions/pin-directory.mjs');
+ const {DISTRICT_PIN_SNAPSHOTS}=await import('../institutions/pin-district-snapshot.mjs');
+ const unavailable=async()=>({ok:false});
+ assert.equal(new Set(DISTRICT_PIN_SNAPSHOTS.flatMap(x=>x.pins)).size,119);
+ const bel=await lookupPin('590001',unavailable);
+ assert.equal(bel[0].district,'Belagavi');assert.equal(bel[0].provenance,'district-snapshot');assert.match(bel[0].source,/belagavi.nic.in/);
+ assert.equal((await lookupPin('411001',async()=>{throw Error('network')}))[0].district,'Pune');
+ assert.deepEqual((await lookupPin('403401',unavailable)).map(x=>x.district),['North Goa','South Goa']);
+ await assert.rejects(lookupPin('590002',unavailable));
+ await assert.rejects(lookupPin('590002',async()=>({ok:true,json:async()=>[{}]})));
+ let count=0;await assert.rejects(lookupPin('012345',async()=>{count++}));assert.equal(count,0);
+ const remote=await lookupPin('590001',async()=>({ok:true,json:async()=>[{pincode:'590001',officename:'Belgaum',Districtname:'Belgaum',statename:'Karnataka'}]}));
+ assert.deepEqual(remote,[{office:'Belgaum',district:'Belgaum',state:'Karnataka'}]);
+});
