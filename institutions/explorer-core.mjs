@@ -1,5 +1,6 @@
 // Admission evidence is scoped to an exam, category, programme, year and route.
 import {compileInstitutionSearch} from './institution-search.mjs?v=4';
+import {distanceToRow,validOrigin} from './campus-distance.mjs?v=1';
 export const EXAMS={
  board:{label:'Class 10 / 12 overall percentage',max:100,min:0},pcm:{label:'Class 12 PCM aggregate (%)',max:100,min:0},pcb:{label:'Class 12 PCB aggregate (%)',max:100,min:0},gradPercent:{label:'Bachelor’s degree aggregate (%)',max:100,min:0},gpa:{label:'GPA (4-point scale)',max:4,min:0},cgpa:{label:'CGPA (10-point scale)',max:10,min:0},
  comedk:{label:'COMEDK rank',max:10000000,min:1,rank:true},jeeMain:{label:'JEE Main rank',max:10000000,min:1,rank:true},jacDelhiGen:{label:'JEE Main CRL — JAC Delhi general gender-neutral (Delhi region)',max:10000000,min:1,rank:true},jacOutsideDelhiGen:{label:'JEE Main CRL — JAC Delhi general gender-neutral (outside Delhi)',max:10000000,min:1,rank:true},jeeAdvanced:{label:'JEE Advanced rank',max:10000000,min:1,rank:true},kcet:{label:'KCET rank',max:10000000,min:1,rank:true},mhtcet:{label:'MHT-CET percentile',max:100,min:0},neetRank:{label:'NEET UG rank',max:10000000,min:1,rank:true},neet:{label:'NEET UG marks',max:720,min:0},cuet:{label:'CUET score (subject-specific)',max:null,min:0},cat:{label:'CAT percentile',max:100,min:0},mat:{label:'MAT composite score',max:800,min:200},clat:{label:'CLAT rank',max:10000000,min:1,rank:true},nata:{label:'NATA score',max:200,min:0},gate:{label:'GATE score',max:1000,min:0},ielts:{label:'IELTS Academic overall band',max:9,min:0},toefl:{label:'TOEFL iBT (1–6 scale)',max:6,min:1},toeflLegacy:{label:'TOEFL iBT (0–120 legacy scale)',max:120,min:0},gmat:{label:'GMAT (current 205–805 scale)',max:805,min:205},greQuant:{label:'GRE quantitative score',max:170,min:130},gre:{label:'GRE combined verbal + quantitative',max:340,min:260},sat:{label:'SAT total score',max:1600,min:400},mcat:{label:'MCAT total score',max:528,min:472},pte:{label:'PTE Academic score',max:90,min:10},act:{label:'ACT composite score',max:36,min:1}
@@ -72,11 +73,18 @@ export function filterRows(rows,f){
    if(r.country!=='India'||!Number.isFinite(r.amount)){if(!f.includeUnknownFee)return false}
    else if(r.amount>budget)return false;
   }
+  if(validOrigin(f.origin)){
+   const d=distanceToRow(r,f.origin),radius=numeric(f.radius);
+   if(d===null&&f.includeUnknownDistance===false)return false;
+   if(d!==null&&radius!==null&&Number.isFinite(radius)&&radius>0&&d>radius)return false;
+  }
   const s=scoreStatus(r,f);
   if(f.onlyMatches&&!MATCHES.has(s))return false;
   if(!f.includeBelow&&['below-minimum','outside-historical','prior-cycle-below'].includes(s))return false;
   return true;
- }).sort((a,b)=>Number(MATCHES.has(scoreStatus(b,f)))-Number(MATCHES.has(scoreStatus(a,f)))||(f.sort==='fee'?(a.amount??Infinity)-(b.amount??Infinity):a.institution.localeCompare(b.institution)));
+ }).sort((a,b)=>{
+  if(f.sort==='distance'&&validOrigin(f.origin)){const da=distanceToRow(a,f.origin)??Infinity,db=distanceToRow(b,f.origin)??Infinity;if(da!==db)return da-db;}
+  return Number(MATCHES.has(scoreStatus(b,f)))-Number(MATCHES.has(scoreStatus(a,f)))||(f.sort==='fee'?(a.amount??Infinity)-(b.amount??Infinity):a.institution.localeCompare(b.institution))});
 }
 export function assembleRows(fees,ranks=[],international=[],domestic=[]){
  const index=new Map();
