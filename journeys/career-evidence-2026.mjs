@@ -1,3 +1,4 @@
+import {CAREER_OUTCOMES_2026} from './career-outcomes-2026.mjs?v=20261231-outcomes1';
 import {CAREER_PRACTICE_AFFORDABILITY_2026} from './career-practice-affordability-2026.mjs?v=20261231-affordability1';
 import {CAREER_PRACTICE_ADMISSIONS_2026} from './career-practice-admissions-2026.mjs?v=20261228-career4';
 import {CAREER_PRACTICE_ADVANCED_2026} from './career-practice-advanced-2026.mjs?v=20261228-career3';
@@ -78,7 +79,7 @@ const baselineEvidence={
   'hotel':[hsrt],'chef':[hsrt],'tourism':[hsrt]
 };
 
-export const CAREER_EVIDENCE_2026=Object.fromEntries([...new Set([...Object.keys(baselineEvidence),...Object.keys(PRACTICAL_PROGRESSION_2026),...Object.keys(CAREER_PRACTICE_NEXT_2026),...Object.keys(CAREER_PRACTICE_ADVANCED_2026),...Object.keys(CAREER_PRACTICE_ADMISSIONS_2026),...Object.keys(CAREER_PRACTICE_AFFORDABILITY_2026)])].map(id=>[id,[...(baselineEvidence[id]||[]),...(PRACTICAL_PROGRESSION_2026[id]||[]),...(CAREER_PRACTICE_NEXT_2026[id]||[]),...(CAREER_PRACTICE_ADVANCED_2026[id]||[]),...(CAREER_PRACTICE_ADMISSIONS_2026[id]||[]),...(CAREER_PRACTICE_AFFORDABILITY_2026[id]||[])]]));
+export const CAREER_EVIDENCE_2026=Object.fromEntries([...new Set([...Object.keys(baselineEvidence),...Object.keys(PRACTICAL_PROGRESSION_2026),...Object.keys(CAREER_PRACTICE_NEXT_2026),...Object.keys(CAREER_PRACTICE_ADVANCED_2026),...Object.keys(CAREER_PRACTICE_ADMISSIONS_2026),...Object.keys(CAREER_PRACTICE_AFFORDABILITY_2026),...Object.keys(CAREER_OUTCOMES_2026)])].map(id=>[id,[...(baselineEvidence[id]||[]),...(PRACTICAL_PROGRESSION_2026[id]||[]),...(CAREER_PRACTICE_NEXT_2026[id]||[]),...(CAREER_PRACTICE_ADVANCED_2026[id]||[]),...(CAREER_PRACTICE_ADMISSIONS_2026[id]||[]),...(CAREER_PRACTICE_AFFORDABILITY_2026[id]||[]),...(CAREER_OUTCOMES_2026[id]||[])]]));
 
 // Surface the financial/published-outcome evidence in the relevant actionable
 // phase, not merely in the separate evidence accordion. Keep the other phases
@@ -91,5 +92,6 @@ export function addCareerEvidenceToPhase(id,index,phase){
  for(const r of records)if(!known.has(r.url)){known.add(r.url);links.push({label:r.title,url:r.url});}
  return {...phase,steps:[...phase.steps,...records.map(r=>r.body)],links};
 }
+
 
 
