@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#133c33"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Private guidance intake · GyanSetu</title><link rel="canonical" href="https://gyansetuindia.org/intake.html"><link rel="stylesheet" href="intake.css?v=1">
+</head>
+<body>
+<main class="shell">
+<header><a href="./" class="brand"><img src="assets/gyansetu-logo.webp" width="48" height="48" alt=""><span>ज्ञानसेतू <small>GyanSetu</small></span></a><label class="language" for="language">भाषा · Language<select id="language"><option value="mr">मराठी</option><option value="hi">हिन्दी</option><option value="en" selected>English</option></select></label></header>
+<section class="intro"><h1 data-copy="title">Tell us what guidance you need</h1><p data-copy="intro">A few useful details help us understand your question and prepare practical next steps.</p><a href="guide.html" data-copy="browse">Browse existing guidance first</a></section>
+<div class="notice"><strong data-copy="privateTitle">Private by design</strong><p data-copy="privateNote">Nothing typed here is sent or saved by this page. When you are ready, copy your prepared request into the existing private form. That form handles contact and consent separately. A parent or lawful guardian should submit for under-18 learners. Do not add personal identifiers.</p></div>
+<form id="intake" autocomplete="off">
+<section class="card"><h2 data-copy="essentials">Your question</h2>
+<label for="question" data-copy="question">What exactly do you want to know? (required)</label><textarea id="question" rows="4" minlength="8" maxlength="300" required></textarea>
+<label for="outcome" data-copy="outcome">What would a useful answer help you do? (required)</label><textarea id="outcome" rows="3" minlength="5" maxlength="300" required></textarea>
+<div class="grid"><div><label for="pathway" data-copy="pathway">Pathway or topic (optional)</label><select id="pathway"><option value="unknown">Not sure</option></select></div><div><label for="stage" data-copy="stage">Current stage (optional)</label><select id="stage"></select></div></div>
+</section>
+<section class="card"><h2 data-copy="context">What should we consider?</h2><p data-copy="optional" class="muted">All fields below are optional. Share only what helps answer your question.</p>
+<label for="constraints" data-copy="constraints">Important barriers, choices or steps already tried</label><textarea id="constraints" rows="3" maxlength="240"></textarea>
+<div class="grid"><div><label for="marks" data-copy="marks">Study level, marks or exam score (no roll number)</label><input id="marks" maxlength="90"></div><div><label for="budget" data-copy="budget">Approximate education budget (not banking information)</label><input id="budget" maxlength="90"></div><div><label for="location" data-copy="location">Broad location: state or district (not exact address)</label><input id="location" maxlength="100"></div><div><label for="urgency" data-copy="urgency">How soon do you need guidance?</label><select id="urgency"></select></div><div><label for="deadline" data-copy="deadline">Known application or decision date / cycle</label><input id="deadline" maxlength="60"></div></div>
+</section>
+<section class="card"><h2 data-copy="prepare">Prepare your private request</h2><p class="muted" data-copy="safety">This is not an emergency service. For immediate danger, contact local emergency services or a trusted adult. Do not share documents, Aadhaar, account details, passwords, OTPs or full addresses.</p>
+<label class="check"><input type="checkbox" id="consent" required><span data-copy="consent">I understand that I will review and paste these details into the private form, and I will enter any required contact and consent there separately.</span></label>
+<button class="primary" type="submit" data-copy="build">Prepare request</button>
+<div id="handoff" hidden>
+<h3 data-copy="review">Review the prepared request</h3><p class="muted" data-copy="format">The format below preserves your context for review. Copy it in full and paste it in the existing private form’s “Your question” field. Select your reply language in that form too.</p><label for="prepared" data-copy="prepared">Prepared text</label><textarea id="prepared" rows="11" readonly></textarea>
+<div class="actions"><button type="button" id="copy" class="primary" data-copy="copy">Copy prepared text</button><a id="openform" class="secondary" target="_blank" rel="noopener noreferrer" href="https://docs.google.com/forms/d/e/1FAIpQLSe8-yzFHXEVbV2689N3s71jBNtrsKa7MRDZXjL33JkNeVCfKQ/viewform" data-copy="openform">Open private form</a></div>
+<p class="muted" data-copy="submitNote">This page does not submit your request or create a ticket. Submit in the private form once and wait for its confirmation.</p>
+</div>
+<p id="status" role="status" aria-live="polite"></p><button type="button" id="clear" class="secondary" data-copy="clear">Clear my answers</button>
+</section>
+</form>
+<p><a target="_blank" rel="noopener noreferrer" href="https://docs.google.com/forms/d/e/1FAIpQLSe8-yzFHXEVbV2689N3s71jBNtrsKa7MRDZXjL33JkNeVCfKQ/viewform" data-copy="direct">Prefer the existing private form? Open it directly.</a></p>
+<noscript><p>JavaScript is needed to prepare the structured request. Use the direct private form above. / संरचित विनंती तयार करण्यासाठी JavaScript आवश्यक आहे. वरील फॉर्म थेट वापरा. / संरचित अनुरोध के लिए JavaScript आवश्यक है। ऊपर दिया फ़ॉर्म सीधे खोलें।</p></noscript>
+<footer><a href="privacy.html" data-copy="privacy">Privacy policy</a><span> · </span><a href="./">GyanSetu</a></footer>
+</main><script type="module" src="intake.mjs?v=1"></script>
+</body></html>

@@ -31,7 +31,22 @@ function gsP0Triage(){
    // No phone, name, financial data or raw question is copied into logs or drafts.
    const question=form.getRange(row,5).getDisplayValue();if(!question||/\bTEST ONLY\b/i.test(question))continue;
    const langText=form.getRange(row,7).getDisplayValue();const language=/English|इंग्रजी|अंग्रेज़ी/i.test(langText)?'en':/Hindi|हिंदी|हिन्दी/i.test(langText)?'hi':'mr';
-   const plan=GS_P0.planGuidance({question,language});const now=new Date().toISOString();
+   const richer=GS_INTAKE.parseIntake(question);
+   // Structured requests are tailored cases, not an automatic answer to one short keyword.
+   // Keep legacy form questions unchanged. The actual G-column preference remains authoritative.
+   let plan=GS_P0.planGuidance({question:richer?richer.question:question,language});
+   if(richer){
+    const checks=[richer.outcome,richer.constraints,richer.marks,richer.budget,richer.location,richer.deadline].filter(Boolean).map(q=>GS_P0.planGuidance({question:q,language}));
+    const risky=[plan,...checks].filter(p=>p.escalate);
+    if(risky.length){
+     const priority=risky.find(p=>p.reasons?.some(r=>r==='safety-critical'||r==='child-safety'))||risky[0];
+     plan={...priority,profileId:plan.profileId||undefined,reasons:[...new Set(risky.flatMap(p=>p.reasons||[]))]};
+    }else{
+     const copy={mr:'तुमचा तपशीलवार प्रश्न तपासून योग्य पुढील पावले सुचवण्यासाठी नोंदवला आहे. शुल्क, पात्रता व तारखा अधिकृत माहितीवर तपासाव्या लागतील.',hi:'आपका विस्तृत अनुरोध अगले कदम सुझाने के लिए दर्ज है। शुल्क, पात्रता और तारीखों की आधिकारिक जानकारी जाँची जाएगी।',en:'Your detailed request is recorded for review and practical next steps. Fees, eligibility and deadlines need independent official verification.'};
+     plan={...plan,state:'RESEARCHING',escalate:false,reasons:[],reply:copy[language]};
+    }
+   }
+   const now=new Date().toISOString();
    if(plan.escalate&&!briefIds.has(ticketId)){
     const brief=GS_P0.exceptionBrief({ticketId,plan});
     if(brief){briefs.appendRow([ticketId,'HUMAN REQUIRED',language,brief,'',now,plan.reply,'OWNER REVIEW']);briefIds.add(ticketId);}
