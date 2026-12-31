@@ -3,6 +3,10 @@
 // admission evidence, contact enrichment, or inferring a campus relationship.
 const entry=(institution,state,aliases,source,country='India')=>({institution,state,country,aliases,source});
 export const INSTITUTION_ALIASES=[
+ entry('Punjab Engineering College, Chandigarh','Chandigarh',['PEC Chandigarh','PEC','Punjab Engineering College (Deemed to be University)'],'https://pec.ac.in/admissions/btech'),
+ entry('Sindhu Central University, Khaltse','Ladakh',['SCU','Sindhu Central University Khaltsi'],'https://sindhucu.ac.in/Contact'),
+ entry('Government College of Arts & Science, Androth','Lakshadweep',['Government College Androth','Government College of Arts & Science Andrott'],'https://ecounselling.utl.gov.in/seats/view/755'),
+ entry('Government College of Arts & Science, Kadmat','Lakshadweep',['Government College Kadmat'],'https://ecounselling.utl.gov.in/seats/view/760'),
  entry('Dr. B. R. Ambedkar Institute of Technology, Sri Vijaya Puram','Andaman and Nicobar Islands',['DBRAIT','BRAIT','Dr.B.R. Ambedkar Institute of Technology','Ambedkar Institute of Technology Port Blair'],'https://dbrait.andamannicobar.gov.in/about.aspx'),
  entry('Mahatma Gandhi Government College, Mayabunder','Andaman and Nicobar Islands',['MGGCM','MGGC Mayabunder','Mahatma Gandhi Govt. College'],'https://mggcm.and.nic.in/'),
  entry('National Institute of Fashion Technology, Daman','Dadra and Nagar Haveli and Daman and Diu',['NIFT Daman'],'https://www.nift.ac.in/contact-us/daman'),
