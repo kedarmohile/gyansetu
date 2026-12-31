@@ -367,3 +367,48 @@ test('Kerala, Bihar and West Bengal evidence separates 2027 charges, onward tuit
  assert.equal(filterRows(rows,{state:'Bihar',budget:100000,includeUnknownFee:false}).length,0);
  assert.equal(filterRows(rows,{state:'Bihar',budget:100000,includeUnknownFee:true}).length,2);
 });
+
+import {INSTITUTION_ALIASES} from '../institutions/institution-search.mjs';
+test('official institution aliases, dotted initialisms, programmes and filters combine safely',()=>{
+ const all=[...DOMESTIC_ADMISSIONS,...INTERNATIONAL];
+ const search=(query,extra={})=>filterRows(all,{query,...extra});
+ assert.equal(search('MAKAUT').length,41);
+ assert.equal(search('  M.A.K.A.U.T. Haringhata ').length,41);
+ assert.equal(search('West Bengal University of Technology').length,41);
+ assert.ok(search('MAKAUT computer science').length>0);
+ assert.ok(search('MAKAUT computer science').every(r=>/computer science/i.test(r.program)));
+ assert.equal(search('MAKAUT',{state:'Bihar'}).length,0);
+ assert.equal(search('MAKAUT',{budget:1,includeUnknownFee:false}).length,0);
+ assert.ok(search('MRU').every(r=>r.institution==='Manav Rachna University, Faridabad'));
+ assert.ok(search('MRU').length>0);
+ assert.ok(search('MIT WPU').length>0);
+ assert.deepEqual(search('MITWPU').map(r=>r.id),search('MIT-WPU').map(r=>r.id));
+ assert.ok(search('MIT WPU').every(r=>r.institution==='MIT World Peace University, Pune'));
+ assert.ok(search('MIT Bangalore').length>0);
+ assert.ok(search('MIT Bangalore').every(r=>r.institution==='Manipal Institute of Technology, Bengaluru'));
+ assert.ok(search('MIT').every(r=>!r.institution.includes('Majitar')));
+ assert.ok(search('SJU').length>0);
+ assert.deepEqual(search('St. Joseph’s University Bangalore').map(r=>r.id),search("St Joseph's University, Bengaluru").map(r=>r.id));
+ assert.ok(search('UBC',{country:'Canada'}).length>0);
+ assert.equal(search('UBC',{country:'India'}).length,0);
+ assert.ok(INSTITUTION_ALIASES.every(a=>a.source.startsWith('https://')&&a.institution&&a.state&&a.country));
+});
+test('shared acronyms do not leak to lookalike institutions or invented campuses',()=>{
+ const fees=[
+  {id:'bit-blr',code:'E019',institution:'Bangalore Institute of Technology-V V Puram, Bengaluru',state:'Karnataka'},
+  {id:'bits',institution:'Birla Institute of Technology and Science, Pilani',state:'Rajasthan'},
+  {id:'bogus',institution:'Maulana Abul Kalam Azad University of Technology (in-house), Haringhata',state:'Bihar'},
+  {id:'jigani',institution:'Ramaiah University College of Engineering-Jigani, Bangalore',state:'Karnataka'},
+  {id:'native',institution:'शिक्षण महाविद्यालय',state:'Maharashtra'},
+ ].map(r=>({...r,program:'B.Tech',amount:1000,country:'India'}));
+ const all=[...DOMESTIC_ADMISSIONS,...fees];
+ const search=query=>filterRows(all,{query});
+ assert.ok(search('BIT').some(r=>r.id==='bit-blr'));
+ assert.ok(search('BIT').some(r=>r.institution==='Birla Institute of Technology, Patna'));
+ assert.ok(!search('BIT').some(r=>r.id==='bits'));
+ assert.ok(search('BIT Patna').every(r=>r.institution==='Birla Institute of Technology, Patna'));
+ assert.ok(!search('MAKAUT').some(r=>r.id==='bogus'));
+ assert.ok(!search('RUAS').some(r=>r.id==='jigani'));
+ assert.ok(search('शिक्षण').some(r=>r.id==='native'));
+ assert.ok(search('Bangalore Institute of Technology').some(r=>r.id==='bit-blr'));
+});
