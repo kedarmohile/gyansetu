@@ -67,3 +67,34 @@ test('campus references do not claim postal centroids or assign lookalike campus
  assert.equal(pinReference('173229')?.name,'Shoolini University, Solan');assert.equal(pinReference('140413')?.name,'Chandigarh University, Gharuan, Mohali');
  for(const row of [{country:'India',state:'Uttar Pradesh',institution:'Chandigarh University'},{country:'India',state:'Punjab',institution:'Chandigarh University'},{country:'India',state:'Himachal Pradesh',institution:'Shoolini University Online'},{country:'USA',state:'Punjab',institution:'Chandigarh University, Gharuan, Mohali'}])assert.equal(campusPoint(row),null);
 });
+
+
+test('six official metro campus points and one exact Goa alias cover their 74 programme observations',()=>{
+ const groups=[
+  ['Daulat Ram College, Delhi','Delhi',17,'110007',28.6881826,77.2057117],
+  ['Deen Dayal Upadhyaya College, Delhi','Delhi',15,'110078',28.605602,77.037462],
+  ['M.D. Shah Mahila College, Mumbai','Maharashtra',14,'400064',19.190806,72.842170],
+  ['M.S. Ramaiah College of Arts, Science and Commerce, Bengaluru','Karnataka',14,'560054',13.031844,77.565902],
+  ['Appasaheb Jedhe Arts, Commerce & Science College, Pune','Maharashtra',7,'411002',18.507315,73.856425],
+  ['Manipal Institute of Technology, Manipal','Karnataka',1,'576104',13.352031,74.793832],
+  ['St. Xavier’s College, Mapusa','Goa',6,'403507',15.597961,73.808095]
+ ];
+ for(const [institution,state,count,pin,lat,lon] of groups){
+  const group=DOMESTIC_ADMISSIONS.filter(r=>r.institution===institution&&r.state===state);
+  assert.equal(group.length,count,institution);
+  for(const row of group){
+   const point=campusPoint(row);assert(point,row.id);
+   assert.equal(point.state,state);assert.equal(point.pin,pin);assert.equal(point.lat,lat);assert.equal(point.lon,lon);
+   assert(point.source.startsWith('https://'));assert.equal(distanceToRow(row,point),0);
+   assert.equal(campusPoint({...row,country:'USA'}),null);
+   assert.equal(campusPoint({...row,state:'Odisha'}),null);
+   assert.equal(campusPoint({...row,institution:institution+' other campus'}),null);
+  }
+ }
+ assert.equal(pinReference('110078'),null,'Dwarka PIN is shared with NSUT');
+ assert.equal(pinReference('560054'),null,'Ramaiah PIN is shared with the medical college');
+ assert.equal(pinReference('411002')?.name,'Appasaheb Jedhe Arts, Commerce & Science College, Pune');
+ assert.notEqual(campusPoint({country:'India',state:'Delhi',institution:'Netaji Subhas University of Technology (NSUT)'}),campusPoint({country:'India',state:'Delhi',institution:'Deen Dayal Upadhyaya College, Delhi'}));
+ assert.equal(campusPoint({country:'India',state:'Karnataka',institution:'Manipal Institute of Technology, Bengaluru'}),null);
+ assert.equal(campusPoint({country:'India',state:'Maharashtra',institution:'HSNC University, Mumbai (campus varies by programme)'}),null);
+});
