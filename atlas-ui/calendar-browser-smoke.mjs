@@ -9,8 +9,12 @@ try{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url+'?lang=en');
   await page.locator('.cal-card').first().waitFor();
-  assert.equal(await page.locator('.cal-card').count(),88);
+  assert.equal(await page.locator('.cal-card').count(),89);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await page.locator('#category').selectOption('school');
+  await page.locator('#type').selectOption('submission');
+  assert.equal(await page.locator('.cal-card').count(),1);
+  assert.match(await page.locator('.cal-card').innerText(),/School Innovation Marathon/);
   await page.locator('#category').selectOption('scholarships');
   await page.locator('#type').selectOption('application');
   assert.equal(await page.locator('.cal-card').count(),6);
