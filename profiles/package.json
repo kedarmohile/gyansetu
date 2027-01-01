@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "node --test profile.test.mjs",
+    "test": "node --test profile.test.mjs account-deletion.test.mjs",
     "build": "esbuild --bundle --minify --legal-comments=linked --platform=browser --format=esm --target=es2022 --outfile=vendor/supabase.mjs node_modules/@supabase/supabase-js/dist/index.mjs"
   },
   "keywords": [],
