@@ -1,3 +1,4 @@
+import {CAREER_JAN_FIELDWORK_2027} from './career-jan-fieldwork-2027.mjs?v=20270101-field1';
 import {CAREER_JAN_OPPORTUNITIES_2027} from './career-jan-opportunities-2027.mjs?v=20270101-jan1';
 import {CAREER_PRACTICAL_FEES_2027} from './career-practical-fees-2027.mjs?v=20270101-practical3';
 import {CAREER_EXAM_RESOURCES_2027} from './career-exam-resources-2027.mjs?v=20270101-exams2';
@@ -87,7 +88,7 @@ const baselineEvidence={
   'hotel':[hsrt],'chef':[hsrt],'tourism':[hsrt]
 };
 
-export const CAREER_EVIDENCE_2026=Object.fromEntries([...new Set([...Object.keys(baselineEvidence),...Object.keys(PRACTICAL_PROGRESSION_2026),...Object.keys(CAREER_PRACTICE_NEXT_2026),...Object.keys(CAREER_PRACTICE_ADVANCED_2026),...Object.keys(CAREER_PRACTICE_ADMISSIONS_2026),...Object.keys(CAREER_PRACTICE_AFFORDABILITY_2026),...Object.keys(CAREER_OUTCOMES_2026),...Object.keys(CAREER_FIRST_JOB_2026),...Object.keys(CAREER_OPPORTUNITIES_2026),...Object.keys(CAREER_AFFORDABILITY_PROVIDERS_2027),...Object.keys(CAREER_PROGRESSION_EVIDENCE_2027),...Object.keys(CAREER_ACTION_EVIDENCE_2027),...Object.keys(CAREER_EXAM_RESOURCES_2027),...Object.keys(CAREER_PRACTICAL_FEES_2027),...Object.keys(CAREER_JAN_OPPORTUNITIES_2027)])].map(id=>[id,[...(baselineEvidence[id]||[]),...(PRACTICAL_PROGRESSION_2026[id]||[]),...(CAREER_PRACTICE_NEXT_2026[id]||[]),...(CAREER_PRACTICE_ADVANCED_2026[id]||[]),...(CAREER_PRACTICE_ADMISSIONS_2026[id]||[]),...(CAREER_PRACTICE_AFFORDABILITY_2026[id]||[]),...(CAREER_OUTCOMES_2026[id]||[]),...(CAREER_FIRST_JOB_2026[id]||[]),...(CAREER_OPPORTUNITIES_2026[id]||[]),...(CAREER_AFFORDABILITY_PROVIDERS_2027[id]||[]),...(CAREER_PROGRESSION_EVIDENCE_2027[id]||[]),...(CAREER_ACTION_EVIDENCE_2027[id]||[]),...(CAREER_EXAM_RESOURCES_2027[id]||[]),...(CAREER_PRACTICAL_FEES_2027[id]||[]),...(CAREER_JAN_OPPORTUNITIES_2027[id]||[])]]));
+export const CAREER_EVIDENCE_2026=Object.fromEntries([...new Set([...Object.keys(baselineEvidence),...Object.keys(PRACTICAL_PROGRESSION_2026),...Object.keys(CAREER_PRACTICE_NEXT_2026),...Object.keys(CAREER_PRACTICE_ADVANCED_2026),...Object.keys(CAREER_PRACTICE_ADMISSIONS_2026),...Object.keys(CAREER_PRACTICE_AFFORDABILITY_2026),...Object.keys(CAREER_OUTCOMES_2026),...Object.keys(CAREER_FIRST_JOB_2026),...Object.keys(CAREER_OPPORTUNITIES_2026),...Object.keys(CAREER_AFFORDABILITY_PROVIDERS_2027),...Object.keys(CAREER_PROGRESSION_EVIDENCE_2027),...Object.keys(CAREER_ACTION_EVIDENCE_2027),...Object.keys(CAREER_EXAM_RESOURCES_2027),...Object.keys(CAREER_PRACTICAL_FEES_2027),...Object.keys(CAREER_JAN_OPPORTUNITIES_2027),...Object.keys(CAREER_JAN_FIELDWORK_2027)])].map(id=>[id,[...(baselineEvidence[id]||[]),...(PRACTICAL_PROGRESSION_2026[id]||[]),...(CAREER_PRACTICE_NEXT_2026[id]||[]),...(CAREER_PRACTICE_ADVANCED_2026[id]||[]),...(CAREER_PRACTICE_ADMISSIONS_2026[id]||[]),...(CAREER_PRACTICE_AFFORDABILITY_2026[id]||[]),...(CAREER_OUTCOMES_2026[id]||[]),...(CAREER_FIRST_JOB_2026[id]||[]),...(CAREER_OPPORTUNITIES_2026[id]||[]),...(CAREER_AFFORDABILITY_PROVIDERS_2027[id]||[]),...(CAREER_PROGRESSION_EVIDENCE_2027[id]||[]),...(CAREER_ACTION_EVIDENCE_2027[id]||[]),...(CAREER_EXAM_RESOURCES_2027[id]||[]),...(CAREER_PRACTICAL_FEES_2027[id]||[]),...(CAREER_JAN_OPPORTUNITIES_2027[id]||[]),...(CAREER_JAN_FIELDWORK_2027[id]||[])]]));
 
 // Surface the financial/published-outcome evidence in the relevant actionable
 // phase, not merely in the separate evidence accordion. Keep the other phases
@@ -100,5 +101,3 @@ export function addCareerEvidenceToPhase(id,index,phase){
  for(const r of records)if(!known.has(r.url)){known.add(r.url);links.push({label:r.title,url:r.url});}
  return {...phase,steps:[...phase.steps,...records.map(r=>r.body)],links};
 }
-
-
