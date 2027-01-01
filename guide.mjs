@@ -1,4 +1,4 @@
-import {createVoiceSearch} from './voice-search.mjs?v=voice2';
+import {createVoiceSearch} from './voice-search.mjs?v=voice3';
 import {GROUPS,PROFILES,routeQuery,profileAnswer} from './knowledge/browser-search.mjs?v=20270101-language6';
 import {buildPreviewTree,pathForNode,pathwayCount,contentId,buildTree} from './knowledge/tree.mjs?v=taxonomy1';
 import {roadmapFor} from './knowledge/roadmaps.mjs';
