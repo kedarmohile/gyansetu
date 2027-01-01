@@ -485,6 +485,22 @@ function gsP0Install(){
  if(!exists)ScriptApp.newTrigger('gsP0Triage').timeBased().everyMinutes(10).create();
  gsP0Triage();
 }
+// A valid ticket must have exactly one canonical row reference; even a noncanonical
+// numeric alias is a potential collision. Never pick the first duplicate.
+function gsP0UniqueIntakeMap_(index,lastRow){
+ const ids=new Map(),rows=new Map(),unique=new Map();
+ for(const [ticket,raw] of index){
+  ids.set(ticket,(ids.get(ticket)||0)+1);
+  const row=Number(raw);
+  if(Number.isSafeInteger(row)&&row>=2&&row<=lastRow)rows.set(row,(rows.get(row)||0)+1);
+ }
+ for(const [ticket,raw] of index){
+  const row=Number(raw);
+  if(/^GS-[A-Z0-9-]{4,64}$/.test(ticket)&&/^[1-9]\d*$/.test(raw)&&
+   Number.isSafeInteger(row)&&row>=2&&row<=lastRow&&ids.get(ticket)===1&&rows.get(row)===1)unique.set(ticket,row);
+ }
+ return unique;
+}
 function gsP0Triage(){
  const lock=LockService.getScriptLock();if(!lock.tryLock(5000))return;
  try{
@@ -502,9 +518,9 @@ function gsP0Triage(){
   const existing=new Set(updates.getLastRow()>1?updates.getRange(2,1,updates.getLastRow()-1,1).getDisplayValues().flat():[]);
   const briefIds=new Set(briefs.getLastRow()>1?briefs.getRange(2,1,briefs.getLastRow()-1,1).getDisplayValues().flat():[]);
   const index=tickets.getRange(2,1,n-1,2).getDisplayValues();let count=0;
-  for(const [ticketId,intakeText] of index){
-   if(count>=30)break;if(!/^GS-[A-Z0-9-]{4,64}$/.test(ticketId)||existing.has(ticketId))continue;
-   const row=Number(intakeText);if(!Number.isInteger(row)||row<2||row>f)continue;
+  const unique=gsP0UniqueIntakeMap_(index,f);
+  for(const [ticketId,row] of unique){
+   if(count>=30)break;if(existing.has(ticketId))continue;
    // No phone, name, financial data or raw question is copied into logs or drafts.
    const question=form.getRange(row,5).getDisplayValue();if(!question||/\bTEST ONLY\b/i.test(question))continue;
    const langText=form.getRange(row,7).getDisplayValue();const language=/English|इंग्रजी|अंग्रेज़ी/i.test(langText)?'en':/Hindi|हिंदी|हिन्दी/i.test(langText)?'hi':'mr';
@@ -547,15 +563,24 @@ function gsP0ConfigureAlerts(){
 }
 // Select uniquely registered unresolved cases whose private brief is ready.
 // Exclusions are owner-maintained test ticket IDs; do not infer from applicant text.
-function gsP0PendingAlerts_(briefRows,caseRows,excluded,alreadyMarked){
+function gsP0PendingAlerts_(briefRows,caseRows,excluded,alreadyMarked,privateFileReady,eligible){
+ if(typeof privateFileReady!=='function'||typeof eligible?.has!=='function')return [];
  const cases=new Map(),counts=new Map();
- for(const [ticket,status] of caseRows){cases.set(ticket,cases.has(ticket)?null:status);}
+ for(const row of caseRows){const [ticket]=row;cases.set(ticket,cases.has(ticket)?null:row);}
  for(const [ticket] of briefRows){counts.set(ticket,(counts.get(ticket)||0)+1);}
- return briefRows.filter(([ticket,status,language,brief,link])=>
-  /^GS-[A-Z0-9-]{4,64}$/.test(ticket)&&counts.get(ticket)===1&&
-  status==='HUMAN REQUIRED'&&cases.get(ticket)==='HUMAN REQUIRED'&&
+ const candidates=briefRows.filter(([ticket,status,language,brief,link])=>
+  /^GS-[A-Z0-9-]{4,64}$/.test(ticket)&&eligible.has(ticket)&&counts.get(ticket)===1&&
+  status==='HUMAN REQUIRED'&&cases.get(ticket)?.[1]==='HUMAN REQUIRED'&&
   Boolean(brief)&&Boolean(link)&&!excluded.has(ticket)&&!alreadyMarked(ticket)
- ).slice(0,50);
+ );
+ // Bound Drive checks; a large invalid queue requires owner review.
+ const pending=[];
+ for(const row of candidates.slice(0,100)){
+  const [ticket,,language,,link]=row;
+  if(privateFileReady(ticket,language,link,cases.get(ticket)))pending.push(row);
+  if(pending.length===50)break;
+ }
+ return pending;
 }
 function gsP0AlertExceptions(){
  const lock=LockService.getScriptLock();if(!lock.tryLock(5000))return;
@@ -564,10 +589,15 @@ function gsP0AlertExceptions(){
   const ss=SpreadsheetApp.openById(id),s=ss.getSheetByName('Pending Briefs');if(!s||s.getLastRow()<2)return;
   if(JSON.stringify(s.getRange('A1:E1').getDisplayValues()[0])!==JSON.stringify(['Confirmed ticket ID','Status','Reply language','Problem brief (.md)','Private file link']))throw Error('Schema mismatch');
   const cases=ss.getSheetByName('Case Updates');if(!cases||cases.getLastRow()<2)return;
-  if(JSON.stringify(cases.getRange('A1:B1').getDisplayValues()[0])!==JSON.stringify(['Ticket ID','Status']))throw Error('Schema mismatch');
-  if(s.getLastRow()>10000||cases.getLastRow()>10000)throw Error('Capacity review required');
+  if(JSON.stringify(cases.getRange('A1:D1').getDisplayValues()[0])!==JSON.stringify(['Ticket ID','Status','Resolution route','Escalation reason']))throw Error('Schema mismatch');
+  const tickets=ss.getSheetByName('Tickets'),form=ss.getSheetByName('Form Responses 1');
+  if(!tickets||!form||tickets.getLastRow()<2||form.getLastRow()<2)return;
+  if(JSON.stringify(tickets.getRange('A1:B1').getDisplayValues()[0])!==JSON.stringify(['Ticket ID','Intake row']))throw Error('Schema mismatch');
+  if([s,cases,tickets,form].some(x=>x.getLastRow()>10000))throw Error('Capacity review required');
+  const eligible=gsP0UniqueIntakeMap_(tickets.getRange(2,1,tickets.getLastRow()-1,2).getDisplayValues(),form.getLastRow());
   const excluded=new Set((props.getProperty('GS_TEST_TICKET_IDS')||'').split(',').map(x=>x.trim()).filter(Boolean));
-  const pending=gsP0PendingAlerts_(s.getRange(2,1,s.getLastRow()-1,5).getDisplayValues(),cases.getRange(2,1,cases.getLastRow()-1,2).getDisplayValues(),excluded,ticket=>Boolean(props.getProperty('GS_ALERT_'+ticket)));
+  if(typeof gsP0MarkdownReady_!=='function')return;
+  const pending=gsP0PendingAlerts_(s.getRange(2,1,s.getLastRow()-1,5).getDisplayValues(),cases.getRange(2,1,cases.getLastRow()-1,4).getDisplayValues(),excluded,ticket=>Boolean(props.getProperty('GS_ALERT_'+ticket)),gsP0MarkdownReady_,eligible);
   if(!pending.length)return;
   const marks={};for(const [ticket] of pending)marks['GS_ALERT_'+ticket]='SENDING';props.setProperties(marks,false);
   // If a send fails or times out, retain SENDING rather than risk duplicate email.
