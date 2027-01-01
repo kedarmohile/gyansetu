@@ -1,0 +1,59 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {NORTHERN_FEE_ADMISSIONS as rows} from '../institutions/northern-fees-2027.mjs';
+import {DOMESTIC_ADMISSIONS} from '../institutions/domestic-admissions.mjs';
+import {scoreStatus,filterRows,STREAMS} from '../institutions/explorer-core.mjs';
+import {details} from '../institutions/institution-contacts.mjs';
+const get=id=>rows.find(r=>r.id===id);
+const sh=rows.filter(r=>r.state==='Himachal Pradesh');
+const cu=rows.filter(r=>r.state==='Punjab');
+test('159 distinct 2027–28 fee records with 148 Himachal Pradesh and 11 Punjab observations, no programme duplication',()=>{
+ assert.equal(rows.length,159);
+ assert.equal(sh.length,148);
+ assert.equal(cu.length,11);
+ assert.ok(rows.every(r=>r.year==='2027–28'&&r.amount>0&&r.streams.length&&r.streams.every(s=>s in STREAMS)&&r.source.startsWith('https://')&&r.additionalSources.every(s=>s.url.startsWith('https://'))&&DOMESTIC_ADMISSIONS.some(x=>x.id===r.id)));
+ assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
+ assert.equal(sh.filter(r=>r.program==='PhD Management').length,1);
+ assert.ok(!rows.some(r=>/Melbourne/.test(r.program)));
+});
+test('Shoolini fees use non-domicile base, separate alternate domicile and refundable security',()=>{
+ for(const r of sh){
+  const c=r.components;
+  assert.equal(r.amount,2*c.semesterFee+c.refundableAcademicSecurity);
+  assert.equal(c.hpJkFirstYearAcademic,2*c.hpJkSemesterFee+c.refundableAcademicSecurity);
+  assert.match(r.note,/5% annually/);
+ }
+ assert.equal(get('shoolini-2027-b-com-hons').amount,176000);
+ assert.equal(get('shoolini-2027-b-com-hons').components.hpJkFirstYearAcademic,151000);
+ assert.equal(get('shoolini-2027-b-tech-cse').amount,288000);
+ assert.equal(get('shoolini-2027-mba-finance').amount,506000);
+ assert.ok(sh.filter(r=>/LEET/.test(r.program)).every(r=>r.requirements.length===0&&/lateral-entry/.test(r.note)));
+});
+test('Chandigarh annualization excludes fees with unverified timing',()=>{
+ for(const r of cu)assert.equal(r.amount,2*r.components.semesterFee);
+ assert.equal(get('cuchd-2027-bcom').amount,179800);
+ assert.equal(get('cuchd-2027-be-cse').amount,330000);
+ assert.equal(get('cuchd-2027-be-cse').components.uniformFeeListed,2500);
+ assert.equal(get('cuchd-2027-travel').amount,125000);
+ assert.ok(cu.every(r=>/no award is assumed/.test(r.note)));
+});
+test('Actual score rule only matches verified applicable threshold; other scores remain unknown or incomplete',()=>{
+ assert.equal(scoreStatus(get('shoolini-2027-b-com-hons'),{exam:'board',score:50}),'minimum-met');
+ assert.equal(scoreStatus(get('shoolini-2027-bba-general'),{exam:'board',score:54}),'below-minimum');
+ assert.equal(scoreStatus(get('shoolini-2027-b-pharmacy'),{exam:'pcb',score:65}),'minimum-met');
+ assert.equal(scoreStatus(get('shoolini-2027-bsc-hons-agriculture'),{exam:'board',score:90}),'unknown');
+ assert.equal(scoreStatus(get('cuchd-2027-bsc-cs'),{exam:'board',score:90}),'incomplete');
+ assert.equal(scoreStatus(get('cuchd-2027-bcom'),{exam:'board',score:50}),'minimum-met');
+ assert.equal(scoreStatus(get('cuchd-2027-bcom'),{exam:'cat',score:99}),'unknown');
+ assert.equal(scoreStatus(get('cuchd-2027-be-cse'),{exam:'board',score:95}),'unknown');
+ assert.ok(filterRows(rows,{state:'Punjab',budget:150000,includeUnknownFee:false}).every(r=>r.amount<=150000));
+ assert.ok(filterRows(rows,{state:'Himachal Pradesh',exam:'board',score:55,onlyMatches:true}).every(r=>scoreStatus(r,{exam:'board',score:55})==='minimum-met'));
+});
+test('official admissions contacts independently match both campuses; wrong state must not borrow a phone',()=>{
+ const a=details(sh[0].institution,sh[0].state);
+ assert.equal(a.email,'admissions@shooliniuniversity.com'); assert.match(a.address,/173229/); assert.match(a.phone,/^\+91/);
+ const b=details(cu[0].institution,cu[0].state);
+ assert.equal(b.email,'admissions@cumail.in'); assert.match(b.address,/140413/); assert.match(b.map,/google.com\/maps/);
+ assert.equal(details('Chandigarh University','Uttar Pradesh').phone,'');
+ assert.equal(details('Shoolini University','Punjab').email,'');
+});
