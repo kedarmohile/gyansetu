@@ -61,15 +61,14 @@ function gsP0BuildIntakeContexts(){
   // Only use an explicitly configured dedicated owner-private destination folder (never the existing briefs folder).
   if(folderId){folder=DriveApp.getFolderById(folderId);gsP0IntakePrivate_(folder);}
   const index=tickets.getRange(2,1,tickets.getLastRow()-1,2).getDisplayValues(),statuses=cases.getRange(2,1,cases.getLastRow()-1,2).getDisplayValues();
-  const countIds=new Map(),states=new Map();
-  for(const [ticket] of index)countIds.set(ticket,(countIds.get(ticket)||0)+1);
+  const unique=gsP0UniqueIntakeMap_(index,form.getLastRow()),states=new Map();
   for(const [ticket,state] of statuses)states.set(ticket,states.has(ticket)?null:state);
   const done=new Set(context.getLastRow()>1?context.getRange(2,1,context.getLastRow()-1,1).getDisplayValues().flat():[]);
   let count=0;
-  for(const [ticket,rowText] of index){
+  for(const [ticket,row] of unique){
    if(count>=20)break;
-   const row=Number(rowText),state=states.get(ticket);
-   if(!/^GS-[A-Z0-9-]{4,64}$/.test(ticket)||countIds.get(ticket)!==1||done.has(ticket)||!Number.isInteger(row)||row<2||row>form.getLastRow()||!['RESEARCHING','HUMAN REQUIRED'].includes(state))continue;
+   const state=states.get(ticket);
+   if(done.has(ticket)||!['RESEARCHING','HUMAN REQUIRED'].includes(state))continue;
    const raw=form.getRange(row,5).getDisplayValue();if(/\bTEST ONLY\b/i.test(raw))continue;
    const data=GS_INTAKE.parseIntake(raw);if(!data)continue;
    const langText=form.getRange(row,7).getDisplayValue();const language=/English|इंग्रजी|अंग्रेज़ी/i.test(langText)?'en':/Hindi|हिंदी|हिन्दी/i.test(langText)?'hi':'mr';
