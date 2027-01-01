@@ -88,3 +88,11 @@ test('resource routes ignore identifying query text and retain review priority',
  assert.equal(browserRouteQuery('bank details for college finder').mode,'review');
  assert.notEqual(browserRouteQuery('fee calculator '+ 'x'.repeat(301)).mode,'direct');
 });
+
+
+test('learner application calendar wording routes to the existing public resource',()=>{
+ for(const q of ['application calendar','college application calendar','admissions calendar','opportunity calendar','अर्ज दिनदर्शिका','अर्जाचे वेळापत्रक','आवेदन कैलेंडर','प्रवेश आवेदन कैलेंडर']){
+  const r=browserRouteQuery(q);assert.equal(r.mode,'direct',q);assert.equal(r.journey.href,'opportunities.html',q);assert(!JSON.stringify(r).includes(q));
+ }
+ assert.equal(browserRouteQuery('bank details application calendar').mode,'review');
+});
