@@ -617,6 +617,18 @@ class FeeSourceTests(unittest.TestCase):
         wrapped[0] = wrapped[0].replace('Total Fee (1st Semester)   ', 'Total Fee\n   ').replace('61255   60215   125955   125955   65345   69610', '61255   60215   125955   125955   65345   69610\n(1st Semester)').replace('Total for each subsequent semester   ', 'Total for each\nsubsequent semester\n   ')
         wrapped[4] = wrapped[4].replace('Total for each subsequent semester   ', 'Total for each\nsubsequent\n   ').replace('23065   38385   38385   20345   20345   31175   35440', '23065   38385   38385   20345   20345   31175   35440\nsemester')
         self.assertEqual(m.pau_table_rows(wrapped), m.pau_baseline())
+        # Real Community Science layout: amounts share the middle label line.
+        middle = pages.copy()
+        middle[4] = middle[4].replace('Total for each subsequent semester   23065   38385   38385   20345   20345   31175   35440',
+                                      'Total for each\nsubsequent                      23,065    38,385    38,385    20,345    20,345    31,175    35,440\nsemester')
+        self.assertEqual(m.pau_table_rows(middle), m.pau_baseline())
+        for bad in (
+                middle[4].replace('semester', 'Unrelated charge\nsemester'),
+                middle[4].replace('Total for each', 'Total for all'),
+                middle[4] + '\nTotal for each subsequent semester   23065   38385   38385   20345   20345   31175   35440',
+                middle[4].replace('Total Fee (1st Semester)', 'Total Fee')):
+            with self.assertRaises(m.InvalidSource):
+                m.pau_table_rows([*middle[:4], bad])
         observed = m.pau_table_rows(pages)
         self.assertEqual(observed, m.pau_baseline())
         self.assertEqual(m.compare_pau(observed)['status'], 'unchanged')
@@ -656,6 +668,7 @@ class FeeSourceTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
 
 
 
