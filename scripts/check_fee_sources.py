@@ -89,7 +89,26 @@ CU_DYNAMIC_ROWS = (
     ('ba-llb','legal-studies/ba-llb-integrated.php','BL201','BA + LLB (Hons) - Integrated',122000,5,True),
     ('travel','hotel-management-and-tourism/bsc-travel-and-tourism-management.php','HM205','B.Sc. Travel & Tourism Management',62500,4,True),
     ('airport','hotel-management-and-tourism/bsc-airline-and-airport-management.php','HM207','B.Sc. Airlines and Airport Management',69900,4,True),
+    ('digital-film', 'animation-and-multimedia/bsc-digital-film-making.php', 'AN205', 'B.Sc. (Digital Film Making)', 89000, 4, True),
+    ('mba-ai', 'apex-management/mba-data-science-and-artificial-intelligence.php', 'MB309', 'MBA Data Science and Artificial Intelligence', 194900, 2, True),
+    ('mba-healthcare', 'apex-management/mba-healthcare-and-life-sciences.php', 'MB312', 'MBA Healthcare and Hospital Management', 189900, 2, True),
+    ('mba-digital-marketing', 'apex-management/mba-master-of-business-digital-marketing.php', 'MB307', 'MBA Digital Marketing', 189900, 2, True),
+    ('optometry', 'applied-health-sciences/bachelor-of-optometry.php', 'BO201', 'Bachelor of Optometry', 72500, 5, True),
+    ('physiotherapy', 'applied-health-sciences/bachelor-of-physiotherapy.php', 'PT201', 'Bachelor of Physiotherapy', 97500, 5, True),
+    ('medical-laboratory', 'applied-health-sciences/bsc-in-mlt.php', 'BM202', 'Bachelor of Medical Laboratory Science', 79500, 4, True),
+    ('nutrition-dietetics', 'applied-health-sciences/bsc-nutrition-dietetics.php', 'ND202', 'Bachelor of Nutrition and Dietetics', 79500, 4, True),
+    ('msc-data-sciences', 'basic-sciences/msc-data-sciences.php', 'MT304', 'M.Sc. Data Sciences', 74500, 2, True),
+    ('bsc-medical', 'biosciences/bsc-medical.php', 'BS206', 'B.Sc. Medical (Hons./Hons. with Research)', 50000, 4, True),
+    ('msc-microbiology', 'biotechnology/msc-industrial-microbiology.php', 'BT303', 'M.Sc. Microbiology', 69500, 2, True),
+    ('mca-data-science', 'computing/mca-data-science.php', 'MC309', 'MCA (Data Science)', 101500, 2, True),
+    ('design-fashion', 'design/bachelor-of-design-fashion.php', 'BD203', 'Bachelor of Design - Fashion', 119500, 4, True),
+    ('design-interior', 'design/bachelor-of-design-interior.php', 'BD204', 'Bachelor of Design - Interior', 119500, 4, True),
+    ('design-product-industrial', 'design/bachelor-of-design.php', 'BD205', 'Bachelor of Design - Product & Industrial Design', 119500, 4, True),
+    ('be-cse-ai', 'engineering/be-cse-artificial-intelligence.php', 'CS235', 'B.E. (Hons) CSE (Artificial Intelligence) in collaboration with Microsoft Engineering', 192500, 4, True),
+    ('culinary', 'hotel-management-and-tourism/bsc-culinary-arts.php', 'HM209', 'B.Sc. Culinary Sciences', 112500, 4, True),
+    ('mba-business-analytics', 'ibm/mba-business-analytics.php', 'MB302', 'MBA Business Analytics (In association with IBM)', 199900, 2, True),
 )
+CU_UNIFORM_FEES = {'HM209':6050}
 CU_BASE = 'https://www.cuchd.in/'
 
 
@@ -1888,7 +1907,7 @@ def review_cu_dynamic(getter, detail_getter=fetch_cu_detail):
             cu_dynamic_page(getter(source),code,title)
             observed=cu_dynamic_values(detail_getter(code,source),duration,extras)
             baseline=dict(semesterFee=fee,annualProgrammeFee=fee*2,
-                          **(dict(examinationFeeListed=2500,securityListed=2000,uniformFeeListed=2850) if extras else {}))
+                          **(dict(examinationFeeListed=2500,securityListed=2000,uniformFeeListed=CU_UNIFORM_FEES.get(code,2850)) if extras else {}))
             result.update(compare_curated_html(observed,baseline,'cuchd-2027-'+id,
                 'Rolling official public programme details, matched to locked code on current CUCET 2027 page. Two semesters annualized; separately published charges compared only where explicitly included in GyanSetu. No scholarship, eligibility or other living costs certified.',result['academicYear']))
         except (InvalidSource,OSError,ValueError,KeyError,TypeError,UnicodeError) as exc:
@@ -1906,7 +1925,7 @@ def run(output, getter=fetch_source):
     report = {'observedAt': now.isoformat(), 'academicYear': YEAR, 'notes': [
         'Read-only comparison with live public endpoints; no production mutation or eligibility assurance.',
         'Candidate is staged for manual verification before publication; never an automatically approved current fee.',
-        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees MAKAUT 2026-onward in-house fees PAU 2026–27 college schedules Ramaiah 2027–28 UG fee modals and SP Pune, Xavier Mapusa, Jedhe Pune and M.D. Shah Mumbai 2026–27 fee schedules; plus MIT ACSC and Dhempe dated west-coast fees and ten SJCC first-year board-route fee schedules and 148 Shoolini UG/PG/PhD semester rates and CU B.E. CSE plus ten locked public programme detail endpoints; other providers and new-cycle source discovery remain unimplemented.'
+        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees MAKAUT 2026-onward in-house fees PAU 2026–27 college schedules Ramaiah 2027–28 UG fee modals and SP Pune, Xavier Mapusa, Jedhe Pune and M.D. Shah Mumbai 2026–27 fee schedules; plus MIT ACSC and Dhempe dated west-coast fees and ten SJCC first-year board-route fee schedules and 148 Shoolini UG/PG/PhD semester rates and CU B.E. CSE plus 28 locked public programme detail endpoints; other providers and new-cycle source discovery remain unimplemented.'
     ], 'sources': {}}
     for id, source, snapshot in [('fra-engineering', FRA, FRA_SNAPSHOT), ('comedk-round1-pdf', COMEDK, COMEDK_SNAPSHOT)]:
         result = {'source': source, 'baseline': snapshot}

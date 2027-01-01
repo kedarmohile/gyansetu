@@ -7,10 +7,10 @@ import {details} from '../institutions/institution-contacts.mjs';
 const get=id=>rows.find(r=>r.id===id);
 const sh=rows.filter(r=>r.state==='Himachal Pradesh');
 const cu=rows.filter(r=>r.state==='Punjab');
-test('159 distinct 2027–28 fee records with 148 Himachal Pradesh and 11 Punjab observations, no programme duplication',()=>{
- assert.equal(rows.length,159);
+test('177 distinct 2027–28 fee records with 148 Himachal Pradesh and 29 Punjab observations, no programme duplication',()=>{
+ assert.equal(rows.length,177);
  assert.equal(sh.length,148);
- assert.equal(cu.length,11);
+ assert.equal(cu.length,29);
  assert.ok(rows.every(r=>r.year==='2027–28'&&r.amount>0&&r.streams.length&&r.streams.every(s=>s in STREAMS)&&r.source.startsWith('https://')&&r.additionalSources.every(s=>s.url.startsWith('https://'))&&DOMESTIC_ADMISSIONS.some(x=>x.id===r.id)));
  assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
  assert.equal(sh.filter(r=>r.program==='PhD Management').length,1);
@@ -59,8 +59,8 @@ test('official admissions contacts independently match both campuses; wrong stat
 });
 
 import {campusPoint,pinReference,distanceToRow} from '../institutions/campus-distance.mjs';
-test('159 current northern programme fee observations map only to their physical campus',()=>{
- assert.equal(rows.length,159);
+test('177 current northern programme fee observations map only to their physical campus',()=>{
+ assert.equal(rows.length,177);
  for(const row of rows){const point=campusPoint(row);assert(point,row.id);assert.equal(point.name,row.institution);assert.equal(point.state,row.state);assert(point.postalSource.startsWith('https://'));assert.equal(distanceToRow(row,point),0);}
 });
 test('campus references do not claim postal centroids or assign lookalike campuses',()=>{
@@ -124,4 +124,18 @@ test('six named campus points expand 34 previously unlocated programmes without 
  assert.match(origin.name,/entrance/);
  assert.equal(campusPoint({country:'India',institution:'Manipur Institute of Technology, Takyelpat',state:'Manipur'}),null);
  assert.equal(campusPoint({country:'India',institution:'CHRIST University, Bangalore Kengeri Campus',state:'Karnataka'}),null);
+});
+
+test('new source-backed Chandigarh programme observations preserve fees, duration and conservative score handling',()=>{
+ assert.equal(get('cuchd-2027-culinary').components.uniformFeeListed,6050);
+ assert.equal(get('cuchd-2027-culinary').amount,225000);
+ assert.equal(get('cuchd-2027-mba-business-analytics').amount,399800);
+ assert.equal(get('cuchd-2027-be-cse-ai').amount,385000);
+ assert.equal(scoreStatus(get('cuchd-2027-mca-data-science'),{exam:'gradPercent',score:55}),'incomplete');
+ assert.equal(scoreStatus(get('cuchd-2027-be-cse-ai'),{exam:'board',score:70}),'incomplete');
+ assert.equal(scoreStatus(get('cuchd-2027-physiotherapy'),{exam:'board',score:80}),'unknown');
+ assert.equal(scoreStatus(get('cuchd-2027-medical-laboratory'),{exam:'board',score:80}),'unknown');
+ assert.match(get('cuchd-2027-optometry').note,/medical officer/);
+ assert.match(get('cuchd-2027-physiotherapy').note,/40%/);
+ assert.match(get('cuchd-2027-bsc-medical').note,/not an MBBS/);
 });
