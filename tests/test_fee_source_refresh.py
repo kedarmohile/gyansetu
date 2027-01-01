@@ -203,7 +203,7 @@ class FeeSourceTests(unittest.TestCase):
             def blocked(_):
                 raise TimeoutError()
             report = m.run(path, blocked)
-            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 46)
+            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 64)
             self.assertFalse((path / 'fra-candidate.json').exists())
             self.assertTrue((path / 'report.json').exists())
 
@@ -1001,39 +1001,39 @@ semester examination fees separate; deposits are refundable
                 f'<script src="{prefix}assets/js/programdetails2.0.js?v={version}"></script>').encode()
 
     @staticmethod
-    def cu_details_fixture(fee, duration):
+    def cu_details_fixture(fee, duration, uniform=2850):
         rows = [m.CU_CSE_HEADER, ['Semester Fee', f'{fee}/- INR', f'{duration}.0 Years'],
                 m.CU_CSE_EXTRA_HEADER, ['Examination Fee','2500/- INR'],
-                ['Security','2000/- INR'], ['Uniform Fee','2850/- INR']]
+                ['Security','2000/- INR'], ['Uniform Fee',f'{uniform}/- INR']]
         fragment = '<form id="ctl00"><div class="program_details"><p>Example eligibility</p><table>' + ''.join(
             '<tr>'+''.join('<td>'+html.escape(str(x))+'</td>' for x in r)+'</tr>' for r in rows
         ) + '</table></div></form>'
         return json.dumps({'d':fragment}).encode()
 
-    def test_cu_dynamic_all_ten_match_published_rows(self):
+    def test_cu_dynamic_all_28_match_published_rows(self):
         script = "import {NORTHERN_FEE_ADMISSIONS as d} from './institutions/northern-fees-2027.mjs'; console.log(JSON.stringify(d));"
         data = json.loads(subprocess.check_output(['node','--input-type=module','-e',script], cwd=Path(__file__).resolve().parents[1]))
         data = {r['id']:r for r in data}
         pages, details = {}, {}
-        self.assertEqual(len(m.CU_DYNAMIC_ROWS),10)
+        self.assertEqual(len(m.CU_DYNAMIC_ROWS),28)
         for slug,path,code,title,fee,duration,extras in m.CU_DYNAMIC_ROWS:
             source=m.CU_BASE+path
             version='2.71' if code in ('BP201','BL201') else '2.72'
             prefix='../' if code in ('BB201','BP201','BL201','HM205','HM207') else m.CU_BASE
             pages[source]=self.cu_page_fixture(code,title,version,prefix)
-            details[code]=self.cu_details_fixture(fee,duration)
+            details[code]=self.cu_details_fixture(fee,duration,m.CU_UNIFORM_FEES.get(code,2850))
             row=data['cuchd-2027-'+slug]
             self.assertEqual(row['source'],source)
             self.assertEqual(row['amount'],fee*2)
             self.assertEqual(row['components'],m.cu_dynamic_values(details[code],duration,extras))
         report=m.review_cu_dynamic(pages.__getitem__, lambda code,source:details[code])
-        self.assertEqual(len(report),10)
+        self.assertEqual(len(report),28)
         self.assertTrue(all(row['status']=='unchanged' and row['publishedIds'][0] in data for row in report.values()))
         details['BC203']=self.cu_details_fixture(65500,4)
         report=m.review_cu_dynamic(pages.__getitem__, lambda code,source:details[code])
         self.assertEqual(report['cuchd-2027-bsc-cs-fees']['status'],'drift-review')
         self.assertEqual(report['cuchd-2027-bsc-cs-fees']['observed']['annualProgrammeFee'],131000)
-        self.assertEqual(sum(row['status']=='unchanged' for row in report.values()),9)
+        self.assertEqual(sum(row['status']=='unchanged' for row in report.values()),27)
 
     def test_cu_dynamic_wrong_scope_fails_before_request(self):
         slug,path,code,title,fee,duration,extras=m.CU_DYNAMIC_ROWS[0]
@@ -1071,12 +1071,12 @@ semester examination fees separate; deposits are refundable
             if code=='BC203':
                 raise TimeoutError('example upstream outage')
             row=next(r for r in m.CU_DYNAMIC_ROWS if r[2]==code)
-            return self.cu_details_fixture(row[4],row[5])
+            return self.cu_details_fixture(row[4],row[5],m.CU_UNIFORM_FEES.get(code,2850))
         report=m.review_cu_dynamic(pages.__getitem__, source_failure)
         failure=report['cuchd-2027-bsc-cs-fees']
         self.assertEqual(failure['status'],'unavailable')
         self.assertNotIn('observed',failure)
-        self.assertEqual(sum(row['status']=='unchanged' for row in report.values()),9)
+        self.assertEqual(sum(row['status']=='unchanged' for row in report.values()),27)
 
     def test_cu_public_request_only_fixed_lookup_and_bounded_response(self):
         slug,path,code,title,fee,duration,extras=m.CU_DYNAMIC_ROWS[0]
