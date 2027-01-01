@@ -1,3 +1,4 @@
+import {WEST_COAST_FEE_ADMISSIONS} from './west-coast-fees-2027.mjs?v=1';
 import {SOUTHERN_FEE_ADMISSIONS} from './southern-fees-2027.mjs?v=2';
 import {REGIONAL_FEE_ADMISSIONS} from './regional-fees-2027.mjs?v=2';
 import {METRO_ADMISSIONS} from "./metro-admissions-2027.mjs?v=1";
@@ -55,7 +56,7 @@ const mahe=(campus,institution)=>({
  note:'Recognized Class XII pass with Physics, Mathematics and English compulsory; Chemistry is one permitted optional subject, among others. For this PCM route the aggregate applies only to Physics, Mathematics and Chemistry. MET merit uses exam performance plus board marks; verify current intake, branch and entrance rules.'
 });
 export const DOMESTIC_ADMISSIONS=Object.freeze([
- ...SOUTHERN_FEE_ADMISSIONS,...REGIONAL_FEE_ADMISSIONS,...METRO_ADMISSIONS,...AGRICULTURAL_ADMISSIONS,...FINAL_UT_ADMISSIONS,...ISLANDS_DAMAN_ADMISSIONS,...PUDUCHERRY_ADMISSIONS,...TRIPURA_KASHMIR_ADMISSIONS,...NORTHEAST_ADMISSIONS,...ARUNACHAL_ADMISSIONS,...KERALA_BIHAR_BENGAL_ADMISSIONS,...HARYANA_MEGHALAYA_ADMISSIONS,...CENTRAL_NORTH_ADMISSIONS,...GUJARAT_ADMISSIONS,...CENTRAL_ADMISSIONS,...EAST_ADMISSIONS,...NEXT_INTAKE_ADMISSIONS,...NATIONAL_ADMISSIONS,...JAC_ADMISSIONS,...REGIONAL_ADMISSIONS,...EXPANDED_ADMISSIONS,...SOUTHWEST_ADMISSIONS,
+ ...WEST_COAST_FEE_ADMISSIONS,...SOUTHERN_FEE_ADMISSIONS,...REGIONAL_FEE_ADMISSIONS,...METRO_ADMISSIONS,...AGRICULTURAL_ADMISSIONS,...FINAL_UT_ADMISSIONS,...ISLANDS_DAMAN_ADMISSIONS,...PUDUCHERRY_ADMISSIONS,...TRIPURA_KASHMIR_ADMISSIONS,...NORTHEAST_ADMISSIONS,...ARUNACHAL_ADMISSIONS,...KERALA_BIHAR_BENGAL_ADMISSIONS,...HARYANA_MEGHALAYA_ADMISSIONS,...CENTRAL_NORTH_ADMISSIONS,...GUJARAT_ADMISSIONS,...CENTRAL_ADMISSIONS,...EAST_ADMISSIONS,...NEXT_INTAKE_ADMISSIONS,...NATIONAL_ADMISSIONS,...JAC_ADMISSIONS,...REGIONAL_ADMISSIONS,...EXPANDED_ADMISSIONS,...SOUTHWEST_ADMISSIONS,
  ...Object.keys(vitCampuses).flatMap(campus=>[
   vit(campus,'cse-pcm','B.Tech Computer Science and Engineering',pcm(60,{mathematics:50}),' PCM/PCMB candidates use the MPCEA entrance combination.'),
   vit(campus,'ece-pcm','B.Tech Electronics and Communication Engineering',pcm(60,{mathematics:50}),' PCM/PCMB candidates use the MPCEA entrance combination.')
