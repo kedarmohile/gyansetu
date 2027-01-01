@@ -51,3 +51,15 @@ export function sessionFence() {
   clear(){subject=null;generation++;},
  };
 }
+
+
+// Consent is bound to this exact account and UI session generation, not URL,
+// OAuth callback, local storage, or a previous account's checkbox.
+export function adultConsentFence() {
+ let consent=null;
+ return {
+  confirm(ticket,checked){ if(checked!==true||!ticket?.subject||!Number.isSafeInteger(ticket.generation))return false; consent={subject:ticket.subject,generation:ticket.generation};return true;},
+  permits(ticket){return Boolean(consent&&ticket?.subject===consent.subject&&ticket.generation===consent.generation);},
+  clear(){consent=null;},
+ };
+}
