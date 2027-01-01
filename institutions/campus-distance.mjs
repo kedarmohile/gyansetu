@@ -7,6 +7,16 @@ const kjuProgrammeSource="https://kristujayanti.edu.in/programmes/?campus=centra
 // Use the programme directory's campus assignments, not a blanket university-name match.
 const scope=(institution,source,programs)=>Object.freeze({institution,source,programs:Object.freeze(programs)});
 export const CAMPUS_POINTS=Object.freeze([
+ // More explicit campuses, using campus geotags, institution AISHE and named research survey locations.
+ point('The ICFAI University, Mizoram, Aizawl','Mizoram','796025',23.80064,92.72789,'https://www.iumizoram.edu.in/Events/A6NQanF7KZ541dGlY836fvf1cGwIsHdMf2509ZP1Og%3D.pdf#page=2',[],'https://www.iumizoram.edu.in/contact-us'),
+ // T-1 in Manipur University's researchers' published survey is the Canchipur campus entrance.
+ // The teaching institute has had a separate Takyelpat site; do not apply this point to that campus.
+ point('Manipur University Canchipur campus entrance (MIT)','Manipur','795003',24.7507,93.9336,'https://neptjournal.com/upload-images/%284%29B-3850.pdf#page=3',['Manipur Institute of Technology, Manipur University, Canchipur'],'https://mitimphal.manipuruniv.ac.in/'),
+ point('Sharda University, Greater Noida','Uttar Pradesh','201310',28.47384,77.484725,'https://www.sharda.ac.in/iqac/attachments/unsdg/SDG13.pdf#page=32',[],'https://www.sharda.ac.in/Contacts/'),
+ point('V. M. Salgaocar College of Law, Panaji','Goa','403002',15.482287,73.811517,'https://vmslaw.edu.in/wp-content/uploads/2025/04/C-30825-DCF_2023-24.pdf#page=2',[],'https://vmslaw.edu.in/contact-us/'),
+ // Primary published campus field study; coordinates refer to BIT Mesra's Patna off-campus, not Ranchi.
+ point('Birla Institute of Technology, Patna','Bihar','800014',25.5956,85.0860,'https://www.afjbs.com/uploads/paper/e09df7ae644a612262222bbac6c2251e.pdf#page=3',[],'https://bitmesra.ac.in/bitpatna'),
+ point('CHRIST University, Bangalore Central Campus','Karnataka','560029',12.933743,77.606527,'https://christuniversity.in/uploads/activities/Report%20of%20Department%20Fest%20Jeevotsav_20250319050348.pdf#page=14',[],'https://christuniversity.in/bangalore-central-campus'),
  // Institution-submitted AISHE and statutory disclosures, and signed geotagged campus evidence.
  point('Daulat Ram College, Delhi','Delhi','110007',28.6881826,77.2057117,'https://www.dr.du.ac.in/sites/default/files/2025-03/C-6367-DCF_2021-22.pdf#page=2',[],'https://www.dr.du.ac.in/contact-us'),
  // The current Dwarka campus rather than the former location; 110078 is shared with NSUT.
@@ -212,6 +222,7 @@ export function distanceKm(a,b){
 }
 export function distanceToRow(row,origin){return distanceKm(origin,campusPoint(row))}
 export function distanceLabel(km){return km===null?'Campus coordinates unavailable':(km<1?'Less than 1':Math.round(km).toLocaleString('en-IN'))+' km · approximate straight-line distance'}
+
 
 
 
