@@ -898,16 +898,18 @@ def pau_table_rows(pages):
                     starts = [i for i, line in enumerate(lines) if re.fullmatch(parts[0], line.strip(), re.I)]
                     if len(starts) == 1:
                         j = starts[0]
-                        # Exact two-part label, with one intervening or immediately
-                        # following numeric line. Blank lines are insignificant.
-                        following = [line.strip() for line in lines[j+1:j+5] if line.strip()]
+                        # Exact contiguous label and one numeric line; the
+                        # Community Science table splits "subsequent semester"
+                        # across two lines. Do not skip any unrelated text.
+                        following = [line.strip() for line in lines[j+1:j+7] if line.strip()]
                         number_line = r'(?:[0-9][0-9,]*[ \t]+)*[0-9][0-9,]*'
-                        if len(following) >= 2:
-                            a, b = following[:2]
-                            if re.fullmatch(number_line, a) and re.fullmatch(parts[1], b, re.I):
-                                matches = [a]
-                            elif re.fullmatch(parts[1], a, re.I) and re.fullmatch(number_line, b):
-                                matches = [b]
+                        for count in (2, 3):
+                            segment = following[:count]
+                            numeric = [line for line in segment if re.fullmatch(number_line, line)]
+                            label_rest = ' '.join(line for line in segment if not re.fullmatch(number_line, line))
+                            if len(numeric) == 1 and re.fullmatch(parts[1], label_rest, re.I):
+                                matches = numeric
+                                break
                 if len(matches) != 1:
                     raise InvalidSource(f'PAU page {idx} fee row missing or ambiguous: ' + key)
             values = tuple(parse_number(n) for n in matches[0].split())
