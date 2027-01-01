@@ -73,11 +73,11 @@ export const LEARNER_ALIASES = {
 };
 // Detailed engineering routes are distinct journey pages, not generic guide profiles.
 export const DIRECT_JOURNEYS={
- 'computer-science':['computer science engineering','software engineer','software engineering','cse branch'],
- 'civil-engineering':['civil engineer','civil branch','civil engineering'],
- 'mechanical-engineering':['mechanical engineer','mechanical branch','mechanical engineering'],
- 'electronics-engineering':['electronics engineer','ece branch','electronics engineering'],
- 'ai-data-science':['data scientist','data science','ai engineering','machine learning']
+ 'computer-science':['computer science engineering','software engineer','software engineering','cse branch','cse','computer engineering','computer science','comp sci','संगणक अभियांत्रिकी','संगणकशास्त्र','कंप्यूटर विज्ञान','कंप्यूटर इंजीनियरिंग','कॉम्प्युटर इंजिनिअरिंग','computer abhiyantriki'],
+ 'civil-engineering':['civil engineer','civil branch','civil engineering','civil engg','sivil engineering','स्थापत्य अभियांत्रिकी','सिव्हिल इंजिनिअरिंग','सिविल इंजीनियरिंग','civil abhiyantriki'],
+ 'mechanical-engineering':['mechanical engineer','mechanical branch','mechanical engineering','mechanical engg','mech engineering','यांत्रिक अभियांत्रिकी','मेकॅनिकल इंजिनिअरिंग','मैकेनिकल इंजीनियरिंग'],
+ 'electronics-engineering':['electronics engineer','ece branch','electronics engineering','electronics and communication','electronics engg','ece','इलेक्ट्रॉनिक्स अभियांत्रिकी','इलेक्ट्रॉनिक्स इंजीनियरिंग','ईसीई'],
+ 'ai-data-science':['data scientist','data science','ai engineering','machine learning','artificial intelligence engineering','ai and data science','डेटा सायन्स','डेटा साइंस','कृत्रिम बुद्धिमत्ता अभियांत्रिकी']
 };
 
 export const DIRECT_LABELS={
