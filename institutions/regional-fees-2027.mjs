@@ -97,5 +97,59 @@ const ramaiah=[
  ['bcom-fintech','B.Com. Financial Technology',business,160000,180000,120000,120000,null,'The fee modal states both 50% plus Accountancy and 40% aggregate. Confirm the actual threshold; score filtering is not available for this programme.',true],
  ['bca-data','B.C.A. Data Science',cs,175000,205000,150000,150000,null,'Fee modal is present but has no link in the current main programme catalogue. Confirm that this programme is accepting applications; score filtering is not available until confirmed.',true]
 ].map(([slug,program,streams,amount,outside,second,third,min,conditions,partial])=>({...ramaiahBase,id:'ramaiah-asc-2027-'+slug,program,streams,amount,requirements:min===null?[]:[{exam:'board',min,...(partial?{partial:true}:{})}],note:ramaiahBase.note+' '+conditions,components:{firstYearAcademic:amount,nonKarnatakaFirstYearAcademic:outside,publishedSecondYearAcademic:second,publishedThirdYearAcademic:third,applicationProcessingFee:1200}}));
-export const REGIONAL_FEE_ADMISSIONS=Object.freeze([...drc,...ddu,...sp,...jedhe,...md,...goa,...ramaiah]);
+
+const jncSource="https://www.jyotinivas.org/fee-structure.php";
+const jncApply="https://www.jyotinivas.org/apply-now.php";
+const jncDegrees=[
+ ["bvoc-banking", "B.Voc Banking & Finance", ["business", "skills"], "B.VOC – Banking & Finance", 102840, 115380, 125380, 142620, 162480],
+ ["bcom-travel", "B.Com Travel Management", ["business", "hospitality"], "B.COM [TM]", 118030, 132130, 142130, 177330, 202210],
+ ["bcom", "B.Com", ["business"], "B.COM", 128030, 142300, 152300, 188520, 213810],
+ ["bcom-logistics", "B.Com Logistics & Supply Chain Management", ["business"], "B.COM [LSCM]", 124770, 138950, 148950, 184880, 210050],
+ ["bcom-bda", "B.Com Business Data Analytics", ["business"], "B.COM [BDA]", 161590, 178550, 188550, 195160, 219000],
+ ["bba", "BBA", ["business"], "BBA", 165190, 182950, 192950, 250310, 275900],
+ ["ba-hecos", "BA History, Economics, Sociology", ["arts"], "History, Economics, Sociology (HECOS)", 78130, 95750, 105750, 124340, 151350],
+ ["ba-hengs", "BA History, English Literature, Sociology", ["arts"], "History, English Literature, Sociology (HENGS)", 78140, 95760, 105760, 123910, 152030],
+ ["ba-pecos", "BA Psychology, Economics, Sociology", ["arts"], "Psychology, Economics, Sociology (PECOS)", 79680, 97300, 107300, 125440, 152080],
+ ["ba-pengs", "BA Psychology, English Literature, Sociology", ["arts"], "Psychology, English Literature, Sociology (PENGS)", 80530, 98150, 108150, 126710, 152750],
+ ["ba-cep", "BA Communication English, English Literature, Psychology", ["arts"], "Communication English, English Literature, Psychology (CEP)", 120350, 137780, 147780, 161390, 194070],
+ ["ba-pjce", "BA Psychology, Journalism, Communicative English", ["arts"], "Psychology, Journalism, Communicative English (PJCE)", 120350, 137780, 147780, 161390, 194070],
+ ["ba-htj", "BA History, Travel & Tourism, Journalism", ["arts", "hospitality"], "History, Travel & Tourism, Journalism (HTJ)", 101960, 119420, 129420, 142810, 169540],
+ ["ba-jeoe", "BA Journalism, Economics, English Literature", ["arts"], "Journalism, Economics, English Literature (JEOE)", 101960, 119420, 129420, 142810, 169540],
+ ["ba-espa", "BA Economics, Sociology, Public Administration", ["arts"], "Economics, Sociology, Public Administration (ESPA)", 118460, 135890, 145890, 159320, 186120],
+ ["ba-english", "BA English Literature (Single Major)", ["arts"], "B.A – English Literature (Single Major)", 101950, 119410, 129410, 142800, 169140],
+ ["ba-visual", "BA Visual Communication (Single Major)", ["arts"], "B.A – Visual Communication (Single Major)", 120070, 137490, 147490, 161100, 193790],
+ ["bvoc-vp", "B.Voc Visual Communication & Performing Arts", ["arts", "skills"], "B.VOC – VP (VISCOM)", 99240, 115490, 125490, 138990, 160440],
+ ["bsc-pcm", "B.Sc Physics, Chemistry, Mathematics", ["sciences"], "Physics, Chemistry, Mathematics (PCM)", 76130, 96130, 106130, 126750, 152020],
+ ["bsc-pme", "B.Sc Physics, Mathematics, Electronics", ["sciences"], "Physics, Mathematics, Electronics (PME)", 76130, 96130, 106130, 126750, 152020],
+ ["bsc-pmcs", "B.Sc Physics, Mathematics, Computer Science", ["sciences", "engineering"], "Physics, Mathematics, Computer Science (PMCs)", 109600, 127180, 137180, 154060, 179720],
+ ["bsc-mecs", "B.Sc Mathematics, Electronics, Computer Science", ["sciences", "engineering"], "Mathematics, Electronics, Computer Science (MECs)", 109600, 127180, 137180, 154060, 179720],
+ ["bsc-pjcs", "B.Sc Psychology, Journalism, Computer Science", ["sciences", "arts", "engineering"], "Psychology, Journalism, Computer Science (PJCs)", 126370, 143800, 153800, 167320, 194770],
+ ["bsc-psychology", "B.Sc Psychology (Single Major)", ["sciences", "arts"], "B.Sc – Psychology (Single Major)", 130710, 148160, 158160, 171630, 204470],
+ ["bca", "BCA", ["sciences", "engineering"], "BCA", 178830, 196420, 206420, 291070, 313300],
+ ["bca-ds", "BCA Data Science", ["sciences", "engineering"], "BCA – DS", 184480, 202070, 212070, 296720, 318950],
+ ["bsc-cbz", "B.Sc Chemistry, Botany, Zoology", ["sciences"], "Chemistry, Botany, Zoology (CBZ)", 76130, 96130, 106130, 126750, 152020],
+ ["bsc-bcz", "B.Sc Biotechnology, Chemistry, Zoology", ["sciences"], "Biotechnology, Chemistry, Zoology (BCZ)", 156780, 178980, 188980, 220700, 228200],
+ ["bsc-bcb", "B.Sc Biotechnology, Chemistry, Botany", ["sciences"], "Biotechnology, Chemistry, Botany (BCB)", 156780, 178980, 188980, 220700, 228200],
+ ["bsc-bcg", "B.Sc Biotechnology, Chemistry, Genetics", ["sciences"], "Biotechnology, Chemistry, Genetics (BCG)", 166380, 200600, 210600, 241920, 250080],
+ ["bsc-bbg", "B.Sc Biotechnology, Biochemistry, Genetics", ["sciences"], "Biotechnology, Biochemistry, Genetics (BBG)", 166380, 200600, 210600, 241920, 250080],
+ ["bsc-bzp", "B.Sc Botany, Zoology, Psychology", ["sciences"], "Botany, Zoolgy, Psychology (BZP)", 101210, 118120, 128120, 135160, 143200]
+];
+const jncPaths={"bvoc-banking": "bvocbf", "bcom-travel": "bcomtm", "bcom": "bcom", "bcom-logistics": "bcomlscm", "bcom-bda": "bcombda", "bba": "bba", "ba-hecos": "hecos", "ba-hengs": "hengs", "ba-pecos": "pecos", "ba-pengs": "pengs", "ba-cep": "cep", "ba-pjce": "pjce", "ba-htj": "htj", "ba-jeoe": "jeoe", "ba-espa": "espa", "ba-english": "el", "ba-visual": "vc", "bvoc-vp": "vp", "bsc-pcm": "pcm", "bsc-pme": "pme", "bsc-pmcs": "pmc", "bsc-mecs": "mec", "bsc-pjcs": "pjcs", "bsc-psychology": "py", "bca": "bca", "bca-ds": "bcads", "bsc-cbz": "cbz", "bsc-bcz": "bcz", "bsc-bcb": "bcb", "bsc-bcg": "bcg", "bsc-bbg": "bbg", "bsc-bzp": "bzp"};
+const jncRules={
+ bcom:['programme-bcom.php','Commerce with Business Studies and Accountancy or equivalent; official programme page lists 60% minimum. Verify board/category-specific conditions.'],
+ bba:['programme-bba.php','Recognized XII / PU or equivalent; official programme page lists 60%, while the published prospectus specifies a higher outside-Karnataka cutoff. Confirm the applicable board/category before applying.'],
+ bca:['programme-bca.php','Recognized XII / PU or equivalent including Computer Science or Mathematics; official programme page lists 60%. Verify applicable board/category conditions.'],
+ 'bca-ds':['programme-bcads.php','Recognized XII / PU or equivalent including Computer Science or Mathematics; official programme page lists 60%. Verify applicable board/category conditions.']
+};
+const jnc=jncDegrees.map(([slug,program,streams,sourceLabel,karnatakaPu,karnatakaOtherBoard,outsideKarnataka,nri,foreign])=>{
+ const rule=jncRules[slug],components={firstYearAcademic:outsideKarnataka,karnatakaPuFirstYearAcademic:karnatakaPu,karnatakaOtherBoardFirstYearAcademic:karnatakaOtherBoard,nriFirstYearAcademic:nri,foreignFirstYearAcademic:foreign};
+ const additionalSources=[{url:jncApply,label:'Official programme admissions, documents and application'},{url:'https://www.jyotinivas.org/degree-admission-in-bangalore-2026.php',label:'Official college and programme overview (2026)'}];
+ additionalSources.push({url:'https://www.jyotinivas.org/programme-'+jncPaths[slug]+'.php',label:'Official programme-specific details and curriculum'});
+ if(slug==='bba')additionalSources.push({url:'https://www.jyotinivas.org/style/pdf/prospectus26.pdf#page=14',label:'Published prospectus – compare board-specific scope before applying'});
+ return {id:'jnc-bengaluru-2027-'+slug,institution:'Jyoti Nivas College Autonomous, Bengaluru',state:'Karnataka',country:'India',program,streams,year:'2027–28',source:jncSource,route:'Women’s undergraduate college · outside-Karnataka board fee route',kind:'Official first-year academic fee, outside-Karnataka board category; alternate board schedules separate',amount:outsideKarnataka,components,
+  requirements:rule?[{exam:'board',min:60,partial:true,qualifier:rule[1]}]:[],
+  note:'Women’s college. Main comparison uses the published outside-Karnataka board amount; Karnataka PU and other boards studying in Karnataka are separate alternatives, not charges to add. NRI/foreign rates are separate. Published fee table label: '+sourceLabel+'. Only first-year academic fees observed; later years, transport, hostel, meals, books and any optional language/professional-course charges are not included. '+(rule?rule[1]+' ':'No programme-specific numeric threshold verified; use official admissions to confirm the exact subject/board/category rules. ')+'The college may require entrance assessment or interview. Confirm applicable fee, admission and documents before paying.',additionalSources};
+});
+
+export const REGIONAL_FEE_ADMISSIONS=Object.freeze([...drc,...ddu,...sp,...jedhe,...md,...goa,...ramaiah,...jnc]);
 
