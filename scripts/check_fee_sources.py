@@ -46,8 +46,32 @@ DHEMPE_BASE = 'https://dhempecollege.edu.in/wp-content/uploads/2026/03/'
 DHEMPE_BA = DHEMPE_BASE + 'Dhempe_FYBA_Fee-Structure1.pdf'
 DHEMPE_BSC = DHEMPE_BASE + 'Dhempe_FYBSC_Fee-Structure-2026-27.pdf'
 DHEMPE_BIOTECH = DHEMPE_BASE + 'Dhempe_-FYBIOTECH_Fee-Structure-2026-27.pdf'
+SJCC_BASE='https://www.sjcc.edu.in/'
+SJCC_ROWS=(
+    ('bcom','bcom_admission_procedure.php','B.Com (Bachelor of Commerce)',110000,147000,265000,339000),
+    ('bcom-logistics','bcom_admission_bpm.php','B.Com (Industry Integrated - Logistics and Supply Chain Management)',130000,167000,285000,359000),
+    ('bcom-fintech','bcom-fintech.php','B.Com (FinTech)',160000,197000,315000,389000),
+    ('bcom-ca','bcom_admission_ca.php','B.Com (Accounting and Taxation) — CA Integrated',155000,192000,310000,384000),
+    ('bcom-strategic','bcom-strategicfinance.php','B.Com (Strategic Finance - US CMA Integrated)',210000,247000,365000,439000),
+    ('bcom-analytics','bcom_admission_analytics.php','B.Com (Analytics)',210000,247000,365000,439000),
+    ('bcom-international','bcom_admission_international.php','B.Com ( International Accounting & Finance - ACCA Integrated)',225000,262000,380000,454000),
+    ('bba','bba_admission_procedure.php','BBA (Bachelor of Business Administration)',210000,247000,365000,439000),
+    ('bba-professional','bba_admission_professional.php','BBA ( Finance & Accountancy - CIMA Integrated)',295000,332000,450000,524000),
+    ('ba-media','ba_english_admission_procedure.php','BA (English, Psychology & Media Studies)',110000,147000,265000,339000),
+)
+SJCC_EXTRA={
+    'bcom-ca': (('ICAI registration & CA Foundation exam fee','As per ICAI notification'),),
+    'bcom-strategic': (('US-IMA registration, study materials & LMS access (approx., subject to change)','20,000'),
+                       ('Payable towards MILES Education (approx., subject to change)','50,000')),
+    'bcom-analytics': (('Analytics programme registration (approx.)','10,000'),),
+    'bcom-international': (('ACCA registration (approx.)','2,500'),),
+    'bba-professional': (('CIMA registration & exam fee (approx., subject to change)','90,000'),),
+}
+SJCC_HEADER=['Year','Karnataka PU Board','Other State/CBSE/ISC','International Boards/NRI','Foreign Nationals']
+
+
 YEAR = '2026-27'
-URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, PAU, PAU_PROSPECTUS, RAMAIAH, SP_PUNE, GOA_XAVIER, JEDHE, MD_SHAH, MIT_ACSC, DHEMPE_BA, DHEMPE_BSC, DHEMPE_BIOTECH, *FRA_HEALTH_SOURCES.values()}
+URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, PAU, PAU_PROSPECTUS, RAMAIAH, SP_PUNE, GOA_XAVIER, JEDHE, MD_SHAH, MIT_ACSC, DHEMPE_BA, DHEMPE_BSC, DHEMPE_BIOTECH, *(SJCC_BASE+path for _,path,*_ in SJCC_ROWS), *FRA_HEALTH_SOURCES.values()}
 COMEDK_ALIASES = {COMEDK.replace('https://comedk.org/', f'https://{host}/') for host in ('comedk.org', 'www.comedk.org', 'mail.comedk.org')}
 IMU_ALIASES = [{url.replace('https://www.imu.edu.in/', 'https://imu.edu.in/'), url.replace('https://imu.edu.in/', 'https://www.imu.edu.in/')} for url in (IMU, IMU_REVISED)]
 NALSAR_ALIASES = [{url, url.replace('https://nalsar.ac.in/', 'https://www.nalsar.ac.in/')} for url in (NALSAR, NALSAR_COPY)]
@@ -1509,6 +1533,93 @@ def compare_west(observed,kind,prefix,scope):
             'observedRows':len(observed),'changed':changed,'publishedIds':[prefix+s for s in baseline],'scope':scope}
 
 
+class FeeHeadingTable(FeeTable):
+    def __init__(self):
+        super().__init__()
+        self.heading=None
+        self.headings=[]
+
+    def handle_starttag(self,tag,attrs):
+        super().handle_starttag(tag,attrs)
+        if tag=='h1' and not self.hidden:
+            self.heading=[]
+
+    def handle_endtag(self,tag):
+        if tag=='h1' and self.heading is not None:
+            self.headings.append(clean(' '.join(self.heading)))
+            self.heading=None
+        super().handle_endtag(tag)
+
+    def handle_data(self,data):
+        super().handle_data(data)
+        if not self.hidden and self.heading is not None:
+            self.heading.append(data)
+
+
+def sjcc_values(registration,local,other,nri,foreign):
+    return dict(firstYearAcademic=local+registration,programmeFee=local,admissionRegistration=registration,
+                otherBoardFirstYearAcademic=other+registration,
+                internationalBoardNriFirstYearAcademic=nri+registration,foreignFirstYearAcademic=foreign+registration)
+
+
+def sjcc_amounts(raw,slug,title):
+    p=FeeHeadingTable()
+    p.feed(raw.decode('utf-8',errors='strict'))
+    visible=clean(' '.join(p.visible))
+    if p.headings!=[title] or "St. Joseph's College of Commerce (Autonomous)" not in visible:
+        raise InvalidSource('SJCC institution or programme identity changed')
+    block=source_block(visible,r'Fee Structure Admission Registration fee',r'Application Procedure')
+    registrations=re.findall(r'^(?:\s*\(Non-Refundable\): Rs\.\s*('+INR_TOKEN+
+                             r')|\s*:\s*₹('+INR_TOKEN+r')\s*\(non-refundable\))',block,re.I)
+    if len(registrations)!=1:
+        raise InvalidSource('SJCC nonrefundable registration scope changed')
+    reg=parse_number(next(x for x in registrations[0] if x))
+    if not reg or p.rows.count(SJCC_HEADER)!=1:
+        raise InvalidSource('SJCC registration or board header changed')
+    position=p.rows.index(SJCC_HEADER)
+    rows=p.rows[position+1:position+4]
+    if len(rows)!=3 or any(len(r)!=5 for r in rows) or [r[0] for r in rows]!=['1st year (2027–28)','2nd year (2028–29, approx.)','3rd year (2029–30, approx.)']:
+        raise InvalidSource('SJCC fee cycle or year labels changed')
+    flatten=lambda rows:clean(' '.join(' '.join(r) for r in rows)).replace(' ','')
+    if flatten([SJCC_HEADER,*rows]) not in block.replace(' ',''):
+        raise InvalidSource('SJCC fee table outside labelled section')
+    values=[parse_number(x) for x in rows[0][1:]]
+    if min(values)<=0:
+        raise InvalidSource('SJCC nonpositive programme fee')
+    if 'additional fees (if applicable)' not in block.lower():
+        raise InvalidSource('SJCC fee exclusions section missing')
+    # All published programme-specific external charges and exclusions must still
+    # have the claimed labels and values. They never enter first-year academic total.
+    extras=SJCC_EXTRA.get(slug,())
+    if any(list(r) not in p.rows or flatten([r]) not in block.replace(' ','') for r in extras):
+        raise InvalidSource('SJCC external fee amount or scope changed')
+    if len(p.rows)<=position+6 or p.rows[position+4][0]!='Particulars':
+        raise InvalidSource('SJCC separate additional fee table missing')
+    expected=[['Two-wheeler parking (per annum)','6,500'],['Additional English / second language (per annum)','12,000'],*map(list,extras)]
+    if p.rows[position+5:position+5+len(expected)]!=expected or not block.replace(' ','').endswith(flatten(expected)):
+        raise InvalidSource('SJCC optional or professional charge schedule changed')
+    return sjcc_values(reg,*values)
+
+
+def review_sjcc(getter):
+    from concurrent.futures import ThreadPoolExecutor
+    def review(row):
+        slug,path,title,*fees=row
+        source=SJCC_BASE+path
+        result={'source':source,'baseline':'institutions/west-coast-fees-2027.mjs','academicYear':'2027-28'}
+        try:
+            observed=sjcc_amounts(getter(source),slug,title)
+            result.update(compare_curated_html(observed,sjcc_values(5000,*fees),'sjcc-2027-'+slug,
+                '2027–28 first-year academic programme fee and nonrefundable admission registration, separate board/foreign routes; excluded application, optional language, parking, living and external professional charges; no later-year projections or admission eligibility certified.',
+                '2027-28'))
+        except (InvalidSource,OSError,ValueError,KeyError,TypeError,UnicodeError) as exc:
+            result['status'],result['reason']=safe_error(exc)
+        return 'sjcc-2027-'+slug+'-fees',result
+    # Bound concurrent official page requests; source statuses independent.
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        return dict(pool.map(review,SJCC_ROWS))
+
+
 def run(output, getter=fetch_source):
     output.mkdir(parents=True, exist_ok=True)
     # A failed run must never leave a prior candidate appearing fresh.
@@ -1517,7 +1628,7 @@ def run(output, getter=fetch_source):
     report = {'observedAt': now.isoformat(), 'academicYear': YEAR, 'notes': [
         'Read-only comparison with live public endpoints; no production mutation or eligibility assurance.',
         'Candidate is staged for manual verification before publication; never an automatically approved current fee.',
-        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees MAKAUT 2026-onward in-house fees PAU 2026–27 college schedules Ramaiah 2027–28 UG fee modals and SP Pune, Xavier Mapusa, Jedhe Pune and M.D. Shah Mumbai 2026–27 fee schedules; plus MIT ACSC and Dhempe dated west-coast fees; other providers and new-cycle source discovery remain unimplemented.'
+        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees MAKAUT 2026-onward in-house fees PAU 2026–27 college schedules Ramaiah 2027–28 UG fee modals and SP Pune, Xavier Mapusa, Jedhe Pune and M.D. Shah Mumbai 2026–27 fee schedules; plus MIT ACSC and Dhempe dated west-coast fees and ten SJCC first-year board-route fee schedules; other providers and new-cycle source discovery remain unimplemented.'
     ], 'sources': {}}
     for id, source, snapshot in [('fra-engineering', FRA, FRA_SNAPSHOT), ('comedk-round1-pdf', COMEDK, COMEDK_SNAPSHOT)]:
         result = {'source': source, 'baseline': snapshot}
@@ -1651,6 +1762,7 @@ def run(output, getter=fetch_source):
         except (InvalidSource,OSError,ValueError,KeyError,TypeError,UnicodeError,IndexError,subprocess.TimeoutExpired) as exc:
             result['status'],result['reason']=safe_error(exc)
         report['sources'][id]=result
+    report['sources'].update(review_sjcc(getter))
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     lines = ['### Official fee source drift (read-only)', '', '| Source | Result | Baseline rows | Observed rows |', '|---|---|---:|---:|']
     for id, result in report['sources'].items():
