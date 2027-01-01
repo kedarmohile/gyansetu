@@ -38,12 +38,15 @@ SP_PUNE = 'https://www.spcollegepune.ac.in/pdf/fees-structure-for-fy-ba--fy-bcom
 RAMAIAH = 'https://msrcasc.edu.in/ug-landing-page'
 PAU = 'https://pau-apms.in/prospectus/fee_structure.pdf'
 PAU_PROSPECTUS = 'https://pau-apms.in/prospectus/Prospectus2026.pdf'
+GOA_XAVIER = 'https://xavierscollegegoa.ac.in/wp-content/uploads/2026/04/FYSYTY-Fees-2026-27-sxc.pdf'
+JEDHE = 'https://www.jedhecollege.ac.in/Feesstructure.aspx'
+MD_SHAH = 'https://www.mdshahmahilacollege.ac.in/userpanel/display_tab_content.aspx?ItemID=em&page=ii'
 YEAR = '2026-27'
-URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, PAU, PAU_PROSPECTUS, RAMAIAH, SP_PUNE, *FRA_HEALTH_SOURCES.values()}
+URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, PAU, PAU_PROSPECTUS, RAMAIAH, SP_PUNE, GOA_XAVIER, JEDHE, MD_SHAH, *FRA_HEALTH_SOURCES.values()}
 COMEDK_ALIASES = {COMEDK.replace('https://comedk.org/', f'https://{host}/') for host in ('comedk.org', 'www.comedk.org', 'mail.comedk.org')}
 IMU_ALIASES = [{url.replace('https://www.imu.edu.in/', 'https://imu.edu.in/'), url.replace('https://imu.edu.in/', 'https://www.imu.edu.in/')} for url in (IMU, IMU_REVISED)]
 NALSAR_ALIASES = [{url, url.replace('https://nalsar.ac.in/', 'https://www.nalsar.ac.in/')} for url in (NALSAR, NALSAR_COPY)]
-CURATED_HTML_ALIASES = [{url, url.replace('https://www.', 'https://', 1)} for url in (NLSIU, IGRUA, JECC)]
+CURATED_HTML_ALIASES = [{url, url.replace('https://www.', 'https://', 1)} for url in (NLSIU, IGRUA, JECC, JEDHE, MD_SHAH)]
 CURATED_HTML_ALIASES.extend({url, url.replace("https://", "https://www.", 1)} for url in (NLU_MEG, MAKAUT))
 SIZE_LIMIT = 12 * 1024 * 1024
 IMU_SIZE_LIMIT = 60 * 1024 * 1024  # image-rich official prospectuses
@@ -1175,6 +1178,166 @@ def compare_sp_pune(observed):
             'scope': '2026–27 FY Maharashtra Open and Non-MH official fee PDF; checks all 22 grant/no grant row states and these two amount columns only. BBA no-grant remains Loading and no fee imputed. Other category amounts and current admission eligibility not certified.'}
 
 
+GOA_ROWS = (
+    ('ba', 'F.Y.B.A.', 8010, 5510),
+    ('psych', 'F.Y.B.A. in Psychology Major', 9010, 5510),
+    ('bsc', 'F.Y.B.Sc. - Micro/Chem./Botany/Physics/Maths', 9550, 5600),
+    ('cs', 'F.Y.B.Sc. in Computer Science', 11380, 4780),
+    ('electronics', 'F.Y.B.Sc. in Electronics', 12200, 5600),
+    ('bcom', 'F.Y.B.Com.', 8010, 5510),
+)
+JEDHE_ROWS = (
+    ('ba-aided', 'Aided Divisions', 'F.Y.B.A.', 'S.Y.B.A.', 'T.Y.B.A.', 7410, 5820, 5600, 8710),
+    ('ba-unaided', 'Non-Aided Divisions', 'F.Y.B.A.', 'S.Y.B.A.', 'T.Y.B.A.', 7410, 5820, 5600, 8710),
+    ('bcom-aided', 'Aided Divisions', 'F.Y.B.COM', 'S.Y.B.COM', 'T.Y.B.COM', 8910, 6470, 6400, 10510),
+    ('bcom-unaided', 'Non-Aided Divisions', 'F.Y.B.COM', 'S.Y.B.COM', 'T.Y.B.COM', 17610, 15120, 15000, 27860),
+    ('bcom-ca', 'B.Com-CA', 'F.Y.B. Com-CA', 'S.Y.B. Com-CA', 'T.Y.B. Com-CA', 39420, 38100, 38400, 56820),
+    ('bsc', 'Science', 'F.Y.B.Sc', 'S.Y.B.Sc', 'T.Y.B.Sc', 25690, 24050, 23830, 32690),
+    ('cs', 'B.Sc-Comp.Sci. i.e. BCS', 'F.Y.B.Sc-(CS)', 'S.Y.B.Sc-(CS)', 'T.Y.B.Sc-(CS)', 38840, 37000, 36780, 50240),
+)
+JEDHE_HEADER = ['Course', 'Division', 'Intake Capacity', 'Class', 'Indian Students Passed from Maharashtra', 'Indian Students Passed from Outside Maharashtra']
+JEDHE_FIELDS = ('firstYearAcademic', 'publishedSecondYearAcademic', 'publishedThirdYearAcademic', 'outsideMaharashtraFirstYearAcademic')
+MD_ROWS = (
+    ('ba', 'BACHELOR OF ARTS (NEP)', 9650),
+    ('bcom', 'BACHELOR OF COMMERCE (NEP)', 10250),
+    ('ba-unaided', 'BACHELOR OF ARTS (NEP) - UNAIDED', 16950),
+    ('bcom-unaided', 'BACHELOR OF COMMERCE (NEP) - UNAIDED', 16950),
+    ('bms', 'BACHELOR OF COMMERCE - MANAGEMENT STUDIES (NEP)', 26650),
+    ('it', 'BACHELOR OF SCIENCE - INFORMATION TECHNOLOGY (NEP)', 32600),
+    ('mass', 'BACHELOR OF ARTS - MASS COMMUNICATION (NEP)', 24240),
+    ('finance', 'BACHELOR OF COMMERCE - ACCOUNTANCY AND FINANCE (NEP)', 21750),
+    ('insurance', 'BACHELOR OF COMMERCE - ACCOUNTANCY FINANCE AND INSURANCE (NEP)', 21750),
+    ('travel', 'BACHELOR OF COMMERCE - TRAVEL AND TOURISM MANAGEMENT (NEP)', 60500),
+    ('event', 'BACHELOR OF COMMERCE - EVENT MANAGEMENT (NEP)', 60500),
+    ('market', 'BACHELOR OF COMMERCE - FINANCIAL MARKETS (NEP)', 71000),
+    ('animation', 'BACHELOR OF SCIENCE - ANIMATION AND VFX (NEP)', 71000),
+    ('ai', 'BACHELOR OF SCIENCE - COMPUTER SCIENCE AND ARTIFICIAL INTELLIGENCE (NEP)', 71000),
+)
+MD_NAME = 'SHRI M.D.SHAH MAHILA COLLEGE OF ARTS & COMMERCE, MALAD(W), MUMBAI'
+MD_YEAR = 'FEE SCHEDULE FOR ALL UG & PG SECTION FOR THE YEAR 2026-2027'
+MD_FIRST = 'DEGREE COLLEGE - FIRST YEAR UG & PG'
+MD_SECOND = 'DEGREE COLLEGE - SECOND YEAR UG & PG'
+
+
+def goa_amounts(raw):
+    # Only the dated PDF, not the college's rolling admissions page.
+    if not raw.startswith(b'%PDF-') or b'%%EOF' not in raw[-2048:]:
+        raise InvalidSource('expected a complete Xavier Mapusa PDF')
+    p = subprocess.run(['pdftotext', '-layout', '-', '-'], input=raw, stdout=subprocess.PIPE,
+                       stderr=subprocess.DEVNULL, timeout=30, check=False)
+    if p.returncode or not p.stdout or len(p.stdout) > 100000:
+        raise InvalidSource('Xavier Mapusa PDF extraction failed')
+    return goa_table(p.stdout.decode('utf-8', errors='strict'))
+
+
+def goa_table(page):
+    visible = clean(page)
+    scopes = ('ST. XAVIER’S COLLEGE, MAPUSA-GOA',
+              'FEE STRUCTURE FOR FY/SY/TYBA/B.SC./ B.COM. FOR THE ACADEMIC YEAR 2026-27',
+              'Fees for Fees under Fee Waiver Scheme General (Eligible for SC / ST/Orphaned Category students)*',
+              'Dated: 23rd April, 2026', 'The Examination fees to be paid later')
+    if not all(x in visible for x in scopes):
+        raise InvalidSource('Xavier Mapusa institution, cycle, columns, or examination scope changed')
+    body = visible.split('Category students)*', 1)[1].split('Note:', 1)[0]
+    # Only the six first-year published rows; the seventh is the next-year boundary.
+    m = re.search(r'\b7 S\.Y\.B\.A\.', body)
+    if not m:
+        raise InvalidSource('Xavier Mapusa first-year boundary changed')
+    rows = body[:m.start()].strip()
+    result = {}
+    for i,(slug,title,_,_) in enumerate(GOA_ROWS,1):
+        match = re.match(r'^' + str(i) + ' ' + re.escape(title) + r' (' + INR_TOKEN + r') (' + INR_TOKEN + r')(?: |$)', rows)
+        if not match:
+            raise InvalidSource('Xavier Mapusa first-year row changed: ' + slug)
+        fee, waiver = (parse_number(x) for x in match.groups())
+        if not 0 < waiver <= fee:
+            raise InvalidSource('Xavier Mapusa waiver exceeds standard fee or nonpositive fee')
+        result[slug] = {'firstYearAcademic': fee, 'publishedFeeWaiverSchedule': waiver}
+        rows = rows[match.end():].strip()
+    if rows:
+        raise InvalidSource('Xavier Mapusa extra first-year row')
+    return result
+
+
+def jedhe_amounts(raw):
+    parser = FeeTable()
+    parser.feed(raw.decode('utf-8', errors='strict'))
+    visible = clean(' '.join(parser.visible))
+    if ('Appasaheb Jedhe Arts, Commerce & Science College, Pune' not in visible or
+        visible.count('FEES FOR THE ACADEMIC YEAR 2026-27') != 1 or parser.rows.count(JEDHE_HEADER) != 1):
+        raise InvalidSource('Jedhe cycle or domicile column header changed')
+    rows = parser.rows[parser.rows.index(JEDHE_HEADER)+1:]
+    end = next((i for i,r in enumerate(rows) if r and r[0]=='B.Sc - I.T.'), -1)
+    if end < 0:
+        raise InvalidSource('Jedhe published programme block boundary missing')
+    rows = [r for r in rows[:end] if any(r)]
+    if len(rows) != 23 or rows[0] != ['Arts','','','','',''] or rows[7] != ['Commerce','','','','','']:
+        raise InvalidSource('Jedhe programme or stream count changed')
+    rows = rows[1:7] + rows[8:]
+    result = {}
+    for i,(slug,route,fy,sy,ty,*_) in enumerate(JEDHE_ROWS):
+        group = rows[3*i:3*i+3]
+        if any(len(r)!=6 for r in group) or group[0][0] != route or [r[3] for r in group] != [fy,sy,ty]:
+            raise InvalidSource('Jedhe programme, year or route changed: ' + slug)
+        local = [parse_number(r[4]) for r in group]
+        outside = [parse_number(r[5]) for r in group]
+        if min(local + outside) <= 0:
+            raise InvalidSource('Jedhe nonpositive academic fee')
+        result[slug] = dict(zip(JEDHE_FIELDS, (*local,outside[0])))
+    return result
+
+
+def md_amounts(raw):
+    parser = FeeTable()
+    parser.feed(raw.decode('utf-8', errors='strict'))
+    visible = clean(' '.join(parser.visible))
+    normalize = lambda value: re.sub(r'₹\s+', '₹', re.sub(r'\s+(?=[./])', '', value)).strip()
+    first = normalize(source_block(visible, MD_FIRST, MD_SECOND))
+    header = [[MD_NAME],[MD_YEAR],['SR. NO.','COURSES','TOATAL FEES']]
+    if not first.startswith(' '.join(' '.join(r) for r in header)):
+        raise InvalidSource('MD Shah first-year institution, cycle or header changed')
+    matches = [i for i in range(len(parser.rows)-2) if parser.rows[i:i+3] == header]
+    if not matches:
+        raise InvalidSource('MD Shah first-year table missing')
+    # Only select the first block if its exact row values are also in that section.
+    rows = parser.rows[matches[0]+3:matches[0]+3+len(MD_ROWS)]
+    if len(rows)!=len(MD_ROWS):
+        raise InvalidSource('MD Shah missing first-year UG rows')
+    result = {}
+    for i,((slug,title,_),row) in enumerate(zip(MD_ROWS,rows),1):
+        if len(row)!=3 or row[:2] != [str(i),title] or normalize(' '.join(row)) not in first:
+            raise InvalidSource('MD Shah programme or first-year table changed: ' + slug)
+        match = re.fullmatch(r'₹ ?(' + INR_TOKEN + r') ?/-', row[2])
+        if not match or parse_number(match[1]) <= 0:
+            raise InvalidSource('MD Shah invalid first-year amount: ' + slug)
+        result[slug] = {'firstYearAcademic': parse_number(match[1])}
+    if not re.search(r'\b15 MASTER OF ARTS - ENGLISH \(NEP\)', first):
+        raise InvalidSource('MD Shah UG to PG programme boundary changed')
+    return result
+
+
+def regional_baseline(kind):
+    if kind == 'goa':
+        return {slug:{'firstYearAcademic':fee,'publishedFeeWaiverSchedule':waiver} for slug,_,fee,waiver in GOA_ROWS}
+    if kind == 'jedhe':
+        return {slug:dict(zip(JEDHE_FIELDS, fees)) for slug,_,_,_,_,*fees in JEDHE_ROWS}
+    if kind == 'md':
+        return {slug:{'firstYearAcademic':fee} for slug,_,fee in MD_ROWS}
+    raise ValueError('unknown regional source')
+
+
+def compare_regional(observed, kind, prefix, scope):
+    baseline = regional_baseline(kind)
+    if set(observed) != set(baseline) or any(set(row)!=set(baseline[slug]) for slug,row in observed.items()):
+        raise InvalidSource('regional baseline programme or fee fields mismatch')
+    changed = [{'programme':slug,'field':key,'before':value,'after':observed[slug][key]}
+               for slug,row in baseline.items() for key,value in row.items() if observed[slug][key]!=value]
+    return {'status':'drift-review' if changed else 'unchanged','baselineRows':len(baseline),
+            'observedRows':len(observed),'changed':changed,'publishedIds':[prefix+slug for slug in baseline],
+            'scope':scope}
+
+
+
 def run(output, getter=fetch_source):
     output.mkdir(parents=True, exist_ok=True)
     # A failed run must never leave a prior candidate appearing fresh.
@@ -1183,7 +1346,7 @@ def run(output, getter=fetch_source):
     report = {'observedAt': now.isoformat(), 'academicYear': YEAR, 'notes': [
         'Read-only comparison with live public endpoints; no production mutation or eligibility assurance.',
         'Candidate is staged for manual verification before publication; never an automatically approved current fee.',
-        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees MAKAUT 2026-onward in-house fees PAU 2026–27 college schedules Ramaiah 2027–28 UG fee modals and SP Pune 2026–27 first-year fee schedules; other providers and new-cycle source discovery remain unimplemented.'
+        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees MAKAUT 2026-onward in-house fees PAU 2026–27 college schedules Ramaiah 2027–28 UG fee modals and SP Pune, Xavier Mapusa, Jedhe Pune and M.D. Shah Mumbai 2026–27 fee schedules; other providers and new-cycle source discovery remain unimplemented.'
     ], 'sources': {}}
     for id, source, snapshot in [('fra-engineering', FRA, FRA_SNAPSHOT), ('comedk-round1-pdf', COMEDK, COMEDK_SNAPSHOT)]:
         result = {'source': source, 'baseline': snapshot}
@@ -1291,6 +1454,19 @@ def run(output, getter=fetch_source):
     except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
         sp['status'], sp['reason'] = safe_error(exc)
     report['sources']['sp-pune-2026-27-ug-fees'] = sp
+    for id, source, parser, kind, prefix, scope in (
+        ('xaviers-mapusa-2026-ug-fees', GOA_XAVIER, goa_amounts, 'goa', 'xaviers-mapusa-2026-',
+         '2026–27 first-year general and separate conditional fee-waiver amounts only; examination fees excluded. Not admission or waiver eligibility.'),
+        ('jedhe-pune-2026-ug-fees', JEDHE, jedhe_amounts, 'jedhe', 'jedhe-pune-2026-',
+         '2026–27 published first/second/third year Maharashtra fees and first-year outside-Maharashtra fees for seven published programmes only. Not future-year guarantees.'),
+        ('mdshah-mumbai-2026-ug-fees', MD_SHAH, md_amounts, 'md', 'mdshah-mumbai-2026-',
+         '2026–27 first-year academic UG fees only; no second/third year, PG, additional out-of-state eligibility fees or admission eligibility certified.')):
+        result = {'source':source,'baseline':'institutions/regional-fees-2027.mjs','academicYear':'2026-27'}
+        try:
+            result.update(compare_regional(parser(getter(source)),kind,prefix,scope))
+        except (InvalidSource,OSError,ValueError,KeyError,TypeError,UnicodeError,subprocess.TimeoutExpired) as exc:
+            result['status'],result['reason']=safe_error(exc)
+        report['sources'][id]=result
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     lines = ['### Official fee source drift (read-only)', '', '| Source | Result | Baseline rows | Observed rows |', '|---|---|---:|---:|']
     for id, result in report['sources'].items():

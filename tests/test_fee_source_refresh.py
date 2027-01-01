@@ -203,7 +203,7 @@ class FeeSourceTests(unittest.TestCase):
             def blocked(_):
                 raise TimeoutError()
             report = m.run(path, blocked)
-            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 16)
+            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 19)
             self.assertFalse((path / 'fra-candidate.json').exists())
             self.assertTrue((path / 'report.json').exists())
 
@@ -732,6 +732,71 @@ class FeeSourceTests(unittest.TestCase):
             self.assertEqual(r['source'],m.SP_PUNE+'#page=1')
             self.assertEqual(r['components'],{key: value for key,value in observed[slug].items() if key != 'sourceRowStatus'})
             self.assertEqual(r['amount'],r['components']['firstYearAcademic'])
+
+    def test_regional_fee_monitors_exact_published_reconciliation(self):
+        goa = """ST. XAVIER’S COLLEGE, MAPUSA-GOA
+FEE STRUCTURE FOR FY/SY/TYBA/B.SC./ B.COM. FOR THE ACADEMIC YEAR 2026-27
+CLASS Fees for Fees under Fee Waiver Scheme
+General (Eligible for SC / ST/Orphaned Category students)*
+1 F.Y.B.A. 8010 5510
+2 F.Y.B.A. in Psychology Major 9010 5510
+3 F.Y.B.Sc. - Micro/Chem./Botany/Physics/Maths 9550 5600
+4 F.Y.B.Sc. in Computer Science 11380 4780
+5 F.Y.B.Sc. in Electronics 12200 5600
+6 F.Y.B.Com. 8010 5510
+7 S.Y.B.A. 7170 4670
+Note: *Students belonging to SC/ST category
+The Examination fees to be paid later
+Dated: 23rd April, 2026
+"""
+        def table(rows):
+            return '<table>' + ''.join('<tr>'+''.join('<td>'+html.escape(str(c))+'</td>' for c in row)+'</tr>' for row in rows)+'</table>'
+        jedhe_rows = [m.JEDHE_HEADER, ['Arts','','','','','']]
+        for i,(slug,route,fy,sy,ty,first,second,third,outside) in enumerate(m.JEDHE_ROWS):
+            if i == 2:
+                jedhe_rows.append(['Commerce','','','','',''])
+            jedhe_rows.extend([[route,'1','120',fy,first,outside],['Medium- English','1','120',sy,second,second+1000],['','1','120',ty,third,third+1000]])
+        jedhe_rows.append(['B.Sc - I.T.','1','80','F.Y.B.Sc-(IT)',41290,75010])
+        jedhe = '<h1>Appasaheb Jedhe Arts, Commerce &amp; Science College, Pune</h1><h2>FEES FOR THE ACADEMIC YEAR 2026-27</h2>'+table(jedhe_rows)
+        md = '<h1>'+html.escape(m.MD_FIRST)+'</h1>'+table([[m.MD_NAME],[m.MD_YEAR],['SR. NO.','COURSES','TOATAL FEES']]+[[i,title,'₹'+str(fee)+'/-'] for i,(_,title,fee) in enumerate(m.MD_ROWS,1)]+[[15,'MASTER OF ARTS - ENGLISH (NEP)','₹43200/-']])+'<h2>'+html.escape(m.MD_SECOND)+'</h2>'
+        sources = [('goa','xaviers-mapusa-2026-',m.GOA_XAVIER+'#page=1',m.goa_table,goa),
+                   ('jedhe','jedhe-pune-2026-',m.JEDHE,lambda x:m.jedhe_amounts(x.encode()),jedhe),
+                   ('md','mdshah-mumbai-2026-',m.MD_SHAH,lambda x:m.md_amounts(x.encode()),md)]
+        root = Path(__file__).resolve().parents[1]
+        script = "import {REGIONAL_FEE_ADMISSIONS as d} from './institutions/regional-fees-2027.mjs'; console.log(JSON.stringify(d));"
+        published = json.loads(subprocess.run(['node','--input-type=module','-e',script],cwd=root,capture_output=True,text=True,check=True).stdout)
+        for kind,prefix,url,parse,fixture in sources:
+            observed = parse(fixture)
+            report = m.compare_regional(observed,kind,prefix,'fixture')
+            self.assertEqual(report['status'],'unchanged')
+            rows = [r for r in published if r['id'].startswith(prefix)]
+            self.assertEqual(len(rows),len(observed))
+            self.assertEqual({r['id'] for r in rows},set(report['publishedIds']))
+            for r in rows:
+                self.assertEqual(r['source'],url)
+                self.assertEqual(r['components'],observed[r['id'].removeprefix(prefix)])
+                self.assertEqual(r['amount'],r['components']['firstYearAcademic'])
+            first = next(iter(observed.values()))['firstYearAcademic']
+            drift = parse(fixture.replace(str(first),str(first+100),1))
+            self.assertEqual(m.compare_regional(drift,kind,prefix,'fixture')['status'],'drift-review')
+        for bad in (goa.replace('2026-27','2027-28'),goa.replace('Fee Waiver Scheme','Other Category'),
+                    goa.replace('6 F.Y.B.Com. 8010 5510','6 F.Y.B.Com. 8010 9999'),
+                    goa.replace('5 F.Y.B.Sc. in Electronics','5 F.Y.B.Sc. in Other'),
+                    goa.replace('7 S.Y.B.A.','7 F.Y.B.A.')):
+            with self.assertRaises(m.InvalidSource):
+                m.goa_table(bad)
+        with self.assertRaises(m.InvalidSource):
+            m.goa_amounts(b'<html>not a PDF</html>')
+        for bad in (jedhe.replace('2026-27','2027-28'),jedhe.replace('Indian Students Passed from Maharashtra','Unknown'),
+                    jedhe.replace('Non-Aided Divisions','Aided Divisions',1),jedhe.replace('T.Y.B.A.','F.Y.B.A.',1),
+                    jedhe.replace('7410','0',1)):
+            with self.assertRaises(m.InvalidSource):
+                m.jedhe_amounts(bad.encode())
+        for bad in (md.replace('2026-2027','2027-2028'),md.replace(m.MD_FIRST.split(' &')[0],'DEGREE COLLEGE - THIRD YEAR UG'),
+                    md.replace('BACHELOR OF ARTS (NEP)','BACHELOR OF OTHER (NEP)',1),
+                    md.replace('₹9650/-','₹0/-'),md.replace('15</td>','14</td>')):
+            with self.assertRaises(m.InvalidSource):
+                m.md_amounts(bad.encode())
 
     def test_fixed_registry_rejects_other_url_before_network(self):
         with self.assertRaises(m.InvalidSource):
