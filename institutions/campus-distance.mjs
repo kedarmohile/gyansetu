@@ -7,6 +7,14 @@ const kjuProgrammeSource="https://kristujayanti.edu.in/programmes/?campus=centra
 // Use the programme directory's campus assignments, not a blanket university-name match.
 const scope=(institution,source,programs)=>Object.freeze({institution,source,programs:Object.freeze(programs)});
 export const CAMPUS_POINTS=Object.freeze([
+ // Institution-submitted AISHE and statutory disclosures, and signed geotagged campus evidence.
+ point('Daulat Ram College, Delhi','Delhi','110007',28.6881826,77.2057117,'https://www.dr.du.ac.in/sites/default/files/2025-03/C-6367-DCF_2021-22.pdf#page=2',[],'https://www.dr.du.ac.in/contact-us'),
+ // The current Dwarka campus rather than the former location; 110078 is shared with NSUT.
+ point('Deen Dayal Upadhyaya College, Delhi','Delhi','110078',28.605602,77.037462,'https://dducollegedu.ac.in/Datafiles/cms/NAAC/7.1.5.pdf#page=29',[],'https://ddu-college.du.ac.in/contact-us/administration'),
+ point('M.D. Shah Mahila College, Mumbai','Maharashtra','400064',19.190806,72.842170,'https://mdshahmahilacollege.ac.in/uploaded_files/Statutary_Declaration_Under_RTI.docx.pdf#page=2'),
+ point('M.S. Ramaiah College of Arts, Science and Commerce, Bengaluru','Karnataka','560054',13.031844,77.565902,'https://www.msrcasc.edu.in/uploads/2023-12/4_1_1_Infrastructure.pdf#page=40',[],'https://www.msrcasc.edu.in/contact'),
+ point('Appasaheb Jedhe Arts, Commerce & Science College, Pune','Maharashtra','411002',18.507315,73.856425,'https://www.jedhecollege.ac.in/upload/IQACAttachment_2020_21_114.pdf#page=10'),
+ point('Manipal Institute of Technology, Manipal','Karnataka','576104',13.352031,74.793832,'https://compliance.manipal.edu/wp-content/uploads/naac25/Criteria-2/2-3-1-Student-centric-methods/MIT-2_3_1-Final.pdf#page=27',[],'https://www.manipal.edu/content/dam/manipal/mu/mit/documents/MIT%20Manipal%20AICTE%20Mandatory%20Disclosures%202026-27.pdf#page=1'),
  // Official geotagged campus facilities (sports complex and student mess), not main gates or postcode centroids. Match only the explicit campus label.
  point('Shoolini University, Solan','Himachal Pradesh','173229',30.8643,77.1188,'https://iqac.shooliniuniversity.com/storage/app/public/images/202406280428facility%20on%20Campus.pdf#page=1',[],'https://shooliniuniversity.com/media/contact'),
  point('Chandigarh University, Gharuan, Mohali','Punjab','140413',30.770091,76.573129,'https://www.cuchd.in/usb/business-management/brochure/sar_mba.pdf#page=706',[],'https://www.cuchd.in/dsaa/contact.php'),
@@ -158,7 +166,7 @@ export const CAMPUS_POINTS=Object.freeze([
  point('Dyal Singh College, Delhi','Delhi','110003',28.59081,77.23119,'https://www.dsc.du.ac.in/wp-content/uploads/2022/07/C-6432-DCF-survey-year-2020-27.2.22.pdf#page=1'),
  // Current Jaipur campus, not the former C-Scheme campus.
  point('St. Xavier’s College Jaipur','Rajasthan','302029',26.804974,75.677041,'https://sxcjpr.edu.in/wp-content/uploads/2026/01/Photographs_Department-Orientation.pdf#page=6',[],'https://sxcjpr.edu.in/contact/'),
- point("St Xavier's College, Mapusa, Goa",'Goa','403507',15.597961,73.808095,'https://xavierscollegegoa.ac.in/wp-content/uploads/2024/11/Workshop_Introduction-to-Angular.JS.pdf#page=3'),
+ point("St Xavier's College, Mapusa, Goa",'Goa','403507',15.597961,73.808095,'https://xavierscollegegoa.ac.in/wp-content/uploads/2024/11/Workshop_Introduction-to-Angular.JS.pdf#page=3',['St. Xavier’s College, Mapusa'],'https://xavierscollegegoa.ac.in/contact/'),
  // Academic-block and on-campus activity photographs; use official mailing PINs rather than reverse-geocoded camera PINs.
  point('VIT Chennai','Tamil Nadu','600127',12.8440956,80.1535214,'https://chennai.vit.ac.in/files/ANNUAL%20REPORT%202023-2024.pdf#page=129',[],'https://chennai.vit.ac.in/undergraduate/'),
  point('VIT Bhopal','Madhya Pradesh','466114',23.078246,76.850535,'https://drmcet.ac.in/wp-content/uploads/2025/03/1_AIML_NEWSLETTER-_FEBUARY-2025.pdf#page=22',[],'https://sites.google.com/vitbhopal.ac.in/icrtasc-2025/contacts'),
@@ -204,5 +212,6 @@ export function distanceKm(a,b){
 }
 export function distanceToRow(row,origin){return distanceKm(origin,campusPoint(row))}
 export function distanceLabel(km){return km===null?'Campus coordinates unavailable':(km<1?'Less than 1':Math.round(km).toLocaleString('en-IN'))+' km · approximate straight-line distance'}
+
 
 
