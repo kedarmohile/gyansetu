@@ -98,3 +98,30 @@ test('six official metro campus points and one exact Goa alias cover their 74 pr
  assert.equal(campusPoint({country:'India',state:'Karnataka',institution:'Manipal Institute of Technology, Bengaluru'}),null);
  assert.equal(campusPoint({country:'India',state:'Maharashtra',institution:'HSNC University, Mumbai (campus varies by programme)'}),null);
 });
+
+
+test('six named campus points expand 34 previously unlocated programmes without cross-campus inference',()=>{
+ const groups=[
+  ['The ICFAI University, Mizoram, Aizawl','Mizoram',9,'796025',23.80064,92.72789],
+  ['Manipur Institute of Technology, Manipur University, Canchipur','Manipur',18,'795003',24.7507,93.9336],
+  ['Sharda University, Greater Noida','Uttar Pradesh',2,'201310',28.47384,77.484725],
+  ['V. M. Salgaocar College of Law, Panaji','Goa',1,'403002',15.482287,73.811517],
+  ['Birla Institute of Technology, Patna','Bihar',2,'800014',25.5956,85.0860],
+  ['CHRIST University, Bangalore Central Campus','Karnataka',2,'560029',12.933743,77.606527]
+ ];
+ for(const [institution,state,count,pin,lat,lon] of groups){
+  const matches=DOMESTIC_ADMISSIONS.filter(r=>r.institution===institution&&r.state===state);
+  assert.equal(matches.length,count);
+  for(const row of matches){
+   const point=campusPoint(row);
+   assert(point,row.id);assert.equal(point.pin,pin);assert.equal(point.lat,lat);assert.equal(point.lon,lon);
+   assert.match(point.source,/^https:\/\//);assert.match(point.postalSource,/^https:\/\//);
+   assert.equal(distanceToRow(row,point),0);assert.equal(campusPoint({...row,state:'Delhi'}),null);
+   assert.equal(campusPoint({...row,country:'USA'}),null);assert.equal(campusPoint({...row,institution:institution+' other campus'}),null);
+  }
+ }
+ const origin=pinReference('795003');
+ assert.match(origin.name,/entrance/);
+ assert.equal(campusPoint({country:'India',institution:'Manipur Institute of Technology, Takyelpat',state:'Manipur'}),null);
+ assert.equal(campusPoint({country:'India',institution:'CHRIST University, Bangalore Kengeri Campus',state:'Karnataka'}),null);
+});
