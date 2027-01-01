@@ -57,3 +57,16 @@ test('specialised routes resolve to exact allowlisted journeys without guessing'
  assert.notEqual(browserRouteQuery('civil engineer vs software engineer').mode,'direct');
  assert.equal(browserRouteQuery('pay-for-me software engineering').mode,'review');
 });
+
+test('specific engineering search in Marathi, Hindi and common abbreviations',()=>{
+ for(const [q,id] of [['CSE fees','computer-science'],['स्थापत्य अभियांत्रिकी','civil-engineering'],['मैकेनिकल इंजीनियरिंग','mechanical-engineering'],['ECE admission','electronics-engineering'],['डेटा साइंस','ai-data-science'],['civil engineering fees and hostel','civil-engineering']]){
+  const x=browserRouteQuery(q);assert.equal(x.mode,'direct',q);assert.equal(x.journey.id,id);
+ }
+});
+test('specific engineering comparisons preserve both choices, including general alternative',()=>{
+ for(const [q,ids] of [['civil engineer vs software engineer',['civil-engineering','computer-science']],['स्थापत्य अभियांत्रिकी आणि यांत्रिक अभियांत्रिकी',['civil-engineering','mechanical-engineering']],['ECE or CSE',['electronics-engineering','computer-science']]]){
+  const x=browserRouteQuery(q);assert.equal(x.mode,'direct-options',q);assert.deepEqual(new Set(x.journeys.map(j=>j.id)),new Set(ids));
+ }
+ const mixed=browserRouteQuery('civil engineering vs doctor');assert.equal(mixed.mode,'direct-options');assert.equal(mixed.journeys[0].id,'civil-engineering');assert(mixed.matches.some(p=>p.id==='doctor'));
+ assert.equal(browserRouteQuery('civil engineering vs doctor and give me loan').mode,'review');
+});
