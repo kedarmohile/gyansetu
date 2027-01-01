@@ -48,6 +48,18 @@ export const CAMPUS_POINTS=Object.freeze([
  point('Kamala Nehru College, Delhi','Delhi','110049',28+33/60+22.43/3600,77+13/60+0.88/3600,'https://knc.du.ac.in/uploads/iqac/IQAC/Capacity-Building%20Programme%20for%20Teaching%20and%20Non_Teaching%20Staff.pdf#page=8',[],'https://knc.du.ac.in/uploads/focus/Emergency_Contact_.pdf#page=1'),
  // College AISHE form expressly declares this is not the evening college.
  point('Dyal Singh College, Delhi','Delhi','110003',28.59081,77.23119,'https://www.dsc.du.ac.in/wp-content/uploads/2022/07/C-6432-DCF-survey-year-2020-27.2.22.pdf#page=1'),
+ // Current Jaipur campus, not the former C-Scheme campus.
+ point('St. Xavier’s College Jaipur','Rajasthan','302029',26.804974,75.677041,'https://sxcjpr.edu.in/wp-content/uploads/2026/01/Photographs_Department-Orientation.pdf#page=6',[],'https://sxcjpr.edu.in/contact/'),
+ point("St Xavier's College, Mapusa, Goa",'Goa','403507',15.597961,73.808095,'https://xavierscollegegoa.ac.in/wp-content/uploads/2024/11/Workshop_Introduction-to-Angular.JS.pdf#page=3'),
+ // Academic-block and on-campus activity photographs; use official mailing PINs rather than reverse-geocoded camera PINs.
+ point('VIT Chennai','Tamil Nadu','600127',12.8440956,80.1535214,'https://chennai.vit.ac.in/files/ANNUAL%20REPORT%202023-2024.pdf#page=129',[],'https://chennai.vit.ac.in/undergraduate/'),
+ point('VIT Bhopal','Madhya Pradesh','466114',23.078246,76.850535,'https://drmcet.ac.in/wp-content/uploads/2025/03/1_AIML_NEWSLETTER-_FEBUARY-2025.pdf#page=22',[],'https://sites.google.com/vitbhopal.ac.in/icrtasc-2025/contacts'),
+ point('VIT-AP, Amaravati','Andhra Pradesh','522241',16.495533,80.500033,'https://universitywebsitbucket.s3.ap-south-1.amazonaws.com/Academic_Council/MoM-16th-ACM_21-Sep-2026.pdf#page=23',[],'https://www.vitap.ac.in/contact-us'),
+ // Primary research photograph of the Jorhat entomology site, and visiting college report of the Biswanath entrance.
+ point('Assam Agricultural University, Jorhat','Assam','785013',26.721113,94.193757,'https://pmc.ncbi.nlm.nih.gov/articles/PMC12751296/pdf/#page=3',[],'https://www.aau.ac.in/registrars'),
+ point('Biswanath College of Agriculture, Biswanath Chariali','Assam','784176',26.727031,93.142346,'https://chaiduarcollege.ac.in/upload/criteria/1719475492.pdf#page=14',[],'https://www.aau.ac.in/degree_programmes'),
+ // Hardware installed at the campus, as explicitly described by NIT Srinagar's electrical engineering researchers.
+ point('National Institute of Technology Srinagar','Jammu and Kashmir','190006',34.1217,74.8370,'https://www.ieindia.org/webui/img/IEC38/Book_of_Abstracts_2024.pdf?v1=#page=1354',[],'https://gpu2.nitsri.ac.in/Pages/DisplayPages.aspx?ItemID=36&page=cg'),
  point('Kristu Jayanti Central Campus, Bengaluru','Karnataka','560077',13.058958,77.64179,'https://www.kristujayanti.edu.in/AQAR24/5.3.3/2023-24/Cultural/32.pdf#page=9',[],'https://kristujayanti.edu.in/campus/central-campus/',scope(kjuInstitution,kjuProgrammeSource,[
   'BA History & Political Science','BA Political Science & Sociology','BA Psychology & English Literature','BSc Psychology','BA English Literature','BSc Visual Communication','BA Media and Communication','BA Political Science (Integrated with UPSC/ State Civil Service Examination Coaching)',
   'B.Com. International Finance and Accounting (ACCA Integrated)','B.Com. Strategic Finance (CMA Integrated)','B.Com. Professional Accounting','B.Com. Business Analytics','B.Com. Investment Banking','B.Com. Logistics and Supply Chain Management','B.Com. International Business and Finance (CPA Integrated)',
