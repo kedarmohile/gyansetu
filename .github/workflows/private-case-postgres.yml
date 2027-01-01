@@ -1,0 +1,56 @@
+name: Isolated private case PostgreSQL
+on:
+  pull_request:
+    paths:
+      - 'ticketing/whatsapp-bootstrap/private-case-postgres/**'
+      - 'ticketing/whatsapp-bootstrap/private-case-workflow.mjs'
+      - '.github/workflows/private-case-postgres.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'ticketing/whatsapp-bootstrap/private-case-postgres/**'
+      - 'ticketing/whatsapp-bootstrap/private-case-workflow.mjs'
+      - '.github/workflows/private-case-postgres.yml'
+permissions:
+  contents: read
+jobs:
+  synthetic-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable_ci_only
+          POSTGRES_DB: gyansetu_private_cases_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 12
+    env:
+      GS_PRIVATE_CASE_CI: synthetic-only
+      GS_PRIVATE_CASE_ADMIN_URL: postgresql://postgres:disposable_ci_only@127.0.0.1:5432/gyansetu_private_cases_ci
+      GS_PRIVATE_CASE_RUNTIME_URL: postgresql://gs_ci_runtime:disposable_runtime_only@127.0.0.1:5432/gyansetu_private_cases_ci
+      GS_PRIVATE_CASE_ISSUER_URL: postgresql://gs_ci_issuer:disposable_issuer_only@127.0.0.1:5432/gyansetu_private_cases_ci
+    defaults:
+      run:
+        working-directory: ticketing/whatsapp-bootstrap/private-case-postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --no-audit --no-fund --ignore-scripts pg@8.16.3
+      - run: |
+          psql "$GS_PRIVATE_CASE_ADMIN_URL" -v ON_ERROR_STOP=1 -f schema.sql
+          psql "$GS_PRIVATE_CASE_ADMIN_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE gs_ci_runtime LOGIN PASSWORD 'disposable_runtime_only';
+          CREATE ROLE gs_ci_issuer LOGIN PASSWORD 'disposable_issuer_only';
+          GRANT gyansetu_case_runtime TO gs_ci_runtime;
+          GRANT gyansetu_case_issuer TO gs_ci_issuer;
+          SQL
+      - run: node --test integration.test.mjs
