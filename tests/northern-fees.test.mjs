@@ -57,3 +57,13 @@ test('official admissions contacts independently match both campuses; wrong stat
  assert.equal(details('Chandigarh University','Uttar Pradesh').phone,'');
  assert.equal(details('Shoolini University','Punjab').email,'');
 });
+
+import {campusPoint,pinReference,distanceToRow} from '../institutions/campus-distance.mjs';
+test('159 current northern programme fee observations map only to their physical campus',()=>{
+ assert.equal(rows.length,159);
+ for(const row of rows){const point=campusPoint(row);assert(point,row.id);assert.equal(point.name,row.institution);assert.equal(point.state,row.state);assert(point.postalSource.startsWith('https://'));assert.equal(distanceToRow(row,point),0);}
+});
+test('campus references do not claim postal centroids or assign lookalike campuses',()=>{
+ assert.equal(pinReference('173229')?.name,'Shoolini University, Solan');assert.equal(pinReference('140413')?.name,'Chandigarh University, Gharuan, Mohali');
+ for(const row of [{country:'India',state:'Uttar Pradesh',institution:'Chandigarh University'},{country:'India',state:'Punjab',institution:'Chandigarh University'},{country:'India',state:'Himachal Pradesh',institution:'Shoolini University Online'},{country:'USA',state:'Punjab',institution:'Chandigarh University, Gharuan, Mohali'}])assert.equal(campusPoint(row),null);
+});
