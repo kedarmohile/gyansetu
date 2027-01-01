@@ -83,17 +83,19 @@ const ramaiahBase={
 };
 const ramaiah=[
  ['journalism','B.A. Journalism / Optional English / Psychology',arts,90000,120000,85000,85000,40,'',false],
- ['political','B.A. General English / Optional English / Political Science',arts,80000,110000,80000,80000,40,'',false],
+ ['political','B.A. General English / Optional English / Political Science',arts,80000,110000,80000,80000,40,'The main catalogue lists Journalism / Optional English / Political Science, whereas the fee modal states General English / Optional English / Political Science. Confirm subject combination with admissions.',true],
  ['bcom','B.Com.',business,120000,140000,115000,115000,50,'Accountancy is a stated subject condition.',true],
  ['acca','B.Com. ACCA',business,160000,180000,120000,120000,50,'Accountancy is required; ACCA professional fees are separately payable in GBP and excluded.',true],
  ['bca','B.C.A.',cs,145000,175000,140000,140000,50,'',false],
  ['bba','B.B.A.',business,145000,175000,140000,140000,50,'',false],
  ['business-analytics','B.B.A. Business Analytics',business,185000,215000,145000,145000,50,'Accountancy is a stated subject condition.',true],
- ['electronics','B.Sc. Electronics / Mathematics / Computer Science',cs,105000,135000,100000,100000,40,'Science with Mathematics or Computer Science is required.',true],
- ['genetics','B.Sc. Genetics / Microbiology / Biochemistry',sciences,105000,135000,100000,100000,40,'Science with Biology is required.',true],
+ ['electronics','B.Sc. Electronics / Mathematics / Computer Science',cs,105000,135000,100000,100000,40,'Science with Mathematics or Computer Science is required. The fee modal typesets later-year ₹100,000 as 1,00000; confirm amount.',true],
+ ['genetics','B.Sc. Genetics / Microbiology / Biochemistry',sciences,105000,135000,100000,100000,40,'Science with Biology is required. The fee modal typesets later-year ₹100,000 as 1,00000; confirm amount.',true],
  ['biotech','B.Sc. Biotechnology / Microbiology / Chemistry',sciences,105000,135000,105000,105000,40,'Biology is a stated subject condition.',true],
  ['food','B.Sc. Food Technology / Microbiology / Chemistry',sciences,105000,135000,105000,105000,40,'Biology is a stated subject condition.',true],
  ['bca-ai','B.C.A. AI and Machine Learning',cs,185000,215000,145000,145000,50,'',false],
- ['bca-data','B.C.A. Data Science',cs,175000,205000,150000,150000,50,'',false]
-].map(([slug,program,streams,amount,outside,second,third,min,conditions,partial])=>({...ramaiahBase,id:'ramaiah-asc-2027-'+slug,program,streams,amount,requirements:[{exam:'board',min,...(partial?{partial:true}:{})}],note:ramaiahBase.note+' '+conditions,components:{firstYearAcademic:amount,nonKarnatakaFirstYearAcademic:outside,publishedSecondYearAcademic:second,publishedThirdYearAcademic:third,applicationProcessingFee:1200}}));
+ ['bcom-fintech','B.Com. Financial Technology',business,160000,180000,120000,120000,null,'The fee modal states both 50% plus Accountancy and 40% aggregate. Confirm the actual threshold; score filtering is not available for this programme.',true],
+ ['bca-data','B.C.A. Data Science',cs,175000,205000,150000,150000,null,'Fee modal is present but has no link in the current main programme catalogue. Confirm that this programme is accepting applications; score filtering is not available until confirmed.',true]
+].map(([slug,program,streams,amount,outside,second,third,min,conditions,partial])=>({...ramaiahBase,id:'ramaiah-asc-2027-'+slug,program,streams,amount,requirements:min===null?[]:[{exam:'board',min,...(partial?{partial:true}:{})}],note:ramaiahBase.note+' '+conditions,components:{firstYearAcademic:amount,nonKarnatakaFirstYearAcademic:outside,publishedSecondYearAcademic:second,publishedThirdYearAcademic:third,applicationProcessingFee:1200}}));
 export const REGIONAL_FEE_ADMISSIONS=Object.freeze([...drc,...ddu,...sp,...jedhe,...md,...goa,...ramaiah]);
+

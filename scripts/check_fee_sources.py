@@ -34,10 +34,12 @@ IGRUA = 'https://www.igrua.gov.in/approved-courses'
 NLU_MEG = 'https://nlumeg.ac.in/content?q=fees-structure'
 JECC = 'https://www.jecc.ac.in/Admission/Home/btech'
 MAKAUT = 'https://makautwb.ac.in/page.php?id=220'
+SP_PUNE = 'https://www.spcollegepune.ac.in/pdf/fees-structure-for-fy-ba--fy-bcom--fy-bsc--fy-bba--fy-bsc-computer-science--fy-b-1784817203609.pdf'
+RAMAIAH = 'https://msrcasc.edu.in/ug-landing-page'
 PAU = 'https://pau-apms.in/prospectus/fee_structure.pdf'
 PAU_PROSPECTUS = 'https://pau-apms.in/prospectus/Prospectus2026.pdf'
 YEAR = '2026-27'
-URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, PAU, PAU_PROSPECTUS, *FRA_HEALTH_SOURCES.values()}
+URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, PAU, PAU_PROSPECTUS, RAMAIAH, SP_PUNE, *FRA_HEALTH_SOURCES.values()}
 COMEDK_ALIASES = {COMEDK.replace('https://comedk.org/', f'https://{host}/') for host in ('comedk.org', 'www.comedk.org', 'mail.comedk.org')}
 IMU_ALIASES = [{url.replace('https://www.imu.edu.in/', 'https://imu.edu.in/'), url.replace('https://imu.edu.in/', 'https://www.imu.edu.in/')} for url in (IMU, IMU_REVISED)]
 NALSAR_ALIASES = [{url, url.replace('https://nalsar.ac.in/', 'https://www.nalsar.ac.in/')} for url in (NALSAR, NALSAR_COPY)]
@@ -969,6 +971,210 @@ def safe_error(exc):
     return 'validation-failed', type(exc).__name__
 
 
+# Catalogue link status is separate from published fee-table existence.
+RAMAIAH_ROWS = (
+    ('courseModal', 'journalism', 'BA Journalism/Optional English/Psychology', 90000, 120000, 85000, 85000, True),
+    ('courseModal1', 'political', 'BA General English/Optional English/Political Science', 80000, 110000, 80000, 80000, True),
+    ('courseModal3', 'bcom', 'Bachelor of Commerce (B.Com)', 120000, 140000, 115000, 115000, True),
+    ('courseModal4', 'acca', 'Bachelor of Commerce (B.Com - ACCA)', 160000, 180000, 120000, 120000, True),
+    ('courseModal5', 'bca', 'Bachelor of Computer Application (BCA)', 145000, 175000, 140000, 140000, True),
+    ('courseModal6', 'bba', 'Bachelor of Business Administration (BBA)', 145000, 175000, 140000, 140000, True),
+    ('courseModal7', 'business-analytics', 'BBA — Business Analytics', 185000, 215000, 145000, 145000, True),
+    ('courseModal8', 'electronics', 'B.Sc (Electronics, Mathematics, Computer Science)', 105000, 135000, 100000, 100000, True),
+    ('courseModal9', 'genetics', 'B.Sc (Genetics, Microbiology, Biochemistry)', 105000, 135000, 100000, 100000, True),
+    ('courseModal10', 'biotech', 'B.Sc (Biotechnology, Microbiology, Chemistry)', 105000, 135000, 105000, 105000, True),
+    ('courseModal11', 'food', 'B.Sc (Food Technology, Microbiology, Chemistry)', 105000, 135000, 105000, 105000, True),
+    ('courseModal12', 'bca-ai', 'Bachelor of Computer Application With AI/ML (BCA AI&ML)', 185000, 215000, 145000, 145000, True),
+    ('courseModal13', 'bcom-fintech', 'Bachelor of Commerce (B.Com- Financial Technology)', 160000, 180000, 120000, 120000, True),
+    ('courseModal100', 'bca-data', 'Bachelor of Computer Application (Data Science)', 175000, 205000, 150000, 150000, False),
+)
+RAMAIAH_FIELDS = ('firstYearAcademic', 'nonKarnatakaFirstYearAcademic', 'publishedSecondYearAcademic',
+                  'publishedThirdYearAcademic', 'applicationProcessingFee', 'catalogueLinked')
+
+
+class RamaiahModals(HTMLParser):
+    """Read exact fee modal blocks and catalogue relationships, not the marketing modals."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.active = None
+        self.depth = self.hidden = 0
+        self.modals, self.links, self.visible = {}, {}, []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag in ('script', 'style'):
+            self.hidden += 1
+        if self.hidden:
+            return
+        target = attrs.get('data-target', '') or ''
+        if tag == 'a' and attrs.get('data-toggle') == 'modal' and re.fullmatch(r'#courseModal(?:[1-9][0-9]*)?', target):
+            self.links[target[1:]] = self.links.get(target[1:], 0) + 1
+        if tag == 'div':
+            if self.active:
+                self.depth += 1
+            elif re.fullmatch(r'courseModal(?:[1-9][0-9]*)?', attrs.get('id', '') or ''):
+                self.active = attrs['id']
+                if self.active in self.modals or 'modal' not in (attrs.get('class') or '').split():
+                    raise InvalidSource('duplicate or malformed Ramaiah fee modal')
+                self.depth = 1
+                self.modals[self.active] = []
+
+    def handle_endtag(self, tag):
+        if tag in ('script', 'style') and self.hidden:
+            self.hidden -= 1
+            return
+        if not self.hidden and tag == 'div' and self.active:
+            self.depth -= 1
+            if self.depth == 0:
+                self.active = None
+
+    def handle_data(self, data):
+        if not self.hidden:
+            self.visible.append(data)
+            if self.active:
+                self.modals[self.active].append(data)
+
+
+def ramaiah_amounts(raw):
+    parser = RamaiahModals()
+    parser.feed(raw.decode('utf-8-sig', errors='strict'))
+    parser.close()
+    if parser.active or set(parser.modals) != {row[0] for row in RAMAIAH_ROWS} or set(parser.links) - set(parser.modals):
+        raise InvalidSource('Ramaiah modal inventory or catalogue references changed')
+    if len(re.findall(r'UG Admissions\s*[-–]\s*Academic Year 2027\s*[-–]\s*28', clean(' '.join(parser.visible)))) != 1:
+        raise InvalidSource('Ramaiah 2027–28 catalogue year missing or ambiguous')
+    result = {}
+    for modal, slug, title, *_ in RAMAIAH_ROWS:
+        visible = clean(' '.join(parser.modals[modal]))
+        if not visible.startswith(title + ' ×'):
+            raise InvalidSource('Ramaiah programme title changed: ' + slug)
+        k = r'(?<![-\w])(?:Karnataka Students Fee|Fee Karnataka Students)\s*\(2027 Batch\)'
+        n = r'(?:Non-Karnataka Students Fee|Fee Non-Karnataka Students)\s*\(2027 Batch\)'
+        tokens = INR_TOKEN
+        # The source typesets 100000 as 1,00000 in these two known science modals.
+        if slug in ('electronics', 'genetics'):
+            tokens = '(?:' + tokens + '|1,00000)'
+        row = r'Academic Fee I Year II Year III Year Fee' + (r' Rs\.\s*(' + tokens + ')') * 3
+        def amounts(block):
+            match = re.fullmatch(row, block.strip())
+            if not match:
+                raise InvalidSource('Ramaiah academic-fee row shape changed: ' + slug)
+            return tuple(100000 if value == '1,00000' else parse_number(value) for value in match.groups())
+        local = amounts(source_block(visible, k, n))
+        outside = amounts(source_block(visible, n, r'Additional Category Fees Only for Ist Year'))
+        if local[1:] != outside[1:] or not all(v > 0 for v in (*local, *outside)):
+            raise InvalidSource('Ramaiah later-year residency schedule changed: ' + slug)
+        processing = single_positive(visible, r'Application Processing Fee:\s*Rs\.\s*(' + INR_TOKEN + r')/-\s*\(non-refundable\)')
+        linked = parser.links.get(modal, 0)
+        if linked > 1:
+            raise InvalidSource('duplicated Ramaiah catalogue link: ' + slug)
+        result[slug] = dict(zip(RAMAIAH_FIELDS, (local[0], outside[0], *local[1:], processing, bool(linked))))
+    return result
+
+
+def ramaiah_baseline():
+    return {slug: dict(zip(RAMAIAH_FIELDS, (local, outside, second, third, 1200, linked)))
+            for _, slug, _, local, outside, second, third, linked in RAMAIAH_ROWS}
+
+
+def compare_ramaiah(observed):
+    baseline = ramaiah_baseline()
+    changed = [{'programme': slug, 'field': field, 'before': old, 'after': observed[slug][field]}
+               for slug, row in baseline.items() for field, old in row.items() if old != observed[slug][field]]
+    return {'status': 'drift-review' if changed else 'unchanged', 'baselineRows': len(baseline),
+            'observedRows': len(observed), 'changed': changed,
+            'publishedIds': ['ramaiah-asc-2027-' + slug for slug in baseline],
+            'catalogueLinkedRows': sum(v['catalogueLinked'] for v in observed.values()),
+            'scope': '2027–28 catalogue; Karnataka and outside Karnataka first-year academic fees, common advertised years II and III, non-refundable application processing fee and fee-modal catalogue link status. Additional category fees and professional fees, admission eligibility and availability not certified.',
+            'sourceReviewNotes': ['BA Political Science catalogue and fee modal have different subject combination titles.',
+                                  'B.Com Financial Technology fee modal gives inconsistent board thresholds (50% and 40%); no numeric threshold published.',
+                                  'BCA Data Science fee modal exists but has no current main catalogue link; direct admissions confirmation needed.',
+                                  'Two science modals print 100000 as 1,00000; existing exact typo interpreted as 100000.']}
+
+
+SP_PUNE_GROUPS = (
+    ('B. A.', ('ba-aided', 7700, 9000), ('ba-unaided', 23490, 31740)),
+    ('B. Com.', ('bcom-aided', 8000, 9600), ('bcom-unaided', 27890, 38140)),
+    ('B. Sc.', ('bsc-aided', 8410, 9860), ('bsc-unaided', 35810, 54760)),
+    ('B. B. A.', ('bba-aided', None, None), ('bba-unaided', None, None)),
+    ('B. Sc. Computer Science', ('cs-aided', None, None), ('cs', 52945, 83845)),
+    ('B. Sc. Biotechnology', ('biotech-aided', None, None), ('biotech', 61585, 100335)),
+    ('B. Sc. Microbiology', ('micro-aided', None, None), ('micro', 37460, 56410)),
+    ('BA (Civil Services)', ('civil-aided', None, None), ('civil', 56580, 99080)),
+    ('B.Sc. AI & ML', ('ai-aided', None, None), ('ai', 77085, 131335)),
+    ('B.Sc. Cyber Security', ('cyber-aided', None, None), ('cyber', 77085, 131335)),
+    ('B.Sc. Data Science', ('data-aided', None, None), ('data', 72085, 121335)),
+)
+
+
+def sp_pune_pdf_text(raw):
+    if not raw.startswith(b'%PDF-') or b'%%EOF' not in raw[-2048:]:
+        raise InvalidSource('expected a complete SP Pune PDF')
+    try:
+        p = subprocess.run(['pdftotext', '-layout', '-', '-'], input=raw,
+                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30, check=False)
+    except subprocess.TimeoutExpired as exc:
+        raise InvalidSource('SP Pune PDF extraction timed out') from exc
+    if p.returncode or not p.stdout or len(p.stdout) > 100000:
+        raise InvalidSource('SP Pune fee table could not be extracted')
+    return p.stdout.decode('utf-8', errors='strict').rstrip('\f\n')
+
+
+def sp_pune_rows(page):
+    visible = clean(page)
+    if ('SIR PARASHURAMBHAU COLLEGE (Empowered Autonomous)' not in visible or
+        'FYBSc Data Science for AY 2026-27' not in visible or
+        not re.search(r'MH-Open Non-MH SAARC Foreign SC/ST', visible)):
+        raise InvalidSource('SP Pune institution, cycle or domicile column labels missing')
+    lines = [clean(line.strip()) for line in page.splitlines()]
+    first = next((i for i,line in enumerate(lines) if re.match(r'^FY Grant ',line)), -1)
+    if first < 0:
+        raise InvalidSource('SP Pune fee row boundary missing')
+    body = [line for line in lines[first:] if line]
+    if len(body) != len(SP_PUNE_GROUPS)*3:
+        raise InvalidSource('SP Pune fee table row count changed')
+    result = {}
+    for i,(title, aided, unaided) in enumerate(SP_PUNE_GROUPS):
+        grant, name, no_grant = body[i*3:i*3+3]
+        if name != str(i+1) + ' ' + title:
+            raise InvalidSource('SP Pune programme title/order changed: ' + title)
+        for prefix, line, (slug, _, _) in [('FY Grant ', grant, aided), ('FY No Grant ', no_grant, unaided)]:
+            if not line.startswith(prefix):
+                raise InvalidSource('SP Pune route scope changed: ' + slug)
+            cells = line[len(prefix):].split()
+            if len(cells) != 8:
+                raise InvalidSource('SP Pune category count changed: ' + slug)
+            if all(c in ('-', 'Loading…', 'Loading...') for c in cells):
+                pair = (None, None)
+                status = 'loading' if any(c.startswith('Loading') for c in cells) else 'not-published'
+            elif all(re.fullmatch(INR_TOKEN, c) for c in cells):
+                amounts = tuple(parse_number(c) for c in cells)
+                if any(x <= 0 for x in amounts):
+                    raise InvalidSource('SP Pune non-positive category fee: ' + slug)
+                pair = amounts[:2]
+                status = 'published'
+            else:
+                raise InvalidSource('SP Pune ambiguous category cells: ' + slug)
+            result[slug] = {'firstYearAcademic': pair[0], 'nonMaharashtraFirstYearAcademic': pair[1], 'sourceRowStatus': status}
+    return result
+
+
+def sp_pune_baseline():
+    return {slug: {'firstYearAcademic': mh, 'nonMaharashtraFirstYearAcademic': other,
+                   'sourceRowStatus': 'published' if mh is not None else ('loading' if slug == 'bba-unaided' else 'not-published')}
+            for _, aided, unaided in SP_PUNE_GROUPS for slug,mh,other in (aided,unaided)}
+
+
+def compare_sp_pune(observed):
+    baseline = sp_pune_baseline()
+    changed = [{'programme': slug,'field': key,'before': value,'after': observed[slug][key]}
+               for slug,row in baseline.items() for key,value in row.items() if value != observed[slug][key]]
+    return {'status': 'drift-review' if changed else 'unchanged', 'baselineRows': len(baseline),
+            'observedRows': len(observed), 'changed': changed,
+            'publishedIds': ['sp-pune-2026-' + slug for slug,row in baseline.items() if row['sourceRowStatus']=='published'],
+            'scope': '2026–27 FY Maharashtra Open and Non-MH official fee PDF; checks all 22 grant/no grant row states and these two amount columns only. BBA no-grant remains Loading and no fee imputed. Other category amounts and current admission eligibility not certified.'}
+
+
 def run(output, getter=fetch_source):
     output.mkdir(parents=True, exist_ok=True)
     # A failed run must never leave a prior candidate appearing fresh.
@@ -977,7 +1183,7 @@ def run(output, getter=fetch_source):
     report = {'observedAt': now.isoformat(), 'academicYear': YEAR, 'notes': [
         'Read-only comparison with live public endpoints; no production mutation or eligibility assurance.',
         'Candidate is staged for manual verification before publication; never an automatically approved current fee.',
-        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees MAKAUT 2026-onward in-house fees and PAU 2026–27 college schedules; other providers and new-cycle source discovery remain unimplemented.'
+        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees MAKAUT 2026-onward in-house fees PAU 2026–27 college schedules Ramaiah 2027–28 UG fee modals and SP Pune 2026–27 first-year fee schedules; other providers and new-cycle source discovery remain unimplemented.'
     ], 'sources': {}}
     for id, source, snapshot in [('fra-engineering', FRA, FRA_SNAPSHOT), ('comedk-round1-pdf', COMEDK, COMEDK_SNAPSHOT)]:
         result = {'source': source, 'baseline': snapshot}
@@ -1073,6 +1279,18 @@ def run(output, getter=fetch_source):
     except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
         pau['linkedStatus'], pau['linkedReason'] = safe_error(exc)
     report['sources']['pau-fee-tables-2026-27'] = pau
+    ramaiah = {'source': RAMAIAH, 'baseline': 'institutions/regional-fees-2027.mjs', 'academicYear': '2027-28'}
+    try:
+        ramaiah.update(compare_ramaiah(ramaiah_amounts(getter(RAMAIAH))))
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        ramaiah['status'], ramaiah['reason'] = safe_error(exc)
+    report['sources']['ramaiah-ug-2027'] = ramaiah
+    sp = {'source': SP_PUNE, 'baseline': 'institutions/regional-fees-2027.mjs', 'academicYear': '2026-27'}
+    try:
+        sp.update(compare_sp_pune(sp_pune_rows(sp_pune_pdf_text(getter(SP_PUNE)))))
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        sp['status'], sp['reason'] = safe_error(exc)
+    report['sources']['sp-pune-2026-27-ug-fees'] = sp
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     lines = ['### Official fee source drift (read-only)', '', '| Source | Result | Baseline rows | Observed rows |', '|---|---|---:|---:|']
     for id, result in report['sources'].items():
@@ -1084,6 +1302,8 @@ def run(output, getter=fetch_source):
             lines.append(f"\n{id} optional corroborating source: {result['corroboratingReason']}. Linked fee document remains the authoritative check.")
         if result.get('linkedStatus'):
             lines.append(f"\n{id} rolling fee document separate check: {result['linkedStatus']}; {result.get('linkedReason', 'see report for drift')}. Manual review required if not unchanged; dated prospectus result does not certify the rolling document.")
+        if result.get('sourceReviewNotes'):
+            lines.append(f"\n{id}: " + ' '.join(result['sourceReviewNotes']))
         if result.get('sourceTextWarnings'):
             lines.append(f"\n{id}: {len(result['sourceTextWarnings'])} source name encoding warning(s); preserved exact published names. See report.")
     fra = report['sources']['fra-engineering']
@@ -1106,6 +1326,7 @@ def main():
 
 if __name__ == '__main__':
     sys.exit(main())
+
 
 
 
