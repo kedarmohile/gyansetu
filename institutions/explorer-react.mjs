@@ -1,12 +1,12 @@
 import {loadStateContacts,directoryContact,programmeContact,contactName,contactBlock} from './institution-contacts.mjs?v=22';
-import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=9-distance7';
+import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=9-distance8';
 import {combineFeeQuotes,fetchFRAFees,fetchCOMEDKFees,NATIONAL_COST_RECORDS} from './fee-evidence.mjs?v=20261227-fee2';
 import {RANKS} from './comedk-ranks.mjs?v=1';
 import {INTERNATIONAL} from './international-programmes.mjs?v=1';
 import {DOMESTIC_ADMISSIONS} from './domestic-admissions.mjs?v=28';
 import {nationalManifest,districtRecords,official} from './national-directory.mjs';
 import {lookupPin,matchPinDistricts,validPin,pinRouteUrl} from './pin-directory.mjs?v=20261231-fallback1';
-import {campusPoint,pinReference,coarseOrigin,distanceToRow,distanceLabel} from './campus-distance.mjs?v=7';
+import {campusPoint,pinReference,coarseOrigin,distanceToRow,distanceLabel} from './campus-distance.mjs?v=8';
 import {React, createRoot} from "../assets/react-runtime.mjs";
 const {createElement:h,useEffect,useRef,useState}=React;
 const fields=['listening','reading','speaking','writing','physics','chemistry','mathematics','biology'];
@@ -148,6 +148,7 @@ function Explorer(){
  h('ul',{id:'directory-results'},...directoryResults.map((x,i)=>h('li',{key:x[0]+':'+i},contactName(h,directoryContact(x,f.state,districts[Number(district)]?.name,contacts[f.state])),' · '+x[0]+(x[2]?' · '+x[2]:''),contactBlock(h,directoryContact(x,f.state,districts[Number(district)]?.name,contacts[f.state])),h(DirectionsLink,{pin:routePin,contact:directoryContact(x,f.state,districts[Number(district)]?.name,contacts[f.state]),state:f.state})))),h('a',{href:'directory.html'},'Open full college and school directory'))))
 }
 createRoot(document.querySelector('main')).render(h(Explorer));
+
 
 
 
