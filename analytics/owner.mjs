@@ -8,16 +8,23 @@ function name(s){return String(s??"unknown").replace(/^career:/,"").replace(/-/g
 const sum=(rows,k)=>rows.reduce((n,r)=>n+Number(r[k]||0),0);
 function bars(id,rows,field){const root=$(id);root.replaceChildren();const max=Math.max(1,...rows.map(r=>r.views));for(const r of rows.slice(0,15)){const item=document.createElement("div"),label=document.createElement("div"),a=document.createElement("span"),b=document.createElement("b"),track=document.createElement("div"),fill=document.createElement("div");label.className="barlabel";a.textContent=name(r[field]);b.textContent=r.views;label.append(a,b);track.className="track";fill.className="fill";fill.style.width=(100*r.views/max)+"%";track.append(fill);item.append(label,track);root.append(item)}if(!rows.length)root.textContent="No traffic recorded yet.";}
 function draw(rows,uni){const c=$("chart"),w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;const x=c.getContext("2d");x.scale(dpr,dpr);const left=45,right=w-15,top=15,bottom=h-42;const max=Math.max(4,...rows.map(r=>r.page_views),...uni.values());const upper=Math.ceil(max/4)*4;const xp=i=>left+(right-left)*(rows.length===1?.5:i/Math.max(1,rows.length-1)),yp=v=>bottom-(bottom-top)*v/upper;x.font="11px system-ui";x.fillStyle="#94a7bf";x.strokeStyle="#26354a";for(let i=0;i<=4;i++){const v=upper*i/4,y=yp(v);x.beginPath();x.moveTo(left,y);x.lineTo(right,y);x.stroke();x.fillText(v,8,y+4)}for(let i=0;i<rows.length;i+=Math.max(1,Math.ceil(rows.length/7))){x.fillText(rows[i].day.slice(5),xp(i)-15,bottom+20)}for(const [color,values] of [["#76a9ff",rows.map(r=>r.page_views)],["#43e4bd",rows.map(r=>uni.get(r.day)??null)]]){x.strokeStyle=color;x.fillStyle=color;x.lineWidth=2.5;x.beginPath();let started=false;values.forEach((v,i)=>{if(v===null){started=false;return}if(started)x.lineTo(xp(i),yp(v));else{x.moveTo(xp(i),yp(v));started=true}});x.stroke();values.forEach((v,i)=>{if(v===null)return;x.beginPath();x.arc(xp(i),yp(v),3,0,2*Math.PI);x.fill()})}}
-function render(){const rows=data.daily??[],u=new Map((data.unique??[]).map(r=>[r.day,r.browsers]));for(const r of rows)if(r.day>=data.uniqueAvailableSince&&!u.has(r.day))u.set(r.day,0);$("views").textContent=sum(rows,"page_views");$("unique").textContent=u.size?[...u.values()].reduce((a,b)=>a+Number(b),0):"—";$("search").textContent=sum(rows,"search_views");$("top").textContent=data.pages?.length?name(data.pages[0].page):"—";$("topdetail").textContent=data.pages?.length?data.pages[0].views+" views":"";$("asof").textContent="Updated "+new Date(data.generatedAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST";$("coverage").textContent="Unique counts begin "+data.uniqueAvailableSince+". Earlier views cannot be deduplicated. Totals sum daily unique browsers; they do not represent distinct people over multiple days.";bars("sources",data.sources??[],"source");bars("languages",data.languages??[],"language");bars("pages",data.pages??[],"page");$("daily").replaceChildren();for(const r of [...rows].reverse()){const tr=document.createElement("tr");for(const v of [r.day,r.page_views,u.get(r.day)??"—",r.search_views,r.whatsapp_views,r.qr_views]){const td=document.createElement("td");td.textContent=v??0;tr.append(td)}$("daily").append(tr)}draw(rows,u);}
+function renderMeasurement(){
+ const rows=data.measurement??[],dims=data.dimensions??[],valid=rows.length>0;
+ for(const [id,key] of [["measuredBrowsers","browsers"],["sessions","sessions"],["bots","bot_hits"]])$(id).textContent=valid?sum(rows,key):"—";
+ const n=sum(rows,"sessions");$("duration").textContent=n?Math.round(sum(rows,"session_seconds")/n)+" s":"—";
+ $("measurecoverage").textContent=valid?"Enhanced instrumentation: "+sum(rows,"views")+" eligible page loads in range; earlier or legacy events are not included.":"No enhanced measurements in this period.";
+ for(const [id,kind] of [["devices","device"],["browsers","browser"],["systems","os"]])bars(id,dims.filter(x=>x.kind===kind),"value");
+}
+function render(){renderMeasurement();const rows=data.daily??[],u=new Map((data.unique??[]).map(r=>[r.day,r.browsers]));for(const r of rows)if(r.day>=data.uniqueAvailableSince&&!u.has(r.day))u.set(r.day,0);$("views").textContent=sum(rows,"page_views");$("unique").textContent=u.size?[...u.values()].reduce((a,b)=>a+Number(b),0):"—";$("search").textContent=sum(rows,"search_views");$("top").textContent=data.pages?.length?name(data.pages[0].page):"—";$("topdetail").textContent=data.pages?.length?data.pages[0].views+" views":"";$("asof").textContent="Updated "+new Date(data.generatedAt).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+" IST";$("coverage").textContent="Unique counts begin "+data.uniqueAvailableSince+". Earlier views cannot be deduplicated. Totals sum daily unique browsers; they do not represent distinct people over multiple days.";bars("sources",data.sources??[],"source");bars("languages",data.languages??[],"language");bars("pages",data.pages??[],"page");$("daily").replaceChildren();for(const r of [...rows].reverse()){const tr=document.createElement("tr");for(const v of [r.day,r.page_views,u.get(r.day)??"—",r.search_views,r.whatsapp_views,r.qr_views]){const td=document.createElement("td");td.textContent=v??0;tr.append(td)}$("daily").append(tr)}draw(rows,u);}
 function clearReport(){
  requestVersion++;
  sessionStorage.removeItem("gsAnalyticsAccess");
  sessionStorage.removeItem("gsAnalyticsVerifier");
  token=null;data=null;
  $("dashboard").hidden=true;$("login").hidden=false;
- for(const id of ["views","unique","search","top"])$(id).textContent="—";
- for(const id of ["topdetail","asof","coverage"])$(id).textContent="";
- for(const id of ["sources","languages","pages","daily"])$(id).replaceChildren();
+ for(const id of ["views","unique","search","top","measuredBrowsers","sessions","duration","bots"])$(id).textContent="—";
+ for(const id of ["topdetail","asof","coverage","measurecoverage"])$(id).textContent="";
+ for(const id of ["sources","languages","pages","daily","devices","browsers","systems"])$(id).replaceChildren();
  const chart=$("chart");chart.width=chart.width;
 }
 async function load(){
@@ -26,7 +33,7 @@ async function load(){
  const active=()=>version===requestVersion&&token===requestToken;
  status("Loading traffic…");
  try{
-  const r=await fetch(base+"/functions/v1/gyansetu-traffic-owner-report",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+requestToken,"Content-Type":"application/json"},body:JSON.stringify({days})});
+  const r=await fetch(base+"/functions/v1/gyansetu-traffic-owner-report-v3",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+requestToken,"Content-Type":"application/json"},body:JSON.stringify({days})});
   if(!active())return;
   if(!r.ok){
    if(r.status===401||r.status===403){clearReport();status("Sign in with the authorized GyanSetu Google account.");return;}

@@ -1,4 +1,4 @@
-// GyanSetu anonymous aggregate page counter (no cookies, fingerprinting or visitor IDs).
+// GyanSetu anonymous aggregate page counter (no cookies, persistent IDs or fingerprinting).
 const PATHS = new Map([["/","home"],["/index.html","home"],["/guide.html","guidance"],["/fees.html","fees"],["/opportunities.html","opportunities"],["/international.html","international"],["/journeys/","journeys"],["/journeys/index.html","journeys"],["/institutions/explore.html","institutions-programmes"],["/institutions/directory.html","institutions-directory"]]);
 const CAREERS=new Set(["science","commerce","arts","after10","after12","fyjc-admission","polytechnic","doctor","pilot","engineer","collector-professor","collector","professor","nurse","law","ca","scientist","architecture-design","veterinary","jee","neet","mhtcet","cuet","upsc","mpsc","ssc","defence","bank","railway","police","college","scholarship","abroad","funding","bsc-agri","soil","agritech","farming","dairy","business","startup","export","food","machinery","iti","jobs","resume","interview","english","genai","digital","adult","teacher","parent","career-change","hotel","tourism","adventure-career","merchant-navy","chef","events","cabin-crew","business-setup","tech-startup","iit","iim","phd","net","military","computer-science","civil-engineering","mechanical-engineering","electronics-engineering","ai-data-science"]);
 const SITE_HOSTS=new Set(["gyansetuindia.org","www.gyansetuindia.org","kedarmohile.github.io"]);
@@ -38,7 +38,7 @@ export function buildEvent(href,referrer,documentLang){
   }
   return {page,language,source};
 }
-export async function report({href,referrer,documentLang,storage,nav,fetcher}){
+export async function report({href,referrer,documentLang,storage,nav,fetcher,enhanced=false}){
   try{
     if(nav.globalPrivacyControl===true||nav.doNotTrack==="1"||nav.doNotTrack==="yes"||storage.getItem(OPT_OUT)==="1")return false;
     const v=buildEvent(href,referrer,documentLang);
@@ -49,7 +49,18 @@ export async function report({href,referrer,documentLang,storage,nav,fetcher}){
       let unique=false;
       try{if(storage.getItem(marker)!==day&&typeof storage.setItem==="function"){storage.setItem(marker,day);unique=true;}}catch{}
       try{
-        const response=await fetcher(ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","apikey":ANON_KEY,"Authorization":"Bearer "+ANON_KEY},body:JSON.stringify({...v,unique}),keepalive:true,credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"});
+        let browserDay=null;
+        if(enhanced)try{
+          const key=v.source==="verification"?"gsTrafficTestDailyToken":"gsTrafficDailyToken";
+          const cached=storage.getItem(key);
+          if(cached?.startsWith(day+":")&&/^[0-9a-f]{32}$/.test(cached.slice(11)))browserDay=cached.slice(11);
+          else {
+            const bytes=crypto.getRandomValues(new Uint8Array(16));
+            browserDay=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+            storage.setItem(key,day+":"+browserDay);
+          }
+        }catch{browserDay=null;}
+        const response=await fetcher(enhanced?ENDPOINT.replace("traffic-v2","traffic-v3"):ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","apikey":ANON_KEY,"Authorization":"Bearer "+ANON_KEY},body:JSON.stringify({...v,unique,...(enhanced?{browserDay}:{})}),keepalive:true,credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"});
         if(response?.ok===false)throw Error("not accepted");
         return true;
       }catch{if(unique)try{if(storage.getItem(marker)===day)storage.removeItem(marker)}catch{}return false;}
@@ -63,7 +74,7 @@ if(typeof window!=="undefined"){
     if(sent||document.visibilityState!=="visible")return;
     sent=true;
     document.removeEventListener("visibilitychange",send);
-    try{void report({href:location.href,referrer:document.referrer,documentLang:document.documentElement.lang,storage:localStorage,nav:navigator,fetcher:window.fetch.bind(window)});}catch{}
+    try{void report({href:location.href,referrer:document.referrer,documentLang:document.documentElement.lang,storage:localStorage,nav:navigator,fetcher:window.fetch.bind(window),enhanced:true});}catch{}
   };
   if(document.visibilityState==="visible")send();
   else document.addEventListener("visibilitychange",send);
