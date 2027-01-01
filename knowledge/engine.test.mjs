@@ -22,3 +22,37 @@ test('no auto-resolved status without confirmation',()=>{assert.equal(resolution
 test('dated notices expire and do not reappear',()=>{assert(NOTICES.length>=3);const n=NOTICES[0];assert(freshNotices('defence',Date.parse('2026-12-21T12:00:00+05:30')).some(x=>x.id===n.id));assert(!freshNotices('defence',Date.parse('2026-12-23T00:00:00+05:30')).some(x=>x.id===n.id));for(const item of NOTICES){assert(SOURCES[item.source]);assert(Date.parse(item.expires)<Date.parse(item.deadline||item.eventDate));}});
 test('browser reference is fixed-format, no private input',()=>assert.equal(makeReference(Uint8Array.from([0,16,32,64,128,255])),'GS-0010204080FF'));
 test('source registry contains only relative project links or HTTPS',()=>{for(const s of Object.values(SOURCES))assert(s.kind==='project'||s.url.startsWith('https://'));});
+
+// Rural learners commonly speak or type Roman Marathi/Hindi and mixed-language questions.
+const learnerExamples=[
+ ['mala pilot banaycha aahe','pilot'],['mala vaimanik vhayche aahe','pilot'],
+ ['dasavi nantar kay karu','after10'],['barahvi ke baad kya kare','after12'],
+ ['shishyavrutti kashi milel','scholarship'],['sarkari naukri pahije','ssc'],
+ ['mati tapasni kashi karavi','soil'],['jilhadhikari kasa banaycha','collector'],
+ ['pardeshat shikshan kase ghayche','abroad'],['IELTS score 7','abroad'],
+ ['college sujva','college'],['niryat kasa suru karu','export'],
+ ['police bharti','police'],['ingraji bolayla shikaycha','english'],
+ ['cabin crew course fees','cabin-crew'],['narsing','nurse'],
+ ['scholership','scholarship'],['education loan','funding'],
+ ['mhtcet preparation','mhtcet'],['merchant-navy fees','merchant-navy'],
+ ['gmat preparation','abroad']
+];
+for(const [q,id] of learnerExamples)test('mixed language route: '+q,()=>assert.equal(routeQuery(q).matches[0]?.id,id));
+test('punctuated risk requests stay in private review and never select',()=>{
+ for(const q of ['pesticide-dose for farming','bank-account number for education loan','talk-to-a-human about pilot','pay-for-me scholarship']){
+  const x=routeQuery(q);assert.equal(x.mode,'review',q);assert.equal(x.matches.length,0);
+ }
+});
+test('unrelated short strings and English words are not forced to a pathway',()=>{
+ for(const q of ['capital of Brazil','paint my wall','say hello','cat food','gmathematics','pilotage']){
+  const x=routeQuery(q);assert.equal(x.mode,'clarify',q);
+ }
+});
+
+test('specialised routes resolve to exact allowlisted journeys without guessing',()=>{
+ for(const [q,id] of [['software-engineering','computer-science'],['civil engineer fees','civil-engineering'],['mechanical engineering','mechanical-engineering'],['electronics engineering','electronics-engineering'],['data science','ai-data-science']]){
+ const x=routeQuery(q);assert.equal(x.mode,'direct',q);assert.equal(x.journey.id,id);for(const l of langs)assert(x.journey.label[l]);
+ }
+ assert.notEqual(routeQuery('civil engineer vs software engineer').mode,'direct');
+ assert.equal(routeQuery('pay-for-me software engineering').mode,'review');
+});
