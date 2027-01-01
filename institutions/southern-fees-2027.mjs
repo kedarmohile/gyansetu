@@ -138,7 +138,7 @@ function aloysius(level,table){
  return table.map(([program,amount,nonKarnataka,nri,saarc,foreign],index)=>{
   const n=index+1, bachelor=level==='ug'&&n!==76;
   const isPG=level==='pg'&&n!==25||n===76&&level==='ug';
-  const isAimit=level==='pg'&&[11,21,22,24].includes(n);
+  const isAimit=level==='pg'&&[11,21,22,23,24].includes(n);
   const engineering=level==='ug'&&n>=68&&n<=72;
   const approval=engineering&&n===70;
   const source=level==='pg'?pgPDF+'#page=1':ugPDF+'#page='+(n<=38?1:n<=67?2:3);
@@ -178,4 +178,5 @@ const keshavRows=[
  additionalSources:[doc('https://www.keshav.du.ac.in/admissions/fee_structure','Official college fee schedule'),doc('https://admission.uod.ac.in/','University of Delhi admission rules')]
 }));
 export const SOUTHERN_FEE_ADMISSIONS=Object.freeze([...aloysius('ug',ug),...aloysius('pg',pg),...keshavRows]);
+
 
