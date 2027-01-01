@@ -198,3 +198,37 @@ test('slower report response cannot overwrite a newer range selection',async()=>
  const newResolve=u.pending.pop();newResolve({ok:true,status:200,json:async()=>({daily:[],unique:[],pages:[],sources:[],languages:[],generatedAt:new Date().toISOString(),uniqueAvailableSince:'2027-01-01'})});await latest;
  await u.respond(99);await old;assert.equal(u.get('views').textContent,0);assert.equal(u.get('daily').children.length,7);
 });
+
+test('enhanced browser token stable per IST day, not raw URL or IP',async()=>{
+ const map=new Map(), storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+ const sent=[];const fetcher=async(url,opts)=>{sent.push({url,...JSON.parse(opts.body)});return {ok:true}};
+ const args={href:h+'/guide.html?secret=not-sent',referrer:'',documentLang:'en',storage,nav:{},fetcher,enhanced:true};
+ await report(args);await report(args);
+ assert.match(sent[0].url,/traffic-v3$/);assert.match(sent[0].browserDay,/^[0-9a-f]{32}$/);
+ assert.equal(sent[0].browserDay,sent[1].browserDay);
+ assert.equal(sent[0].unique,true);assert.equal(sent[1].unique,false);
+ map.set('gsTrafficDailyToken','2000-01-01:'+sent[0].browserDay);
+ await report(args);assert.notEqual(sent[2].browserDay,sent[0].browserDay);
+ map.set(OPT_OUT,'1');assert.equal(await report(args),false);assert.equal(sent.length,3);
+});
+function v3Collector(){
+ let handler;const calls=[];
+ vm.runInNewContext(readFileSync(new URL('./collector-v3.ts',import.meta.url),'utf8'),{
+ Deno:{serve:f=>handler=f,env:{get:k=>k==='SUPABASE_URL'?'https://fixture.invalid':'service-fixture'}},
+ Response,crypto,TextEncoder,Uint8Array,Date,fetch:async(url,opts)=>{calls.push({url,body:JSON.parse(opts.body)});return new Response('true')}
+ });
+ const send=(body,ua='Mozilla/5.0 (Linux; Android 13; Mobile) Chrome/120 Safari/537')=>handler(new Request(h,{method:'POST',headers:{origin:h,'content-type':'application/json','user-agent':ua,'x-forwarded-for':'192.0.2.1'},body:JSON.stringify(body)}));
+ return {calls,send};
+}
+test('v3 hashes token, excludes request IP, strips UA, categorizes device',async()=>{
+ const {calls,send}=v3Collector(),event={page:'home',language:'en',source:'qr',unique:true,browserDay:'a'.repeat(32)};
+ assert.equal((await send(event)).status,204);assert.equal((await send(event)).status,204);
+ const b=calls[0].body;assert.match(calls[0].url,/increment_v3$/);assert.match(b.p_browser_key,/^[0-9a-f]{64}$/);
+ assert.equal(b.p_browser_key,calls[1].body.p_browser_key);assert.notEqual(b.p_browser_key,event.browserDay);
+ assert.equal(b.p_device,'mobile');assert.equal(b.p_browser,'chrome');assert.equal(b.p_os,'android');assert.equal(b.p_bot,false);
+ assert.doesNotMatch(JSON.stringify(b),/192\.0\.2\.1|Mozilla|Android 13/);
+ assert.equal((await send({...event,browserDay:'bad'})).status,400);
+ assert.equal((await send({...event,ip:'192.0.2.1'})).status,400);
+ assert.equal((await send({...event,browserDay:null},'Googlebot')).status,204);assert.equal(calls.at(-1).body.p_bot,true);
+ assert.equal(calls.at(-1).body.p_browser_key,null);
+});
