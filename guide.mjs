@@ -1,5 +1,5 @@
 import {createVoiceSearch} from './voice-search.mjs?v=voice2';
-import {GROUPS,PROFILES,routeQuery,profileAnswer} from './knowledge/browser-search.mjs?v=20270101-language5';
+import {GROUPS,PROFILES,routeQuery,profileAnswer} from './knowledge/browser-search.mjs?v=20270101-language6';
 import {buildPreviewTree,pathForNode,pathwayCount,contentId,buildTree} from './knowledge/tree.mjs?v=taxonomy1';
 import {roadmapFor} from './knowledge/roadmaps.mjs';
 import {PROJECT_DOCS} from './knowledge/project-docs.mjs';
