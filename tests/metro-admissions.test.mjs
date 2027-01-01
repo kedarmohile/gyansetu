@@ -34,3 +34,32 @@ test('metro programme stream, state, budget and eligibility filters remain hones
  assert.equal(matches.some(r=>r.id==='knc-delhi-2026-bcom'),false);
  assert.equal(filterRows(rows,{exam:'board',score:99,onlyMatches:true}).length,0);
 });
+
+import {CAMPUS_POINTS,campusPoint,pinReference,distanceToRow} from '../institutions/campus-distance.mjs';
+test('four additional institution-published physical campus points cover 25 programme observations',()=>{
+ const groups=[
+  ['Punjab Engineering College, Chandigarh','Chandigarh',12,'160012',30.7672804,76.7869835],
+  ['National Institute of Technology Arunachal Pradesh, Jote','Arunachal Pradesh',5,'791113',27.14,93.61],
+  ['Chitkara University, Himachal Pradesh','Himachal Pradesh',4,'174103',30.877723,76.87209],
+  ['Amity University Bihar, Patna','Bihar',4,'801503',25.612223,85.054173]
+ ];
+ for(const [institution,state,count,pin,lat,lon] of groups){
+  const matches=DOMESTIC_ADMISSIONS.filter(r=>r.institution===institution&&r.state===state);
+  assert.equal(matches.length,count,institution);
+  for(const row of matches){
+   const point=campusPoint(row);assert(point,row.id);
+   assert.equal(point.pin,pin);assert.equal(point.lat,lat);assert.equal(point.lon,lon);
+   assert(point.source.startsWith('https://'));assert(point.postalSource.startsWith('https://'));
+   assert.equal(distanceToRow(row,point),0);
+   assert.equal(campusPoint({...row,country:'USA'}),null);
+   assert.equal(campusPoint({...row,state:'Goa'}),null);
+   assert.equal(campusPoint({...row,institution:institution+' other campus'}),null);
+  }
+  assert.equal(pinReference(pin)?.name,institution);
+ }
+ assert(CAMPUS_POINTS.length>=68);
+ assert(DOMESTIC_ADMISSIONS.filter(campusPoint).length>=940);
+ assert.equal(campusPoint({country:'India',state:'Punjab',institution:'Chitkara University, Punjab'}),null);
+ assert.equal(campusPoint({country:'India',state:'Arunachal Pradesh',institution:'National Institute of Technology Arunachal Pradesh, Yupia'}),null);
+ assert.equal(campusPoint({country:'India',state:'Bihar',institution:'Amity University Bihar, old city campus'}),null);
+});

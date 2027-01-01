@@ -7,6 +7,15 @@ const kjuProgrammeSource="https://kristujayanti.edu.in/programmes/?campus=centra
 // Use the programme directory's campus assignments, not a blanket university-name match.
 const scope=(institution,source,programs)=>Object.freeze({institution,source,programs:Object.freeze(programs)});
 export const CAMPUS_POINTS=Object.freeze([
+ // Named campus locations, not map viewports, PIN centroids or institutional headquarters.
+ // PEC's official embedded Railway Station to campus directions name this destination (the !3m2 marker, not map centre).
+ point('Punjab Engineering College, Chandigarh','Chandigarh','160012',30.7672804,76.7869835,'https://pec.ac.in/location',[],'https://pec.ac.in/location'),
+ // IIT Madras-hosted NIT Arunachal internship report explicitly publishes Jote campus at two-decimal precision (~1 km).
+ point('National Institute of Technology Arunachal Pradesh, Jote','Arunachal Pradesh','791113',27.14,93.61,'https://dost.iitm.ac.in/iitmdost/common/images/nicUpload/846ca90553e4640ae551c0eceebd697ccb5c6f0923d7d26e53ea0d68cf0207fa_Consolidated%20New%20India%20Internship%20NIT%20Arunachal%20Pradesh%20Report%20-%20I..pdf#page=10',[],'https://www.nitap.ac.in/institute/establishment/'),
+ // Official campus seminar geotag; do not map Chitkara's separate Punjab campus here.
+ point('Chitkara University, Himachal Pradesh','Himachal Pradesh','174103',30.877723,76.87209,'https://www.chitkarauniversity.edu.in/pdf/sdg/Internal-Hackathon_SIH%202024.pdf#page=17',[],'https://www.chitkarauniversity.edu.in/mandatory-disclosures/'),
+ // September 2026 classroom evidence within the current Rupaspur campus, rather than the former Bailey Road site.
+ point('Amity University Bihar, Patna','Bihar','801503',25.612223,85.054173,'https://patna.amity.edu/pdf/AIIT-Quarterly-Newsletter.pdf#page=12',[],'https://patna.amity.edu/contact_us.aspx'),
  // More explicit campuses, using campus geotags, institution AISHE and named research survey locations.
  point('The ICFAI University, Mizoram, Aizawl','Mizoram','796025',23.80064,92.72789,'https://www.iumizoram.edu.in/Events/A6NQanF7KZ541dGlY836fvf1cGwIsHdMf2509ZP1Og%3D.pdf#page=2',[],'https://www.iumizoram.edu.in/contact-us'),
  // T-1 in Manipur University's researchers' published survey is the Canchipur campus entrance.
@@ -222,7 +231,3 @@ export function distanceKm(a,b){
 }
 export function distanceToRow(row,origin){return distanceKm(origin,campusPoint(row))}
 export function distanceLabel(km){return km===null?'Campus coordinates unavailable':(km<1?'Less than 1':Math.round(km).toLocaleString('en-IN'))+' km · approximate straight-line distance'}
-
-
-
-
