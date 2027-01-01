@@ -15,7 +15,7 @@ export const CAMPUS_POINTS=Object.freeze([
  point('Sharda University, Greater Noida','Uttar Pradesh','201310',28.47384,77.484725,'https://www.sharda.ac.in/iqac/attachments/unsdg/SDG13.pdf#page=32',[],'https://www.sharda.ac.in/Contacts/'),
  point('V. M. Salgaocar College of Law, Panaji','Goa','403002',15.482287,73.811517,'https://vmslaw.edu.in/wp-content/uploads/2025/04/C-30825-DCF_2023-24.pdf#page=2',[],'https://vmslaw.edu.in/contact-us/'),
  // Primary published campus field study; coordinates refer to BIT Mesra's Patna off-campus, not Ranchi.
- point('Birla Institute of Technology, Patna','Bihar','800014',25.5956,85.0860,'https://www.afjbs.com/uploads/paper/e09df7ae644a612262222bbac6c2251e.pdf#page=3',[],'https://bitmesra.ac.in/9'),
+ point('Birla Institute of Technology, Patna','Bihar','800014',25.5956,85.0860,'https://www.afjbs.com/uploads/paper/e09df7ae644a612262222bbac6c2251e.pdf#page=3',[],'https://bitmesra.ac.in/bitpatna'),
  point('CHRIST University, Bangalore Central Campus','Karnataka','560029',12.933743,77.606527,'https://christuniversity.in/uploads/activities/Report%20of%20Department%20Fest%20Jeevotsav_20250319050348.pdf#page=14',[],'https://christuniversity.in/bangalore-central-campus'),
  // Institution-submitted AISHE and statutory disclosures, and signed geotagged campus evidence.
  point('Daulat Ram College, Delhi','Delhi','110007',28.6881826,77.2057117,'https://www.dr.du.ac.in/sites/default/files/2025-03/C-6367-DCF_2021-22.pdf#page=2',[],'https://www.dr.du.ac.in/contact-us'),
