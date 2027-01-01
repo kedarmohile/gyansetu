@@ -34,8 +34,10 @@ IGRUA = 'https://www.igrua.gov.in/approved-courses'
 NLU_MEG = 'https://nlumeg.ac.in/content?q=fees-structure'
 JECC = 'https://www.jecc.ac.in/Admission/Home/btech'
 MAKAUT = 'https://makautwb.ac.in/page.php?id=220'
+PAU = 'https://pau-apms.in/prospectus/fee_structure.pdf'
+PAU_PROSPECTUS = 'https://pau-apms.in/prospectus/Prospectus2026.pdf'
 YEAR = '2026-27'
-URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, *FRA_HEALTH_SOURCES.values()}
+URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, PAU, PAU_PROSPECTUS, *FRA_HEALTH_SOURCES.values()}
 COMEDK_ALIASES = {COMEDK.replace('https://comedk.org/', f'https://{host}/') for host in ('comedk.org', 'www.comedk.org', 'mail.comedk.org')}
 IMU_ALIASES = [{url.replace('https://www.imu.edu.in/', 'https://imu.edu.in/'), url.replace('https://imu.edu.in/', 'https://www.imu.edu.in/')} for url in (IMU, IMU_REVISED)]
 NALSAR_ALIASES = [{url, url.replace('https://nalsar.ac.in/', 'https://www.nalsar.ac.in/')} for url in (NALSAR, NALSAR_COPY)]
@@ -67,7 +69,7 @@ def fetch_source(url):
             raise InvalidSource('unexpected response status')
         if response.headers.get('Content-Encoding', 'identity').lower() != 'identity':
             raise InvalidSource('unexpected content encoding')
-        limit = IMU_SIZE_LIMIT if url in (IMU, IMU_REVISED) else SIZE_LIMIT
+        limit = IMU_SIZE_LIMIT if url in (IMU, IMU_REVISED, PAU_PROSPECTUS) else SIZE_LIMIT
         raw = response.read(limit + 1)
         if not raw or len(raw) > limit:
             raise InvalidSource('empty response or response exceeds size limit')
@@ -837,6 +839,117 @@ def compare_makaut(observed):
 
 
 
+# Full official fee table rows, not an inferred programme cutoff or live offer.
+# Pages 1–5 cover all 20 PAU observations published in agricultural-admissions.
+PAU_TABLES = (
+    ('collegeofagriculture', ('agri', 'biotechnology', 'food', 'technology'), (17040,17040,81740,81740,21190,25850), (61255,60215,125955,125955,65345,69610), (27085,26045,91785,91785,31175,35440)),
+    ('collegeofhorticultureforestry', ('horticulture',), (17040,21190,25850), (61255,65345,69610), (27085,31175,35440)),
+    ('collegeofagriculturalengineering', ('engg',), (23870,21190,21190,21190,25850), (68085,65345,65345,65345,69610), (33915,31175,31175,31175,35440)),
+    ('collegeofbasicsciences', ('agribusi', 'integrated', 'mba', 'mjmc'), (38200,21190,21190,68960,57190,21190,25850), (82415,65575,65345,113115,101345,65345,69610), (48245,31405,31175,78945,67175,31175,35440)),
+    ('collegeofcommunityscience', ('community','science','fashion','nutrition','early','childhood','interior'), (13020,28340,28340,14060,14060,21190,25850), (57235,72555,72555,47785,47785,65345,69610), (23065,38385,38385,20345,20345,31175,35440)),
+)
+
+
+def pau_pdf_pages(raw, first=1):
+    if not raw.startswith(b'%PDF-') or b'%%EOF' not in raw[-2048:]:
+        raise InvalidSource('expected a complete PAU PDF')
+    try:
+        proc = subprocess.run(['pdftotext', '-f', str(first), '-l', str(first+4), '-layout', '-', '-'],
+                              input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              timeout=45, check=False)
+    except subprocess.TimeoutExpired as exc:
+        raise InvalidSource('PAU PDF extraction timed out') from exc
+    if proc.returncode or not proc.stdout or len(proc.stdout) > 500000:
+        raise InvalidSource('PAU fee pages could not be extracted')
+    return proc.stdout.decode('utf-8', errors='strict').rstrip('\f\n').split('\f')
+
+
+def pau_table_rows(pages):
+    if len(pages) != len(PAU_TABLES):
+        raise InvalidSource('PAU college fee pages missing')
+    out = {}
+    for idx, (page, (heading, anchors, tuition, _, _)) in enumerate(zip(pages, PAU_TABLES), 1):
+        flat = re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFKC', page).lower())
+        missing = [label for label, token in (('college', heading), ('cycle', '202627'), ('refund scope', 'refundablesecurities')) if token not in flat]
+        if missing:
+            raise InvalidSource(f'PAU page {idx} missing expected ' + ', '.join(missing))
+        header = re.split(r'University\s+Admission\s+Fee', page, maxsplit=1, flags=re.I)[0]
+        header = re.sub(r'[^a-z0-9]', '', header.lower())
+        absent = [x for x in anchors if x not in header]
+        if absent:
+            raise InvalidSource(f'PAU page {idx} missing programme header tokens: ' + ', '.join(absent))
+        fields = {}
+        for key, label in (
+                ('oneTimeAdmission', r'University\s+Admission\s+Fee'),
+                ('semesterTuition', r'Tuition\s+Fee'),
+                ('refundableSecurity', r'Library\s*&\s*Book\s*Bank\s+Security'),
+                ('firstSemesterCash', r'Total\s+Fee(?:[ \t]*\(1\s*st\s+Semester\))?'),
+                ('subsequentSemesterCash', r'Total\s+for\s+each\s+subsequent\s+semester')):
+            # Some dated prospectus tables centre values between label
+            # lines; Community Science places the values after the middle
+            # word ("subsequent"). Parse only exact contiguous label text
+            # + a single numeric row. Never borrow values from a nearby row.
+            if key in ('firstSemesterCash', 'subsequentSemesterCash'):
+                target = (r'Total[ \t]+Fee[ \t]+\(1st[ \t]+Semester\)' if key == 'firstSemesterCash'
+                          else r'Total[ \t]+for[ \t]+each[ \t]+subsequent[ \t]+semester')
+                number_tail = re.compile(r'(?:^|[ \t]{2,})((?:[0-9][0-9,]*[ \t]+)*[0-9][0-9,]*)$')
+                lines = [line.strip() for line in page.splitlines() if line.strip()]
+                matches = []
+                for j, line in enumerate(lines):
+                    if not re.match(r'Total[ \t]+', line, re.I):
+                        continue
+                    for count in (1, 2, 3, 4):
+                        segment = lines[j:j+count]
+                        if len(segment) != count:
+                            continue
+                        labels, numeric = [], []
+                        for part in segment:
+                            tail = number_tail.search(part)
+                            if tail:
+                                numeric.append(tail.group(1))
+                                part = part[:tail.start()].strip()
+                            if part:
+                                labels.append(part)
+                        if len(numeric) == 1 and re.fullmatch(target, ' '.join(labels), re.I):
+                            matches.append(numeric[0])
+            else:
+                pattern = r'^ *' + label + r'[ \t]*((?:[0-9][0-9,]*[ \t]+)*[0-9][0-9,]*)[ \t]*$'
+                matches = re.findall(pattern, page, flags=re.M | re.I)
+            if len(matches) != 1:
+                raise InvalidSource(f'PAU page {idx} fee row missing or ambiguous: ' + key)
+            values = tuple(parse_number(n) for n in matches[0].split())
+            if len(values) != len(tuition) or any(n <= 0 or n > 10000000 for n in values):
+                raise InvalidSource('PAU fee row shape changed')
+            fields[key] = values
+        for a,t,d,f,g in zip(*fields.values()):
+            if f != a+d+g or g < t:
+                raise InvalidSource('PAU semester totals do not reconcile')
+        out[str(idx)] = fields
+    return out
+
+
+def pau_baseline():
+    result = {}
+    for idx, (_, _, t, f, g) in enumerate(PAU_TABLES, 1):
+        d = (10600,) * len(t)
+        result[str(idx)] = {'oneTimeAdmission': tuple(a-b-c for a,b,c in zip(f,g,d)),
+                            'semesterTuition': t, 'refundableSecurity': d,
+                            'firstSemesterCash': f, 'subsequentSemesterCash': g}
+    return result
+
+
+def compare_pau(observed):
+    baseline = pau_baseline()
+    changed = [{'page': page, 'field': field, 'before': amounts, 'after': observed[page][field]}
+               for page, fields in baseline.items() for field, amounts in fields.items()
+               if observed[page][field] != amounts]
+    return {'status': 'drift-review' if changed else 'unchanged',
+            'baselineRows': sum(len(x[2]) for x in PAU_TABLES),
+            'observedRows': sum(len(x['semesterTuition']) for x in observed.values()),
+            'publishedObservationsCovered': 20, 'changed': changed, 'observed': observed,
+            'scope': '2026-27 PAU official prospectus pp. 63–67; linked table pages 1–5 separately reviewed; compares complete ordered monetary rows, including columns not published by GyanSetu. Changed tables require human verification of programme labels and scope; no automatic fee or eligibility update.'}
+
+
 def compare_curated_html(observed, baseline, published_id, scope, year):
     changed = [{'field': key, 'before': before, 'after': observed[key]}
                for key, before in baseline.items() if observed[key] != before]
@@ -864,7 +977,7 @@ def run(output, getter=fetch_source):
     report = {'observedAt': now.isoformat(), 'academicYear': YEAR, 'notes': [
         'Read-only comparison with live public endpoints; no production mutation or eligibility assurance.',
         'Candidate is staged for manual verification before publication; never an automatically approved current fee.',
-        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees and MAKAUT 2026-onward in-house fees; other providers and new-cycle source discovery remain unimplemented.'
+        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees MAKAUT 2026-onward in-house fees and PAU 2026–27 college schedules; other providers and new-cycle source discovery remain unimplemented.'
     ], 'sources': {}}
     for id, source, snapshot in [('fra-engineering', FRA, FRA_SNAPSHOT), ('comedk-round1-pdf', COMEDK, COMEDK_SNAPSHOT)]:
         result = {'source': source, 'baseline': snapshot}
@@ -944,6 +1057,22 @@ def run(output, getter=fetch_source):
     except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
         makaut['status'], makaut['reason'] = safe_error(exc)
     report['sources']['makaut-in-house-2026-onward'] = makaut
+    # The rolling fee link contains scanned pages; it cannot be silently
+    # substituted for a verified numeric table. The dated official prospectus
+    # is independently monitored as the 2026–27 baseline, while failure to
+    # parse the linked document remains a separately visible manual review.
+    pau = {'source': PAU_PROSPECTUS, 'linkedSource': PAU, 'baseline': 'institutions/agricultural-admissions-2027.mjs', 'academicYear': '2026-27'}
+    try:
+        pau.update(compare_pau(pau_table_rows(pau_pdf_pages(getter(PAU_PROSPECTUS), 63))))
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        pau['status'], pau['reason'] = safe_error(exc)
+    try:
+        linked = compare_pau(pau_table_rows(pau_pdf_pages(getter(PAU))))
+        pau['linkedStatus'] = linked['status']
+        pau['linkedChanged'] = linked['changed']
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        pau['linkedStatus'], pau['linkedReason'] = safe_error(exc)
+    report['sources']['pau-fee-tables-2026-27'] = pau
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     lines = ['### Official fee source drift (read-only)', '', '| Source | Result | Baseline rows | Observed rows |', '|---|---|---:|---:|']
     for id, result in report['sources'].items():
@@ -952,7 +1081,9 @@ def run(output, getter=fetch_source):
         if 'reason' in result:
             lines.append(f"\n{id}: {result['reason']}")
         if result.get('corroboratingReason'):
-            lines.append(f"\n{id} optional corroborating FAQ: {result['corroboratingReason']}. Dated linked PDF is the authoritative check.")
+            lines.append(f"\n{id} optional corroborating source: {result['corroboratingReason']}. Linked fee document remains the authoritative check.")
+        if result.get('linkedStatus'):
+            lines.append(f"\n{id} rolling fee document separate check: {result['linkedStatus']}; {result.get('linkedReason', 'see report for drift')}. Manual review required if not unchanged; dated prospectus result does not certify the rolling document.")
         if result.get('sourceTextWarnings'):
             lines.append(f"\n{id}: {len(result['sourceTextWarnings'])} source name encoding warning(s); preserved exact published names. See report.")
     fra = report['sources']['fra-engineering']
@@ -975,6 +1106,7 @@ def main():
 
 if __name__ == '__main__':
     sys.exit(main())
+
 
 
 
