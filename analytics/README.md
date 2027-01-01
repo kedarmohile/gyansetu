@@ -10,3 +10,6 @@
 
 ## Enhanced measurement v3
 - Independent daily random browser token and server HMAC; daily dedup and 30-minute idle sessions, observed intervals only. No account linkage, cross-day identifiers or raw IP. Transient keyed state deleted on next day collection; aggregates retained 90 days. Broad device/browser/OS page-view counts and known automated-hit exclusion. IP/geo requires independently verified trusted ingress; persistent return visits and account-linked tracking remain disabled pending a verified privacy/guardian design. No retroactive unique counts. Legacy v2 endpoint remains active.
+
+## Network measurement v4
+- Isolated Hobby Vercel relay with daily IP and IP+UA hashes, signed payload to service-only Supabase ingestion. Independent totals: no joins with browser tokens, accounts or page history; no raw IP or UA stored by the application database. Country/state/city approximate counts suppress buckets under five IP-days. Source coverage may differ from page views; no retroactive counts. Privacy opt-out applies to both. Extended CSV and daily table are owner-only.
