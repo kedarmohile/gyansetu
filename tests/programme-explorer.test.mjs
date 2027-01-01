@@ -67,7 +67,7 @@ const vitBio=DOMESTIC_ADMISSIONS.find(r=>r.id==='vit-2027-vellore-biotech-pcb');
 const bits=DOMESTIC_ADMISSIONS.find(r=>r.id==='bits-2026-goa-cse');
 const pcm={physics:60,chemistry:60,mathematics:60};
 test('verified domestic evidence has distinct IDs and no invented fees',()=>{
- assert.equal(DOMESTIC_ADMISSIONS.length,54+WEST_COAST_FEE_ADMISSIONS.length+SOUTHERN_FEE_ADMISSIONS.length+REGIONAL_FEE_ADMISSIONS.length+METRO_ADMISSIONS.length+AGRICULTURAL_ADMISSIONS.length+FINAL_UT_ADMISSIONS.length+ISLANDS_DAMAN_ADMISSIONS.length+PUDUCHERRY_ADMISSIONS.length+TRIPURA_KASHMIR_ADMISSIONS.length+NORTHEAST_ADMISSIONS.length+ARUNACHAL_ADMISSIONS.length+KERALA_BIHAR_BENGAL_ADMISSIONS.length+HARYANA_MEGHALAYA_ADMISSIONS.length+CENTRAL_NORTH_ADMISSIONS.length+GUJARAT_ADMISSIONS.length+CENTRAL_ADMISSIONS.length+EAST_ADMISSIONS.length+NEXT_INTAKE_ADMISSIONS.length+NATIONAL_ADMISSIONS.length+JAC_ADMISSIONS.length+SOUTHWEST_ADMISSIONS.length);
+ assert.equal(DOMESTIC_ADMISSIONS.length,54+NORTHERN_FEE_ADMISSIONS.length+WEST_COAST_FEE_ADMISSIONS.length+SOUTHERN_FEE_ADMISSIONS.length+REGIONAL_FEE_ADMISSIONS.length+METRO_ADMISSIONS.length+AGRICULTURAL_ADMISSIONS.length+FINAL_UT_ADMISSIONS.length+ISLANDS_DAMAN_ADMISSIONS.length+PUDUCHERRY_ADMISSIONS.length+TRIPURA_KASHMIR_ADMISSIONS.length+NORTHEAST_ADMISSIONS.length+ARUNACHAL_ADMISSIONS.length+KERALA_BIHAR_BENGAL_ADMISSIONS.length+HARYANA_MEGHALAYA_ADMISSIONS.length+CENTRAL_NORTH_ADMISSIONS.length+GUJARAT_ADMISSIONS.length+CENTRAL_ADMISSIONS.length+EAST_ADMISSIONS.length+NEXT_INTAKE_ADMISSIONS.length+NATIONAL_ADMISSIONS.length+JAC_ADMISSIONS.length+SOUTHWEST_ADMISSIONS.length);
  assert.equal(new Set(DOMESTIC_ADMISSIONS.map(r=>r.id)).size,DOMESTIC_ADMISSIONS.length);
  assert.equal(assembleRows([],[],[],DOMESTIC_ADMISSIONS).length,DOMESTIC_ADMISSIONS.length);
  assert.ok(DOMESTIC_ADMISSIONS.every(r=>r.country==='India'&&(r.amount==null||(Number.isFinite(r.amount)&&r.amount>0&&r.kind))&&r.source.startsWith('https://')&&r.requirements.every(q=>validScore(q.exam,q.historicalRank?q.max:q.min))));
@@ -433,3 +433,5 @@ test('shared acronyms do not leak to lookalike institutions or invented campuses
  assert.ok(search('Bangalore Institute of Technology').some(r=>r.id==='bit-blr'));
 });
 
+
+import {NORTHERN_FEE_ADMISSIONS} from '../institutions/northern-fees-2027.mjs';
