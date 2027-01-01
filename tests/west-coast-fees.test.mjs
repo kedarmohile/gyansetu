@@ -59,3 +59,31 @@ test('all four colleges resolve official campus website, public phone/email and 
   const r=get(id); assert.match(contacts.get(r.institution).address,new RegExp(pin));
  }
 });
+
+import {campusPoint,pinReference,distanceToRow} from '../institutions/campus-distance.mjs';
+test('four official campus points cover all 38 west coast programme rows; wrong geography and ambiguous postal reference remain unknown',()=>{
+ const expected=[
+  ['mitacsc-2026-bcom','412105',18.671869,73.889134,'MIT Arts Commerce and Science College, Alandi'],
+  ['dhempe-2026-ba','403001',15+28/60+59.1276/3600,73+48/60+39.0384/3600,'Dhempe College of Arts and Science, Panaji'],
+  ['chowgule-2026-double-non-practical','403602',15.290289,73.98043,'Parvatibai Chowgule College of Arts and Science'],
+  ['sjcc-2027-bcom','560025',12.970344,77.607422,"St. Joseph's College of Commerce"]
+ ];
+ assert.equal(rows.filter(campusPoint).length,38);
+ for(const [id,pin,lat,lon,alias] of expected){
+  const r=get(id),p=campusPoint(r);
+  assert.equal(p.pin,pin);
+  assert.equal(p.lat,lat); assert.equal(p.lon,lon);
+  assert.match(p.source,/^https:.*\.pdf#page=\d+$/i);
+  assert.match(p.postalSource,/^https:/);
+  assert.equal(campusPoint({...r,institution:alias}),p);
+  assert.equal(campusPoint({...r,institution:'Unrelated college'}),null);
+  assert.equal(campusPoint({...r,state:'Delhi'}),null);
+  assert.equal(campusPoint({...r,country:'USA'}),null);
+  assert.equal(distanceToRow(r,{lat,lon}),0);
+ }
+ // SJCC shares a PIN with another known campus, so never infer user's exact origin from that PIN.
+ assert.equal(pinReference('560025'),null);
+ assert.equal(pinReference('412105'),campusPoint(get('mitacsc-2026-bcom')));
+ const panajiToMargao=distanceToRow(get('chowgule-2026-double-non-practical'),campusPoint(get('dhempe-2026-ba')));
+ assert.ok(panajiToMargao>25&&panajiToMargao<40);
+});
