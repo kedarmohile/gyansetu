@@ -1,5 +1,5 @@
 import {SOUTHERN_FEE_ADMISSIONS} from './southern-fees-2027.mjs?v=1';
-import {REGIONAL_FEE_ADMISSIONS} from './regional-fees-2027.mjs?v=1';
+import {REGIONAL_FEE_ADMISSIONS} from './regional-fees-2027.mjs?v=2';
 import {METRO_ADMISSIONS} from "./metro-admissions-2027.mjs?v=1";
 import {AGRICULTURAL_ADMISSIONS} from "./agricultural-admissions-2027.mjs?v=1";
 import {FINAL_UT_ADMISSIONS} from './final-ut-admissions-2027.mjs?v=1';
