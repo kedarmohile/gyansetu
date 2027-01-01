@@ -1,5 +1,5 @@
 import {createVoiceSearch} from './voice-search.mjs?v=voice2';
-import {GROUPS,PROFILES,routeQuery,profileAnswer} from './knowledge/browser-search.mjs?v=20270101-language3';
+import {GROUPS,PROFILES,routeQuery,profileAnswer} from './knowledge/browser-search.mjs?v=20270101-language4';
 import {buildPreviewTree,pathForNode,pathwayCount,contentId,buildTree} from './knowledge/tree.mjs?v=taxonomy1';
 import {roadmapFor} from './knowledge/roadmaps.mjs';
 import {PROJECT_DOCS} from './knowledge/project-docs.mjs';
@@ -20,7 +20,7 @@ const TREE_COPY={
   en:{treeTitle:'Explore opportunities',instruction:'Tap + to expand a branch. Guidance and document previews appear on the right.',instructionMobile:'Tap + to expand a branch. Previews appear beneath the selected topic.',collapse:'Collapse all',welcome:'Start with any topic',welcomeText:'Open a + branch and choose a pathway. Its action plan, checklists and reference previews will appear here.',planIntro:'Open each stage separately and complete one practical step at a time.',preview:'Guidance preview',sourceIntro:'Preview the purpose of each reference here; check the original official site for current information.',sourceUse:'What to check in this reference',openOriginal:'Open original reference ↗',pdfPreview:'Preview original PDF here',pdfFallback:'If the original PDF cannot be displayed, open the original reference.',localDoc:'GyanSetu published document',localDocNote:'Read the original English project document directly here.',officialNote:'This is a guidance overview of the official reference, not a copy of the original document or a guarantee of current eligibility.',externalNote:'This is an independent optional external service. Verify its terms; we do not send personal data to it.',checklistNote:'This is a preparation checklist, not an official or final list of required documents. Verify the current checklist with the relevant authority.',nextSection:'Next stage',readPreview:'Preview',selected:'Selected pathway'}
 };
 const tree=buildPreviewTree(),searchResults=document.getElementById('search-results'),input=document.getElementById('q'),mobile=matchMedia('(max-width: 760px)');
-let language=['mr','hi','en'].includes(P.get('lang'))?P.get('lang'):'mr',selected=null,stage='home',sourceId=null,reference=null,currentRisk=false,reviewRisk=false,matching=[],directJourney=null,searchMode='';
+let language=['mr','hi','en'].includes(P.get('lang'))?P.get('lang'):'mr',selected=null,stage='home',sourceId=null,reference=null,currentRisk=false,reviewRisk=false,matching=[],directJourney=null,directJourneys=[],searchMode='';
 let studyAnswers={},studyShown=3;
 let scholarshipFilters={stage:'all',type:'all'},scholarshipId=null,loanFilters={where:'all',security:'all'},fundId=null,loanCompare=false,loanCompareIds=[];
 function resetSupport(){scholarshipFilters={stage:'all',type:'all'};scholarshipId=null;loanFilters={where:'all',security:'all'};fundId=null;loanCompare=false;loanCompareIds=[];}
@@ -438,7 +438,7 @@ function showHome(keepResults=false){
   const foot=h('span',groupCount(g.id)+' '+c.count,'category-count');
   card.append(name,desc,foot);groupGrid.append(card);
  });
- if(!keepResults){clearDiscovery(searchResults);searchMode='';matching=[];directJourney=null;}
+ if(!keepResults){clearDiscovery(searchResults);searchMode='';matching=[];directJourney=null;directJourneys=[];}
  resetSupport();studyAnswers={};studyShown=3;regionalCollege=null;regionalCutoffs=false;
 }
 function showGroup(id){
@@ -465,11 +465,13 @@ function showGroup(id){
  }
 }
 function unknownSearchHelp(){selected=null;selectedGroup=null;stage='help';reference=null;currentRisk=false;reviewRisk=false;discoveryHome.hidden=true;discoveryPaths.hidden=true;discoveryAnswer.hidden=false;showHelp(false);}
-const exactJourneyLink=()=>directJourney?'journeys/index.html?path='+encodeURIComponent(directJourney.id)+'&lang='+language:null;
+const exactJourneyLink=(journey=directJourney)=>journey?'journeys/index.html?path='+encodeURIComponent(journey.id)+'&lang='+language:null;
 const exactJourneyTitle=()=>({en:'Explore exact career journey',mr:'या करिअरचा संपूर्ण प्रवास पाहा',hi:'इस करियर की पूरी यात्रा देखें'}[language]);
+const comparisonTitle=()=>({en:"Compare these pathways",mr:"या मार्गांची तुलना करा",hi:"इन रास्तों की तुलना करें"}[language]);
 function ReactSearchResults(){
  const {createElement:e,Fragment}=reactRuntime.React;
  if(searchMode==='direct'&&directJourney)return e(Fragment,null,e('h3',null,exactJourneyTitle()),e('a',{className:'action',href:exactJourneyLink()},directJourney.label[language]),e('button',{type:'button',className:'small',onClick:unknownSearchHelp},label('still')));
+ if(searchMode==='direct-options')return e(Fragment,null,e('h3',null,comparisonTitle()),e('div',{className:'search-match-list'},...directJourneys.map(j=>e('a',{key:j.id,className:'action',href:exactJourneyLink(j)},j.label[language])),...matching.map(id=>{const p=PROFILES.find(x=>x.id===id);return e('button',{key:id,type:'button',className:'search-match',onClick:()=>selectView(id,'overview')},e('strong',null,p.label[language]),e('span',null,p.overview[language]))})),e('button',{type:'button',className:'small',onClick:unknownSearchHelp},label('still')));
  if(searchMode==='matches'&&matching.length)return e(Fragment,null,e('h3',null,label('choose')),e('div',{className:'search-match-list'},...matching.map(id=>{const p=PROFILES.find(x=>x.id===id);return e('button',{key:id,type:'button',className:'search-match',onClick:()=>selectView(id,'overview')},e('strong',null,p.label[language]),e('span',null,p.overview[language]))})));
  if(searchMode==='unknown')return e(Fragment,null,e('p',{className:'notice'},label('unknown')),e('button',{type:'button',className:'small',onClick:unknownSearchHelp},label('still')));
  return null;
@@ -479,6 +481,12 @@ function renderSearchResults(){
  searchResults.replaceChildren();
  if(searchMode==='direct'&&directJourney){
   searchResults.append(h('h3',exactJourneyTitle()),link(directJourney.label[language],exactJourneyLink(),'action'),button(label('still'),unknownSearchHelp,'small'));return;
+ }
+ if(searchMode==='direct-options'){
+  const list=h('div',undefined,'search-match-list');
+  directJourneys.forEach(j=>list.append(link(j.label[language],exactJourneyLink(j),'action')));
+  matching.forEach(id=>{const p=PROFILES.find(x=>x.id===id);const b=button('',()=>selectView(id,'overview'),'search-match');b.append(h('strong',p.label[language]),h('span',p.overview[language]));list.append(b);});
+  searchResults.append(h('h3',comparisonTitle()),list,button(label('still'),unknownSearchHelp,'small'));return;
  }
  if(searchMode==='matches'&&matching.length){
   searchResults.append(h('h3',label('choose')));
@@ -491,13 +499,17 @@ function renderSearchResults(){
 }
 function runSearch(){
  const query=input.value.trim();if(!query)return;
- const result=routeQuery(query);clearDiscovery(searchResults);input.blur();
+ const result=routeQuery(query);clearDiscovery(searchResults);input.blur();directJourney=null;directJourneys=[];matching=[];searchMode='';
  if(result.mode==='review'){
   selected=null;currentRisk=result.flags.includes('safety-critical');reviewRisk=true;stage='help';
   discoveryHome.hidden=true;discoveryPaths.hidden=true;discoveryAnswer.hidden=false;showHelp(true);return;
  }
  if(result.mode==='direct'){
   directJourney=result.journey;matching=[];searchMode='direct';
+  discoveryHome.hidden=true;discoveryPaths.hidden=true;discoveryAnswer.hidden=true;renderSearchResults();return;
+ }
+ if(result.mode==='direct-options'){
+  directJourneys=result.journeys;matching=result.matches.map(p=>p.id);searchMode='direct-options';
   discoveryHome.hidden=true;discoveryPaths.hidden=true;discoveryAnswer.hidden=true;renderSearchResults();return;
  }
  if(result.mode==='select'){
@@ -592,5 +604,3 @@ const topic=P.get('topic');if(GROUPS.some(g=>g.id===topic))showGroup(topic);
 // The static controls stay disabled until the submit handler and initial view are ready.
 // Both React and legacy rendering arrive here; never submit a raw native search form.
 input.disabled=false;document.getElementById('search-button').disabled=false;
-
-
