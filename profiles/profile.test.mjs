@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {journeys,normalizeProfile,recommendations,savedJourneys,journeyLink,profileStore,sessionFence} from './profile-core.mjs';
+import {journeys,normalizeProfile,recommendations,savedJourneys,journeyLink,profileStore,sessionFence,adultConsentFence} from './profile-core.mjs';
 import {config} from './config.mjs';
 test('all 74 live journeys can be saved',()=>{
  assert.equal(journeys.length,74);assert.equal(new Set(journeys.map(j=>j.id)).size,74);
@@ -90,5 +90,27 @@ test('profile shell remains unavailable until explicit feature activation',()=>{
  assert.match(app,/onAuthStateChange/);
  assert.match(app,/select_account/);
  assert.match(app,/pagehide/);
+ assert.equal(config.enabled,false);
+});
+
+
+test('adult consent is per-session and cannot be replayed across accounts or re-login',()=>{
+ const f=sessionFence(),g=adultConsentFence(),a=f.start('A');
+ assert.equal(g.permits(a),false);
+ assert.equal(g.confirm(a,false),false);
+ assert.equal(g.confirm(a,true),true);assert.equal(g.permits(a),true);
+ const b=f.start('B');assert.equal(g.permits(b),false);
+ const a2=f.start('A');assert.equal(g.permits(a2),false);
+ g.clear();assert.equal(g.permits(a),false);
+ assert.equal(g.confirm({subject:null,generation:1},true),false);
+});
+test('OAuth callback itself never loads private preferences; session consent comes first',()=>{
+ const app=readFileSync(new URL('./app.mjs',import.meta.url),'utf8');
+ const html=readFileSync(new URL('./index.html',import.meta.url),'utf8');
+ const reconciliation=app.slice(app.indexOf('async function reconcile'),app.indexOf('async function openProfile'));
+ assert.doesNotMatch(reconciliation,/store\.load/);assert.match(reconciliation,/confirm-adult/);
+ assert.match(app,/adultGate\.confirm\(ticket,el\('adult-session'\)\.checked\)/);
+ assert.match(app,/adultGate\.clear\(\)/);
+ assert.match(html,/id="confirm-adult" hidden/);
  assert.equal(config.enabled,false);
 });
