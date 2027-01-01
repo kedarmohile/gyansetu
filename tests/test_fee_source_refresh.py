@@ -203,7 +203,7 @@ class FeeSourceTests(unittest.TestCase):
             def blocked(_):
                 raise TimeoutError()
             report = m.run(path, blocked)
-            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 35)
+            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 45)
             self.assertFalse((path / 'fra-candidate.json').exists())
             self.assertTrue((path / 'report.json').exists())
 
@@ -980,6 +980,118 @@ semester examination fees separate; deposits are refundable
                     fixture.replace('Semester Fee','Annual Fee'),fixture.replace('Security','Refundable security'), fixture.replace('165000/-','0/-')):
             with self.assertRaises(m.InvalidSource):
                 m.cu_cse_amounts(bad.encode())
+
+    @staticmethod
+    def cu_page_fixture(code, title, version='2.72', prefix='https://www.cuchd.in/'):
+        return (f'<h2>Chandigarh University {html.escape(title)} Eligibility &amp; Fee Details</h2>'
+                f'<p>CUCET 2027</p><div class="program-fee"><script>setTimeout(function () {{ '
+                f"var PCode = '{code}'; GetRegularProgramDetails(PCode, 'program-fee');"
+                f" }}, 500);</script></div>"
+                f'<script src="{prefix}assets/js/programdetails2.0.js?v={version}"></script>').encode()
+
+    @staticmethod
+    def cu_details_fixture(fee, duration):
+        rows = [m.CU_CSE_HEADER, ['Semester Fee', f'{fee}/- INR', f'{duration}.0 Years'],
+                m.CU_CSE_EXTRA_HEADER, ['Examination Fee','2500/- INR'],
+                ['Security','2000/- INR'], ['Uniform Fee','2850/- INR']]
+        fragment = '<form id="ctl00"><div class="program_details"><p>Example eligibility</p><table>' + ''.join(
+            '<tr>'+''.join('<td>'+html.escape(str(x))+'</td>' for x in r)+'</tr>' for r in rows
+        ) + '</table></div></form>'
+        return json.dumps({'d':fragment}).encode()
+
+    def test_cu_dynamic_all_ten_match_published_rows(self):
+        script = "import {NORTHERN_FEE_ADMISSIONS as d} from './institutions/northern-fees-2027.mjs'; console.log(JSON.stringify(d));"
+        data = json.loads(subprocess.check_output(['node','--input-type=module','-e',script], cwd=Path(__file__).resolve().parents[1]))
+        data = {r['id']:r for r in data}
+        pages, details = {}, {}
+        self.assertEqual(len(m.CU_DYNAMIC_ROWS),10)
+        for slug,path,code,title,fee,duration,extras in m.CU_DYNAMIC_ROWS:
+            source=m.CU_BASE+path
+            version='2.71' if code in ('BP201','BL201') else '2.72'
+            prefix='../' if code in ('BB201','BP201','BL201','HM205','HM207') else m.CU_BASE
+            pages[source]=self.cu_page_fixture(code,title,version,prefix)
+            details[code]=self.cu_details_fixture(fee,duration)
+            row=data['cuchd-2027-'+slug]
+            self.assertEqual(row['source'],source)
+            self.assertEqual(row['amount'],fee*2)
+            self.assertEqual(row['components'],m.cu_dynamic_values(details[code],duration,extras))
+        report=m.review_cu_dynamic(pages.__getitem__, lambda code,source:details[code])
+        self.assertEqual(len(report),10)
+        self.assertTrue(all(row['status']=='unchanged' and row['publishedIds'][0] in data for row in report.values()))
+        details['BC203']=self.cu_details_fixture(65500,4)
+        report=m.review_cu_dynamic(pages.__getitem__, lambda code,source:details[code])
+        self.assertEqual(report['cuchd-2027-bsc-cs-fees']['status'],'drift-review')
+        self.assertEqual(report['cuchd-2027-bsc-cs-fees']['observed']['annualProgrammeFee'],131000)
+        self.assertEqual(sum(row['status']=='unchanged' for row in report.values()),9)
+
+    def test_cu_dynamic_wrong_scope_fails_before_request(self):
+        slug,path,code,title,fee,duration,extras=m.CU_DYNAMIC_ROWS[0]
+        page=self.cu_page_fixture(code,title)
+        bad_pages=(page.replace(b'BC203',b'BC201'),page.replace(b'CUCET 2027',b'CUCET 2028'),
+                   page.replace(b'2.72',b'9.99'),page.replace(b'https://www.cuchd.in/',b'https://example.org/'),
+                   page+page,page.replace(b'Eligibility &amp; Fee Details',b'Scholarship Details'))
+        for bad in bad_pages:
+            with self.assertRaises(m.InvalidSource):
+                m.cu_dynamic_page(bad,code,title)
+        # The registry rejects arbitrary programme codes or a mismatched pair
+        # before opening the public service.
+        with patch.object(m,'build_opener') as opener:
+            for bad_code,bad_source in [('BAD',m.CU_BASE+path),(code,m.CU_BASE+m.CU_DYNAMIC_ROWS[1][1]),
+                                        (code,'https://example.org/other')]:
+                with self.assertRaises(m.InvalidSource):
+                    m.fetch_cu_detail(bad_code,bad_source)
+            opener.assert_not_called()
+
+    def test_cu_dynamic_bad_table_and_payload_fail_closed(self):
+        raw=self.cu_details_fixture(64500,4)
+        self.assertEqual(m.cu_dynamic_values(raw,4,True)['uniformFeeListed'],2850)
+        self.assertEqual(set(m.cu_dynamic_values(raw,4,False)), {'semesterFee','annualProgrammeFee'})
+        for bad in (raw.replace(b'Semester Fee',b'Annual Fee'),raw.replace(b'4.0 Years',b'3.0 Years'),
+                    raw.replace(b'64500/-',b'0/-'),raw.replace(b'Security',b'Other charge'),
+                    raw.replace(b'program_details',b'other_details'),b'{"d":"0"}',b'{"d":null}',b'{}'):
+            with self.assertRaises(m.InvalidSource):
+                m.cu_dynamic_values(bad,4,True)
+
+    def test_cu_dynamic_failure_isolated_and_not_zero(self):
+        pages = {}
+        for slug,path,code,title,fee,duration,extras in m.CU_DYNAMIC_ROWS:
+            pages[m.CU_BASE+path]=self.cu_page_fixture(code,title,'2.71' if code in ('BP201','BL201') else '2.72')
+        def source_failure(code,source):
+            if code=='BC203':
+                raise TimeoutError('example upstream outage')
+            row=next(r for r in m.CU_DYNAMIC_ROWS if r[2]==code)
+            return self.cu_details_fixture(row[4],row[5])
+        report=m.review_cu_dynamic(pages.__getitem__, source_failure)
+        failure=report['cuchd-2027-bsc-cs-fees']
+        self.assertEqual(failure['status'],'unavailable')
+        self.assertNotIn('observed',failure)
+        self.assertEqual(sum(row['status']=='unchanged' for row in report.values()),9)
+
+    def test_cu_public_request_only_fixed_lookup_and_bounded_response(self):
+        slug,path,code,title,fee,duration,extras=m.CU_DYNAMIC_ROWS[0]
+        source=m.CU_BASE+path
+        raw=self.cu_details_fixture(fee,duration)
+        with patch.object(m,'build_opener') as factory:
+            opener=factory.return_value
+            response=opener.open.return_value.__enter__.return_value
+            response.status=200
+            response.headers={'Content-Type':'application/json; charset=utf-8'}
+            response.read.return_value=raw
+            self.assertEqual(m.fetch_cu_detail(code,source), raw)
+            request=opener.open.call_args.args[0]
+            self.assertEqual(request.full_url,m.CU_DETAIL_ENDPOINT)
+            self.assertEqual(request.get_method(),'POST')
+            self.assertEqual(json.loads(request.data),{'ProgramCode':code})
+            self.assertEqual(request.get_header('Referer'),source)
+            self.assertIsNone(request.get_header('Authorization'))
+            response.read.assert_called_once_with(1024*1024+1)
+            response.headers={'Content-Type':'text/html'}
+            with self.assertRaises(m.InvalidSource):
+                m.fetch_cu_detail(code,source)
+            response.headers={'Content-Type':'application/json'}
+            response.read.return_value=b'x'*(1024*1024+1)
+            with self.assertRaises(m.InvalidSource):
+                m.fetch_cu_detail(code,source)
 
     def test_fixed_registry_rejects_other_url_before_network(self):
         with self.assertRaises(m.InvalidSource):
