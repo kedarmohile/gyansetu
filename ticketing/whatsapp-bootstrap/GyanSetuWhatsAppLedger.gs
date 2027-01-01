@@ -36,6 +36,17 @@ function gsLedgerApply_(sheet,rows,req,now){
  if(!/^[a-f0-9]{64}$/.test(req.key||''))return bad();
  const matches=rows.map((r,i)=>({r,i:i+2})).filter(x=>x.r[0]===req.key);if(matches.length>1)return bad();const item=matches[0];
  const opted=s=>rows.some(r=>r[1]==='OPT_OUT'&&r[2]===s);
+ if(req.action==='getLanguage'||req.action==='setLanguage'){
+  if(!/^[1-9]\d{7,14}$/.test(req.sender||'')||(item&&(item.r[1]!=='LANGUAGE'||item.r[2]!==req.sender)))return bad();
+  const allowed=['mr','hi','en'];
+  const current=item&&allowed.includes(item.r[3])?item.r[3]:null;
+  if(req.action==='getLanguage')return ok({language:current});
+  if(!allowed.includes(req.language)||!Number.isSafeInteger(req.timestamp)||req.timestamp>now||req.timestamp<now-86400000||opted(req.sender))return bad();
+  if(item&&Number(item.r[5])>=req.timestamp)return ok({language:current});
+  const row=[req.key,'LANGUAGE',req.sender,req.language,'PREFERENCE',String(req.timestamp),'',utc];
+  if(item)sheet.getRange(item.i,1,1,8).setValues([row]);else sheet.appendRow(row);
+  return ok({language:req.language});
+ }
  if(req.action==='enqueue'){
   if(item)return ok({state:'DUPLICATE'});
   if(!/^[1-9]\d{7,14}$/.test(req.sender||'')||typeof req.body!=='string'||req.body.length>1000||/^[=+\-@]/.test(req.body)||!Number.isSafeInteger(req.expiresAt))return bad();
@@ -68,3 +79,4 @@ function gsLedgerApply_(sheet,rows,req,now){
  }
  return bad();
 }
+

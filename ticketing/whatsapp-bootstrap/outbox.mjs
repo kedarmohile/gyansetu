@@ -12,7 +12,7 @@ export function readInbound(event,{phoneNumberId,wabaId}){
  for(const e of event.entry){if(String(e?.id)!==String(wabaId)||!Array.isArray(e.changes))continue;
   for(const c of e.changes){if(c?.field!=='messages'||String(c.value?.metadata?.phone_number_id)!==String(phoneNumberId)||!Array.isArray(c.value?.messages))continue;
    for(const m of c.value.messages){if(found.length>=50)throw Error('event batch requires retry');const sender=normalizePhone(m?.from);if(!sender||!eventId(m?.id))continue;
-    found.push({key:hash(String(phoneNumberId)+'\n'+m.id),sender,timestamp:/^\d{10}$/.test(String(m.timestamp??''))?Number(m.timestamp)*1000:null,text:m.type==='text'&&typeof m.text?.body==='string'?m.text.body.slice(0,600):'',type:m.type==='text'?'text':'unsupported'});
+    found.push({key:hash(String(phoneNumberId)+'\n'+m.id),sender,timestamp:/^\d{10}$/.test(String(m.timestamp??''))?Number(m.timestamp)*1000:null,text:m.type==='text'&&typeof m.text?.body==='string'?m.text.body.slice(0,600):'',type:m.type==='text'?'text':m.type==='audio'?'audio':'unsupported'});
    }
   }
  }
@@ -48,3 +48,4 @@ export function deliveryTransition(current,outcome){
   'FAILED':{},'SUPPRESSED':{}
  };return transitions[current]?.[outcome]??null;
 }
+
