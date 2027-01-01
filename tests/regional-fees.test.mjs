@@ -1,0 +1,43 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {REGIONAL_FEE_ADMISSIONS as rows} from '../institutions/regional-fees-2027.mjs';
+import {DOMESTIC_ADMISSIONS} from '../institutions/domestic-admissions.mjs';
+import {filterRows,scoreStatus} from '../institutions/explorer-core.mjs';
+import {details} from '../institutions/institution-contacts.mjs';
+const get=id=>rows.find(r=>r.id===id);
+test('85 new official regional rows preserve cycle, amount, sources and exact institution identity',()=>{
+ assert.equal(rows.length,85);
+ assert.equal(new Set(rows.map(r=>r.id)).size,85);
+ assert.equal(rows.filter(r=>r.year.startsWith('2027')).length,13);
+ assert.ok(rows.every(r=>r.amount>0&&Number.isInteger(r.amount)&&r.components.firstYearAcademic===r.amount&&r.source.startsWith('https://')&&r.additionalSources.every(x=>x.url.startsWith('https://'))&&DOMESTIC_ADMISSIONS.some(x=>x.id===r.id)));
+ assert.deepEqual(Object.fromEntries(['Delhi','Maharashtra','Karnataka','Goa'].map(s=>[s,rows.filter(r=>r.state===s).length])),{Delhi:32,Maharashtra:34,Karnataka:13,Goa:6});
+ assert.equal(rows.filter(r=>r.year.includes('historical')).length,72);
+});
+test('published local/non-local schedules, concessions and application charges stay distinct',()=>{
+ assert.equal(get('drc-delhi-2026-physics').amount,38400);
+ assert.equal(get('ddu-delhi-2026-cs').amount,53755);
+ assert.equal(get('sp-pune-2026-bcom-unaided').components.nonMaharashtraFirstYearAcademic,38140);
+ assert.equal(get('jedhe-pune-2026-cs').components.publishedThirdYearAcademic,36780);
+ assert.equal(get('mdshah-mumbai-2026-ai').amount,71000);
+ assert.equal(get('xaviers-mapusa-2026-cs').components.publishedFeeWaiverSchedule,4780);
+ assert.equal(DOMESTIC_ADMISSIONS.find(r=>r.id==='xaviers-goa-2026-bca').amount,57494);
+ assert.equal(get('ramaiah-asc-2027-bca-ai').components.nonKarnatakaFirstYearAcademic,215000);
+ assert.equal(get('ramaiah-asc-2027-bca-ai').components.applicationProcessingFee,1200);
+});
+test('marks filter cannot mistake subject conditions or historical fee proof for eligibility',()=>{
+ const b=get('ramaiah-asc-2027-bcom');
+ assert.equal(scoreStatus(b,{exam:'board',score:80}),'incomplete');
+ assert.equal(scoreStatus(b,{exam:'board',score:49}),'below-minimum');
+ assert.equal(scoreStatus(get('ramaiah-asc-2027-bca'),{exam:'board',score:50}),'minimum-met');
+ assert.equal(scoreStatus(get('ddu-delhi-2026-cs'),{exam:'board',score:99}),'unknown');
+ assert.ok(filterRows(rows,{state:'Karnataka',exam:'board',score:80,onlyMatches:true}).every(r=>!r.requirements[0].partial));
+ assert.ok(filterRows(rows,{state:'Maharashtra',budget:10000,includeUnknownFee:false}).every(r=>r.amount<=10000));
+});
+test('all seven new-fee campuses have exact scoped, clickable public contact evidence',()=>{
+ const unique=new Map(rows.map(r=>[r.institution,r]));
+ assert.equal(unique.size,7);
+ for(const [name,r] of unique){
+  const d=details(name,r.state);
+  assert.ok(d.website.startsWith('https://')&&d.phone.startsWith('+91')&&d.email.includes('@')&&d.address&&d.source.startsWith('https://')&&d.map.startsWith('https://www.google.com/maps/'),name);
+ }
+});

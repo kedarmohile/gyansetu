@@ -1,12 +1,12 @@
-import {loadStateContacts,directoryContact,programmeContact,contactDOM} from './institution-contacts.mjs?v=18';
-import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=9-distance3';
+import {loadStateContacts,directoryContact,programmeContact,contactDOM} from './institution-contacts.mjs?v=19';
+import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=9-distance4';
 import {combineFeeQuotes,fetchFRAFees,fetchCOMEDKFees} from './fee-evidence.mjs?v=20261227-fee2';
 import {RANKS} from './comedk-ranks.mjs?v=1';
 import {INTERNATIONAL} from './international-programmes.mjs?v=1';
-import {DOMESTIC_ADMISSIONS} from './domestic-admissions.mjs?v=22';
+import {DOMESTIC_ADMISSIONS} from './domestic-admissions.mjs?v=23';
 import {nationalManifest,districtRecords,official} from './national-directory.mjs';
 import {lookupPin,matchPinDistricts,validPin} from './pin-directory.mjs?v=20261231-fallback1';
-import {campusPoint,pinReference,coarseOrigin,distanceToRow,distanceLabel} from './campus-distance.mjs?v=3';
+import {campusPoint,pinReference,coarseOrigin,distanceToRow,distanceLabel} from './campus-distance.mjs?v=4';
 const $=id=>document.getElementById(id), el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const link=(url,label)=>{const n=el('a',label);try{const u=new URL(url,location.href);if(u.protocol==='https:'||u.origin===location.origin)n.href=u.href}catch{}return n};
 const opt=(v,t)=>{const o=el('option',t);o.value=v;return o};
@@ -16,7 +16,7 @@ let origin=null,reference=null,locationRequest=0;
 const path=new URLSearchParams(location.search).get('path')||'';
 const selected=streamFor(path);
 for(const [k,v] of Object.entries(STREAMS))$('stream').append(opt(k,v));$('stream').value=selected;
-const statuses={'historical-match':'Within 2026 closing rank','outside-historical':'Outside 2026 closing rank','minimum-met':'Published score minimum met','below-minimum':'Below published score minimum','prior-cycle-minimum-met':'Prior-cycle minimum met — reconfirm','prior-cycle-below':'Below prior-cycle minimum','unknown':'No comparable score evidence','incomplete':'More component scores needed','invalid':'Invalid score','not-entered':'Score not entered'};
+const statuses={'historical-match':'Within 2026 closing rank','outside-historical':'Outside 2026 closing rank','minimum-met':'Published score minimum met','below-minimum':'Below published score minimum','prior-cycle-minimum-met':'Prior-cycle minimum met — reconfirm','prior-cycle-below':'Below prior-cycle minimum','unknown':'No comparable score evidence','incomplete':'More eligibility information needed','invalid':'Invalid score','not-entered':'Score not entered'};
 function updateLists(){
  const country=$('country').value,state=$('state').value;
  const countries=[...new Set(rows.map(r=>r.country))].sort();
