@@ -1,6 +1,6 @@
 import {GROUPS,PROFILES,SOURCES,profileAnswer} from './engine.mjs';
 import {riskFlags} from '../guidance-engine.mjs';
-import {LEARNER_ALIASES,DIRECT_JOURNEYS,DIRECT_LABELS} from './search-aliases.mjs';
+import {LEARNER_ALIASES,DIRECT_JOURNEYS,DIRECT_LABELS} from './search-aliases.mjs?v=20270101-language4';
 export {GROUPS,PROFILES,SOURCES,profileAnswer};
 const normal=s=>String(s??'').normalize('NFKC').toLowerCase().trim();
 const match=(q,a)=>{
@@ -31,10 +31,15 @@ export function routeQuery(query){
  const safeText=q.replace(/[-_./]+/g,' ').replace(/\s+/g,' ').trim();
  const flags=[...riskFlags(q),...riskFlags(safeText),...RISK_EXTRA.filter(([,a])=>a.some(x=>match(q,x)||match(safeText,x))).map(([f])=>f)];
  if(flags.length)return {mode:'review',flags:[...new Set(flags)],matches:[]};
- // Only known specialised pages, and never choose for ambiguous comparisons.
- const direct=q.length<=300?Object.entries(DIRECT_JOURNEYS).filter(([,a])=>a.some(x=>match(safeText,x))):[];
- if(direct.length===1&&!/\b(vs|versus|compare|or|and)\b|तुलना|फरक/.test(safeText)){
-   const id=direct[0][0];return {mode:'direct',flags:[],matches:[],journey:{id,label:DIRECT_LABELS[id]}};
+ // Keep exact, allowlisted routes distinct when learners compare branches.
+ const findDirect=text=>Object.entries(DIRECT_JOURNEYS).filter(([,a])=>a.some(x=>match(text,x))).map(([id])=>({id,label:DIRECT_LABELS[id]}));
+ const journeys=q.length<=300?findDirect(safeText):[];
+ const separator=/\b(?:vs|versus|compare|or|and)\b|तुलना|फरक|\s(?:किंवा|आणि|या|और)\s|[?;,]/;
+ if(journeys.length){
+  const parts=safeText.split(separator).filter(x=>x.trim()&&!findDirect(x).length);
+  const matches=[...new Map(parts.flatMap(searchProfiles).filter(p=>p.id!=='engineer').map(p=>[p.id,p])).values()].slice(0,3);
+  if(journeys.length>1||matches.length)return {mode:'direct-options',flags:[],matches,journeys};
+  return {mode:'direct',flags:[],matches:[],journey:journeys[0]};
  }
  const matches=searchProfiles(q);
  return {mode:matches.length?'select':'clarify',flags:[],matches};
