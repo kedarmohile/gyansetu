@@ -2,7 +2,6 @@ import {GROUPS,PROFILES} from './catalog.mjs';
 import {SOURCES,sourceLinks} from './sources.mjs';
 import {freshNotices} from './notices.mjs';
 import {riskFlags} from '../guidance-engine.mjs';
-import {LEARNER_ALIASES,DIRECT_JOURNEYS,DIRECT_LABELS} from './search-aliases.mjs';
 export {GROUPS,PROFILES,SOURCES};
 const normal=s=>String(s??'').normalize('NFKC').toLowerCase().trim();
 const match=(q,a)=>{
@@ -13,12 +12,9 @@ const match=(q,a)=>{
 };
 export function searchProfiles(query){
  const q=normal(query); if(!q||q.length>300)return [];
- const spaced=q.replace(/[-_./]+/g,' ').replace(/\s+/g,' ').trim();
  return PROFILES.map(p=>{
   let score=0;
-  for(const alias of [...p.aliases,...Object.values(p.label),...(LEARNER_ALIASES[p.id]??[])]) {
-   if(match(q,alias)||match(spaced,normal(alias).replace(/[-_./]+/g,' ').replace(/\s+/g,' ')))score=Math.max(score,normal(alias).length*2);
-  }
+  for(const alias of [...p.aliases,...Object.values(p.label)]) if(match(q,alias))score=Math.max(score,normal(alias).length*2);
   return {p,score};
  }).filter(x=>x.score).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.p);
 }
@@ -29,15 +25,8 @@ const RISK_EXTRA=[
  ['human-request',['talk to a person','talk to a human','talk to human','staff','मानवी मदत','माणसाशी बोल','व्यक्ति से बात']]
 ];
 export function routeQuery(query){
- const q=normal(query);
- const safeText=q.replace(/[-_./]+/g,' ').replace(/\s+/g,' ').trim();
- const flags=[...riskFlags(q),...riskFlags(safeText),...RISK_EXTRA.filter(([,a])=>a.some(x=>match(q,x)||match(safeText,x))).map(([f])=>f)];
+ const q=normal(query); const flags=[...riskFlags(q),...RISK_EXTRA.filter(([,a])=>a.some(x=>match(q,x))).map(([f])=>f)];
  if(flags.length)return {mode:'review',flags:[...new Set(flags)],matches:[]};
- // Only known specialised pages, and never choose for ambiguous comparisons.
- const direct=q.length<=300?Object.entries(DIRECT_JOURNEYS).filter(([,a])=>a.some(x=>match(safeText,x))):[];
- if(direct.length===1&&!/\b(vs|versus|compare|or|and)\b|तुलना|फरक/.test(safeText)){
-   const id=direct[0][0];return {mode:'direct',flags:[],matches:[],journey:{id,label:DIRECT_LABELS[id]}};
- }
  const matches=searchProfiles(q);
  return {mode:matches.length?'select':'clarify',flags:[],matches};
 }
