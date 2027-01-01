@@ -203,7 +203,7 @@ class FeeSourceTests(unittest.TestCase):
             def blocked(_):
                 raise TimeoutError()
             report = m.run(path, blocked)
-            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 64)
+            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 65)
             self.assertFalse((path / 'fra-candidate.json').exists())
             self.assertTrue((path / 'report.json').exists())
 
@@ -1010,6 +1010,35 @@ semester examination fees separate; deposits are refundable
         ) + '</table></div></form>'
         return json.dumps({'d':fragment}).encode()
 
+    def test_jnc_current_table_all_rows_exacts_and_drift(self):
+        fixture = '<h1>Jyoti Nivas College Autonomous</h1>'
+        offset=0
+        for heading,count in m.JNC_GROUPS:
+            fixture+='<h3>Fees Structure for the year 2027–28</h3><h4>'+html.escape(heading)+'</h4><table>'
+            for row in [m.JNC_HEADER,*[[label,*fees] for _,label,*fees in m.JNC_ROWS[offset:offset+count]]]:
+                fixture+='<tr>'+''.join('<td>'+html.escape(str(x))+'</td>' for x in row)+'</tr>'
+            fixture+='</table>'
+            offset+=count
+        raw=fixture.encode()
+        observed=m.jnc_amounts(raw)
+        report=m.compare_jnc(observed)
+        self.assertEqual(report['status'],'unchanged')
+        self.assertEqual(report['observedRows'],32)
+        script="import {REGIONAL_FEE_ADMISSIONS as d} from './institutions/regional-fees-2027.mjs'; console.log(JSON.stringify(d.filter(r=>r.id.startsWith('jnc-bengaluru-2027-'))));"
+        data=json.loads(subprocess.check_output(['node','--input-type=module','-e',script],cwd=Path(__file__).resolve().parents[1]))
+        self.assertEqual(len(data),32)
+        for row in data:
+            self.assertEqual(row['components'],observed[row['id'].removeprefix('jnc-bengaluru-2027-')])
+            self.assertEqual(row['amount'],row['components']['firstYearAcademic'])
+        changed=m.compare_jnc(m.jnc_amounts(raw.replace(b'102840',b'102841',1)))
+        self.assertEqual(changed['status'],'drift-review')
+        self.assertEqual(changed['changed'],[{'programme':'bvoc-banking','field':'karnatakaPuFirstYearAcademic','before':102840,'after':102841}])
+        for invalid in (fixture.replace('2027–28','2028–29',1),fixture.replace('I Degree – ARTS','PG Degree – ARTS',1),
+                        fixture.replace('FOREIGN STUDENTS','FOREIGN OTHER',1),fixture.replace('B.COM [TM]','Unrelated',1),
+                        fixture.replace('102840','0',1),fixture+fixture):
+            with self.assertRaises(m.InvalidSource):
+                m.jnc_amounts(invalid.encode())
+
     def test_cu_dynamic_all_28_match_published_rows(self):
         script = "import {NORTHERN_FEE_ADMISSIONS as d} from './institutions/northern-fees-2027.mjs'; console.log(JSON.stringify(d));"
         data = json.loads(subprocess.check_output(['node','--input-type=module','-e',script], cwd=Path(__file__).resolve().parents[1]))
@@ -1111,6 +1140,7 @@ semester examination fees separate; deposits are refundable
 
 if __name__ == '__main__':
     unittest.main()
+
 
 
 

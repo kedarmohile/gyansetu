@@ -5,12 +5,12 @@ import {DOMESTIC_ADMISSIONS} from '../institutions/domestic-admissions.mjs';
 import {filterRows,scoreStatus} from '../institutions/explorer-core.mjs';
 import {details} from '../institutions/institution-contacts.mjs';
 const get=id=>rows.find(r=>r.id===id);
-test('86 new official regional rows preserve cycle, amount, sources and exact institution identity',()=>{
- assert.equal(rows.length,86);
- assert.equal(new Set(rows.map(r=>r.id)).size,86);
- assert.equal(rows.filter(r=>r.year.startsWith('2027')).length,14);
+test('118 official regional rows preserve cycle, amount, sources and exact institution identity',()=>{
+ assert.equal(rows.length,118);
+ assert.equal(new Set(rows.map(r=>r.id)).size,118);
+ assert.equal(rows.filter(r=>r.year.startsWith('2027')).length,46);
  assert.ok(rows.every(r=>r.amount>0&&Number.isInteger(r.amount)&&r.components.firstYearAcademic===r.amount&&r.source.startsWith('https://')&&r.additionalSources.every(x=>x.url.startsWith('https://'))&&DOMESTIC_ADMISSIONS.some(x=>x.id===r.id)));
- assert.deepEqual(Object.fromEntries(['Delhi','Maharashtra','Karnataka','Goa'].map(s=>[s,rows.filter(r=>r.state===s).length])),{Delhi:32,Maharashtra:34,Karnataka:14,Goa:6});
+ assert.deepEqual(Object.fromEntries(['Delhi','Maharashtra','Karnataka','Goa'].map(s=>[s,rows.filter(r=>r.state===s).length])),{Delhi:32,Maharashtra:34,Karnataka:46,Goa:6});
  assert.equal(rows.filter(r=>r.year.includes('historical')).length,72);
 });
 test('published local/non-local schedules, concessions and application charges stay distinct',()=>{
@@ -35,11 +35,31 @@ test('marks filter cannot mistake subject conditions or historical fee proof for
  assert.ok(filterRows(rows,{state:'Karnataka',exam:'board',score:80,onlyMatches:true}).every(r=>!r.requirements[0].partial));
  assert.ok(filterRows(rows,{state:'Maharashtra',budget:10000,includeUnknownFee:false}).every(r=>r.amount<=10000));
 });
-test('all seven new-fee campuses have exact scoped, clickable public contact evidence',()=>{
+test('all eight new-fee campuses have exact scoped, clickable public contact evidence',()=>{
  const unique=new Map(rows.map(r=>[r.institution,r]));
- assert.equal(unique.size,7);
+ assert.equal(unique.size,8);
  for(const [name,r] of unique){
   const d=details(name,r.state);
   assert.ok(d.website.startsWith('https://')&&d.phone.startsWith('+91')&&d.email.includes('@')&&d.address&&d.source.startsWith('https://')&&d.map.startsWith('https://www.google.com/maps/'),name);
  }
+});
+
+test('Jyoti Nivas first-year rates respect women’s institution and alternate board routes',()=>{
+ const j=rows.filter(r=>r.id.startsWith('jnc-bengaluru-2027-'));
+ assert.equal(j.length,32);
+ assert.equal(new Set(j.map(r=>r.additionalSources.find(x=>x.url.includes('/programme-')).url)).size,32);
+ assert.ok(j.every(r=>r.note.includes('Women’s college')&&r.amount===r.components.firstYearAcademic&&r.components.karnatakaPuFirstYearAcademic<r.components.karnatakaOtherBoardFirstYearAcademic&&r.components.karnatakaOtherBoardFirstYearAcademic<r.amount));
+ const a=get('jnc-bengaluru-2027-bca');
+ assert.equal(a.amount,206420);
+ assert.equal(a.components.karnatakaPuFirstYearAcademic,178830);
+ assert.equal(a.components.karnatakaOtherBoardFirstYearAcademic,196420);
+ assert.equal(a.components.nriFirstYearAcademic,291070);
+ assert.equal(a.components.foreignFirstYearAcademic,313300);
+ assert.equal(scoreStatus(a,{exam:'board',score:80}),'incomplete');
+ assert.equal(scoreStatus(get('jnc-bengaluru-2027-bba'),{exam:'board',score:80}),'incomplete');
+ assert.equal(scoreStatus(get('jnc-bengaluru-2027-bsc-pcm'),{exam:'board',score:95}),'unknown');
+ const d=details(a.institution,a.state);
+ assert.equal(d.phone,'+918025530137');assert.equal(d.email,'info@jyotinivas.org');assert.match(d.address,/560095/);
+ assert.equal(details('Jyoti Nivas College Autonomous','Maharashtra').phone,'');
+ assert.equal(filterRows(j,{query:'JNC Bengaluru'}).length,32);
 });

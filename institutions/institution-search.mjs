@@ -3,6 +3,7 @@
 // admission evidence, contact enrichment, or inferring a campus relationship.
 const entry=(institution,state,aliases,source,country='India')=>({institution,state,country,aliases,source});
 export const INSTITUTION_ALIASES=[
+ entry("Jyoti Nivas College Autonomous, Bengaluru","Karnataka",["Jyoti Nivas College","JNC Bengaluru","JNC Bangalore"],"https://www.jyotinivas.org/"),
  entry('Punjab Engineering College, Chandigarh','Chandigarh',['PEC Chandigarh','PEC','Punjab Engineering College (Deemed to be University)'],'https://pec.ac.in/admissions/btech'),
  entry('Sindhu Central University, Khaltse','Ladakh',['SCU','Sindhu Central University Khaltsi'],'https://sindhucu.ac.in/Contact'),
  entry('Government College of Arts & Science, Androth','Lakshadweep',['Government College Androth','Government College of Arts & Science Andrott'],'https://ecounselling.utl.gov.in/seats/view/755'),
