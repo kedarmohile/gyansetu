@@ -1,5 +1,5 @@
 // Admission evidence is scoped to an exam, category, programme, year and route.
-import {compileInstitutionSearch} from './institution-search.mjs?v=4';
+import {compileInstitutionSearch} from './institution-search.mjs?v=5';
 import {distanceToRow,validOrigin} from './campus-distance.mjs?v=10';
 export const EXAMS={
  board:{label:'Class 10 / 12 overall percentage',max:100,min:0},pcm:{label:'Class 12 PCM aggregate (%)',max:100,min:0},pcb:{label:'Class 12 PCB aggregate (%)',max:100,min:0},gradPercent:{label:'Bachelor’s degree aggregate (%)',max:100,min:0},gpa:{label:'GPA (4-point scale)',max:4,min:0},cgpa:{label:'CGPA (10-point scale)',max:10,min:0},
