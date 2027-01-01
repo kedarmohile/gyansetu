@@ -885,33 +885,38 @@ def pau_table_rows(pages):
                 ('refundableSecurity', r'Library\s*&\s*Book\s*Bank\s+Security'),
                 ('firstSemesterCash', r'Total\s+Fee(?:[ \t]*\(1\s*st\s+Semester\))?'),
                 ('subsequentSemesterCash', r'Total\s+for\s+each\s+subsequent\s+semester')):
-            # A vertically centred multi-line row label may be above its values.
-            pattern = r'^ *' + label + r'[ \t]*((?:[0-9][0-9,]*[ \t]+)*[0-9][0-9,]*)[ \t]*$'
-            matches = re.findall(pattern, page, flags=re.M | re.I)
+            # Some dated prospectus tables centre values between label
+            # lines; Community Science places the values after the middle
+            # word ("subsequent"). Parse only exact contiguous label text
+            # + a single numeric row. Never borrow values from a nearby row.
+            if key in ('firstSemesterCash', 'subsequentSemesterCash'):
+                target = (r'Total[ \t]+Fee[ \t]+\(1st[ \t]+Semester\)' if key == 'firstSemesterCash'
+                          else r'Total[ \t]+for[ \t]+each[ \t]+subsequent[ \t]+semester')
+                number_tail = re.compile(r'(?:^|[ \t]{2,})((?:[0-9][0-9,]*[ \t]+)*[0-9][0-9,]*)$')
+                lines = [line.strip() for line in page.splitlines() if line.strip()]
+                matches = []
+                for j, line in enumerate(lines):
+                    if not re.match(r'Total[ \t]+', line, re.I):
+                        continue
+                    for count in (1, 2, 3, 4):
+                        segment = lines[j:j+count]
+                        if len(segment) != count:
+                            continue
+                        labels, numeric = [], []
+                        for part in segment:
+                            tail = number_tail.search(part)
+                            if tail:
+                                numeric.append(tail.group(1))
+                                part = part[:tail.start()].strip()
+                            if part:
+                                labels.append(part)
+                        if len(numeric) == 1 and re.fullmatch(target, ' '.join(labels), re.I):
+                            matches.append(numeric[0])
+            else:
+                pattern = r'^ *' + label + r'[ \t]*((?:[0-9][0-9,]*[ \t]+)*[0-9][0-9,]*)[ \t]*$'
+                matches = re.findall(pattern, page, flags=re.M | re.I)
             if len(matches) != 1:
-                # The dated full prospectus centres values on their own line
-                # between the two wrapped label lines. Permit only one numeric
-                # line next to the exact labels; never collect a nearby row.
-                if key in ('firstSemesterCash', 'subsequentSemesterCash'):
-                    parts = (r'Total[ \t]+Fee', r'\(1st[ \t]+Semester\)') if key == 'firstSemesterCash' else (r'Total[ \t]+for[ \t]+each(?:[ \t]+subsequent)?', r'(?:subsequent[ \t]+)?semester')
-                    lines = page.splitlines()
-                    starts = [i for i, line in enumerate(lines) if re.fullmatch(parts[0], line.strip(), re.I)]
-                    if len(starts) == 1:
-                        j = starts[0]
-                        # Exact contiguous label and one numeric line; the
-                        # Community Science table splits "subsequent semester"
-                        # across two lines. Do not skip any unrelated text.
-                        following = [line.strip() for line in lines[j+1:j+7] if line.strip()]
-                        number_line = r'(?:[0-9][0-9,]*[ \t]+)*[0-9][0-9,]*'
-                        for count in (2, 3):
-                            segment = following[:count]
-                            numeric = [line for line in segment if re.fullmatch(number_line, line)]
-                            label_rest = ' '.join(line for line in segment if not re.fullmatch(number_line, line))
-                            if len(numeric) == 1 and re.fullmatch(parts[1], label_rest, re.I):
-                                matches = numeric
-                                break
-                if len(matches) != 1:
-                    raise InvalidSource(f'PAU page {idx} fee row missing or ambiguous: ' + key)
+                raise InvalidSource(f'PAU page {idx} fee row missing or ambiguous: ' + key)
             values = tuple(parse_number(n) for n in matches[0].split())
             if len(values) != len(tuition) or any(n <= 0 or n > 10000000 for n in values):
                 raise InvalidSource('PAU fee row shape changed')
@@ -1101,6 +1106,7 @@ def main():
 
 if __name__ == '__main__':
     sys.exit(main())
+
 
 
 
