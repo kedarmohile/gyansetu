@@ -16,7 +16,7 @@ test('all additional examples are rooted in official sources and translated',()=
    assert.ok(['scheme','outcome'].includes(r.kind));
    const url=new URL(r.url);
    assert.equal(url.protocol,'https:');
-   assert.ok(['icaiplacements.icai.org','www.icmai.in','seedfund.startupindia.gov.in','www.msmedi.dcmsme.gov.in','pmkisan.gov.in','csn.mahapolice.gov.in','www.mahadbt.maharashtra.gov.in','mahadbt.maharashtra.gov.in','bursary.dhe.goa.gov.in','negd.gov.in','dsel.education.gov.in','tribal.nic.in','www.upsc.gov.in','dte.maharashtra.gov.in','www.online-inspire.gov.in','www.barti.in','ssc.gov.in','www.ibps.in','data.tourism.gov.in','nats.education.gov.in','www.msde.gov.in','dgt.gov.in','indiannursingcouncil.org','coa.gov.in','icai-call-sahayata.icai.org','www.allindiabarexamination.com','ctet.nic.in','vci.dahd.gov.in','sdmis.nios.ac.in','www.nisd.gov.in','udyamregistration.gov.in','www.startupindia.gov.in','www.fssai.gov.in','www.pib.gov.in','www.tourism.gov.in','content.dgft.gov.in','www.manage.gov.in','www.nitiforstates.gov.in','soilhealth.dac.gov.in','www.nddb.coop','www.dgshipping.gov.in','www.nielit.gov.in','www.skillindiadigital.gov.in','ncs.gov.in','www.swayam.gov.in','www.nimindia.net','www.dgca.gov.in','www.ugc.gov.in','www.kys.udiseplus.gov.in','www.rrbcdg.gov.in','www.mahapolice.gov.in','acad.iitb.ac.in','iima.ac.in','www.nqr.gov.in','mahafyjcadmissions.in','www.education.gov.in','josaa.nic.in','nta.gov.in','fe2026.mahacet.org','www.nmc.org.in','www.pariksha.dgca.gov.in','aiimsnagpur.edu.in','www.isro.gov.in','www.barc.gov.in','www.powergrid.in','www.indiapost.gov.in','www.aai.aero','cdnbbsr.s3waas.gov.in','www.imu.edu.in','www.delhihighcourt.nic.in','circ.icar.gov.in','nrcb.org.in','nchm.gov.in','www.ngmaindia.gov.in','ncr.indianrailways.gov.in','www.aaiclas.aero','intern.meity.gov.in','www.dpiit.gov.in','necouncil.gov.in','cdn.s3waas.gov.in','www.iimb.ac.in','igrua.gov.in','niftem.ac.in','mpsc.gov.in','ielts.org','www.mba.com','diksha.gov.in','gate2027.iitm.ac.in','jeeadv.ac.in','nift.ac.in','clat2027.consortiumofnlus.ac.in','goglobal.ets.org','www.in.ets.org','students-residents.aamc.org','www.nta.ac.in','maharashtra.gov.in','www.ignou.ac.in','cabincrewcareers.airindia.com','www.icai.org','www.labour.gov.in','www.indiannursingcouncil.org','www.aiimsexams.ac.in','www.msvc.maharashtra.gov.in','maarg.startupindia.gov.in','apaar.education.gov.in'].includes(url.hostname));
+   assert.ok(['icaiplacements.icai.org','www.icmai.in','seedfund.startupindia.gov.in','www.msmedi.dcmsme.gov.in','pmkisan.gov.in','csn.mahapolice.gov.in','www.mahadbt.maharashtra.gov.in','mahadbt.maharashtra.gov.in','bursary.dhe.goa.gov.in','negd.gov.in','dsel.education.gov.in','tribal.nic.in','www.upsc.gov.in','dte.maharashtra.gov.in','www.online-inspire.gov.in','www.barti.in','ssc.gov.in','www.ibps.in','data.tourism.gov.in','nats.education.gov.in','www.msde.gov.in','dgt.gov.in','indiannursingcouncil.org','coa.gov.in','icai-call-sahayata.icai.org','www.allindiabarexamination.com','ctet.nic.in','vci.dahd.gov.in','sdmis.nios.ac.in','www.nisd.gov.in','udyamregistration.gov.in','www.startupindia.gov.in','www.fssai.gov.in','www.pib.gov.in','www.tourism.gov.in','content.dgft.gov.in','www.manage.gov.in','www.nitiforstates.gov.in','soilhealth.dac.gov.in','www.nddb.coop','www.dgshipping.gov.in','www.nielit.gov.in','www.skillindiadigital.gov.in','ncs.gov.in','www.swayam.gov.in','www.nimindia.net','www.dgca.gov.in','www.ugc.gov.in','www.kys.udiseplus.gov.in','www.rrbcdg.gov.in','www.mahapolice.gov.in','acad.iitb.ac.in','iima.ac.in','www.nqr.gov.in','mahafyjcadmissions.in','www.education.gov.in','josaa.nic.in','nta.gov.in','fe2026.mahacet.org','www.nmc.org.in','www.pariksha.dgca.gov.in','aiimsnagpur.edu.in','www.isro.gov.in','www.barc.gov.in','www.powergrid.in','www.indiapost.gov.in','www.aai.aero','cdnbbsr.s3waas.gov.in','www.imu.edu.in','www.delhihighcourt.nic.in','circ.icar.gov.in','nrcb.org.in','nchm.gov.in','www.ngmaindia.gov.in','ncr.indianrailways.gov.in','www.aaiclas.aero','intern.meity.gov.in','www.dpiit.gov.in','necouncil.gov.in','cdn.s3waas.gov.in','www.iimb.ac.in','igrua.gov.in','niftem.ac.in','mpsc.gov.in','ielts.org','www.mba.com','diksha.gov.in','gate2027.iitm.ac.in','jeeadv.ac.in','nift.ac.in','clat2027.consortiumofnlus.ac.in','goglobal.ets.org','www.in.ets.org','students-residents.aamc.org','www.nta.ac.in','maharashtra.gov.in','www.ignou.ac.in','cabincrewcareers.airindia.com','www.icai.org','www.labour.gov.in','www.indiannursingcouncil.org','www.aiimsexams.ac.in','www.msvc.maharashtra.gov.in','maarg.startupindia.gov.in','apaar.education.gov.in','www.nchm.gov.in','fellowship.indiaai.gov.in','rb.indianrailways.gov.in'].includes(url.hostname));
    for(const lang of ['en','mr','hi']){assert.ok(r.title[lang].length>10);assert.ok(r.body[lang].length>100);}
    const idx=r.stage??(r.kind==='scheme'?2:4);
    const phase=addCareerEvidenceToPhase(id,idx,PHASE_ACTIONS[id][idx]);
@@ -309,4 +309,24 @@ test('January fieldwork adds source-specific, nonduplicate actions in the correc
  assert.match(F.parent[0].body.en,/voluntary parent consent/);
  assert.match(F.hotel[0].body.en,/17 weeks.*four weeks.*does not publish fees/);
  assert.match(F['fyjc-admission'][0].body.en,/Historical cutoff is not a future guarantee/);
+});
+
+test('January qualification checks are route-specific, translated and linked to actionable phases',async()=>{
+ const {CAREER_JAN_QUALIFICATIONS_2027:Q}=await import('../journeys/career-jan-qualifications-2027.mjs');
+ assert.equal(Object.keys(Q).length,15);
+ assert.equal(Object.values(Q).flat().length,16);
+ assert.equal(new Set(Object.values(Q).flat()).size,8);
+ for(const [id,records] of Object.entries(Q)) for(const r of records){
+  assert.equal(E[id].filter(x=>x.url===r.url).length,1,id);
+  assert.ok(['en','mr','hi'].every(l=>r.body[l].length>200),id);
+  const p=addCareerEvidenceToPhase(id,r.stage,PHASE_ACTIONS[id][r.stage]);
+  assert.equal(p.steps.filter(x=>x.en===r.body.en).length,1,id);
+  assert.equal(p.links.filter(x=>x.url===r.url).length,1,id);
+ }
+ assert.match(Q.iti[0].body.en,/two years.*2,400 hours.*Class 10/);
+ assert.match(Q.dairy[0].body.en,/12–36 month.*₹15,200.*excluding exam fees/);
+ assert.match(Q.genai[0].body.en,/July 2025.*80%.*₹1 lakh.*two ₹50,000 tranches/);
+ assert.match(Q.railway[0].body.en,/2025.*not evidence of a currently open vacancy/);
+ assert.match(Q['merchant-navy'][0].body.en,/May 2015.*current route-specific/);
+ assert.match(Q.mpsc[0].body.en,/provisional and final key/);
 });
