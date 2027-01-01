@@ -1,6 +1,6 @@
 import {GROUPS,PROFILES,SOURCES,profileAnswer} from './engine.mjs';
 import {riskFlags} from '../guidance-engine.mjs';
-import {LEARNER_ALIASES,DIRECT_JOURNEYS,DIRECT_LABELS} from './search-aliases.mjs?v=20270101-language4';
+import {LEARNER_ALIASES,DIRECT_JOURNEYS,DIRECT_LABELS,DIRECT_TOOLS} from './search-aliases.mjs?v=20270101-language5';
 export {GROUPS,PROFILES,SOURCES,profileAnswer};
 const normal=s=>String(s??'').normalize('NFKC').toLowerCase().trim();
 const match=(q,a)=>{
@@ -33,10 +33,11 @@ export function routeQuery(query){
  if(flags.length)return {mode:'review',flags:[...new Set(flags)],matches:[]};
  // Keep exact, allowlisted routes distinct when learners compare branches.
  const findDirect=text=>Object.entries(DIRECT_JOURNEYS).filter(([,a])=>a.some(x=>match(text,x))).map(([id])=>({id,label:DIRECT_LABELS[id]}));
- const journeys=q.length<=300?findDirect(safeText):[];
+ const tools=q.length<=300?DIRECT_TOOLS.filter(t=>t.aliases.some(a=>match(safeText,a))).map(({id,href,label})=>({id,href,label})):[];
+ const journeys=q.length<=300?[...findDirect(safeText),...tools]:[];
  const separator=/\b(?:vs|versus|compare|or|and)\b|तुलना|फरक|\s(?:किंवा|आणि|या|और)\s|[?;,]/;
  if(journeys.length){
-  const parts=safeText.split(separator).filter(x=>x.trim()&&!findDirect(x).length);
+  const parts=safeText.split(separator).filter(x=>x.trim()&&!findDirect(x).length&&!DIRECT_TOOLS.some(t=>t.aliases.some(a=>match(x,a))));
   const matches=[...new Map(parts.flatMap(searchProfiles).filter(p=>p.id!=='engineer').map(p=>[p.id,p])).values()].slice(0,3);
   if(journeys.length>1||matches.length)return {mode:'direct-options',flags:[],matches,journeys};
   return {mode:'direct',flags:[],matches:[],journey:journeys[0]};

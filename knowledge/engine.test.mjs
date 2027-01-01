@@ -70,3 +70,21 @@ test('specific engineering comparisons preserve both choices, including general 
  const mixed=browserRouteQuery('civil engineering vs doctor');assert.equal(mixed.mode,'direct-options');assert.equal(mixed.journeys[0].id,'civil-engineering');assert(mixed.matches.some(p=>p.id==='doctor'));
  assert.equal(browserRouteQuery('civil engineering vs doctor and give me loan').mode,'review');
 });
+
+
+test('explicit resource search routes to public tools in three languages',()=>{
+ for(const [href,queries] of [['institutions/explore.html',['college finder','गुणांनुसार कॉलेज','अंकों के अनुसार कॉलेज']],['institutions/directory.html',['school search','शाळा शोधा','स्कूल खोजें']],['fees.html',['total study cost','शिक्षणाचा एकूण खर्च','फीस कैलकुलेटर']],['opportunities.html',['exam calendar','अर्जाची अंतिम तारीख','आवेदन की अंतिम तिथि']]])for(const q of queries){const r=browserRouteQuery(q);assert.equal(r.mode,'direct',q);assert.equal(r.journey.href,href);assert(!r.journey.href.includes('?'));for(const l of langs)assert(r.journey.label[l]);}
+});
+test('resource search preserves specialized pathway, unrelated query and risk review',()=>{
+ const r=browserRouteQuery('CSE college finder');assert.equal(r.mode,'direct-options');assert(r.journeys.some(j=>j.id==='computer-science'));assert(r.journeys.some(j=>j.href==='institutions/explore.html'));
+ assert.equal(browserRouteQuery('loan approval fee calculator').mode,'review');
+ assert.equal(browserRouteQuery('aadhaar school search').mode,'review');
+ assert.equal(browserRouteQuery('paint my wall').mode,'clarify');
+});
+
+
+test('resource routes ignore identifying query text and retain review priority',()=>{
+ const result=browserRouteQuery('school finder near 416509');assert.equal(result.journey.href,'institutions/directory.html');assert(!JSON.stringify(result).includes('416509'));
+ assert.equal(browserRouteQuery('bank details for college finder').mode,'review');
+ assert.notEqual(browserRouteQuery('fee calculator '+ 'x'.repeat(301)).mode,'direct');
+});

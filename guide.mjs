@@ -1,5 +1,5 @@
 import {createVoiceSearch} from './voice-search.mjs?v=voice2';
-import {GROUPS,PROFILES,routeQuery,profileAnswer} from './knowledge/browser-search.mjs?v=20270101-language4';
+import {GROUPS,PROFILES,routeQuery,profileAnswer} from './knowledge/browser-search.mjs?v=20270101-language5';
 import {buildPreviewTree,pathForNode,pathwayCount,contentId,buildTree} from './knowledge/tree.mjs?v=taxonomy1';
 import {roadmapFor} from './knowledge/roadmaps.mjs';
 import {PROJECT_DOCS} from './knowledge/project-docs.mjs';
@@ -465,9 +465,10 @@ function showGroup(id){
  }
 }
 function unknownSearchHelp(){selected=null;selectedGroup=null;stage='help';reference=null;currentRisk=false;reviewRisk=false;discoveryHome.hidden=true;discoveryPaths.hidden=true;discoveryAnswer.hidden=false;showHelp(false);}
-const exactJourneyLink=(journey=directJourney)=>journey?'journeys/index.html?path='+encodeURIComponent(journey.id)+'&lang='+language:null;
-const exactJourneyTitle=()=>({en:'Explore exact career journey',mr:'या करिअरचा संपूर्ण प्रवास पाहा',hi:'इस करियर की पूरी यात्रा देखें'}[language]);
-const comparisonTitle=()=>({en:"Compare these pathways",mr:"या मार्गांची तुलना करा",hi:"इन रास्तों की तुलना करें"}[language]);
+const exactJourneyLink=(journey=directJourney)=>journey?(journey.href?journey.href+'?lang='+encodeURIComponent(language):'journeys/index.html?path='+encodeURIComponent(journey.id)+'&lang='+encodeURIComponent(language)):null;
+const resourceTitle=()=>({en:'Open the matching resource',mr:'संबंधित साधन उघडा',hi:'संबंधित साधन खोलें'}[language]);
+const exactJourneyTitle=()=>directJourney?.href?resourceTitle():({en:'Explore exact career journey',mr:'या करिअरचा संपूर्ण प्रवास पाहा',hi:'इस करियर की पूरी यात्रा देखें'}[language]);
+const comparisonTitle=()=>directJourneys.some(j=>j.href)?({en:'Choose a relevant resource',mr:'योग्य साधन निवडा',hi:'उपयुक्त साधन चुनें'}[language]):({en:"Compare these pathways",mr:"या मार्गांची तुलना करा",hi:"इन रास्तों की तुलना करें"}[language]);
 function ReactSearchResults(){
  const {createElement:e,Fragment}=reactRuntime.React;
  if(searchMode==='direct'&&directJourney)return e(Fragment,null,e('h3',null,exactJourneyTitle()),e('a',{className:'action',href:exactJourneyLink()},directJourney.label[language]),e('button',{type:'button',className:'small',onClick:unknownSearchHelp},label('still')));
