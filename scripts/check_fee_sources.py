@@ -35,6 +35,7 @@ NLU_MEG = 'https://nlumeg.ac.in/content?q=fees-structure'
 JECC = 'https://www.jecc.ac.in/Admission/Home/btech'
 MAKAUT = 'https://makautwb.ac.in/page.php?id=220'
 SP_PUNE = 'https://www.spcollegepune.ac.in/pdf/fees-structure-for-fy-ba--fy-bcom--fy-bsc--fy-bba--fy-bsc-computer-science--fy-b-1784817203609.pdf'
+JNC = 'https://www.jyotinivas.org/fee-structure.php'
 RAMAIAH = 'https://msrcasc.edu.in/ug-landing-page'
 PAU = 'https://pau-apms.in/prospectus/fee_structure.pdf'
 PAU_PROSPECTUS = 'https://pau-apms.in/prospectus/Prospectus2026.pdf'
@@ -113,7 +114,7 @@ CU_BASE = 'https://www.cuchd.in/'
 
 
 YEAR = '2026-27'
-URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, PAU, PAU_PROSPECTUS, RAMAIAH, SP_PUNE, GOA_XAVIER, JEDHE, MD_SHAH, MIT_ACSC, DHEMPE_BA, DHEMPE_BSC, DHEMPE_BIOTECH, SHOOLINI, CU_CSE, *(CU_BASE+row[1] for row in CU_DYNAMIC_ROWS), *(SJCC_BASE+path for _,path,*_ in SJCC_ROWS), *FRA_HEALTH_SOURCES.values()}
+URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, PAU, PAU_PROSPECTUS, JNC, RAMAIAH, SP_PUNE, GOA_XAVIER, JEDHE, MD_SHAH, MIT_ACSC, DHEMPE_BA, DHEMPE_BSC, DHEMPE_BIOTECH, SHOOLINI, CU_CSE, *(CU_BASE+row[1] for row in CU_DYNAMIC_ROWS), *(SJCC_BASE+path for _,path,*_ in SJCC_ROWS), *FRA_HEALTH_SOURCES.values()}
 COMEDK_ALIASES = {COMEDK.replace('https://comedk.org/', f'https://{host}/') for host in ('comedk.org', 'www.comedk.org', 'mail.comedk.org')}
 IMU_ALIASES = [{url.replace('https://www.imu.edu.in/', 'https://imu.edu.in/'), url.replace('https://imu.edu.in/', 'https://www.imu.edu.in/')} for url in (IMU, IMU_REVISED)]
 NALSAR_ALIASES = [{url, url.replace('https://nalsar.ac.in/', 'https://www.nalsar.ac.in/')} for url in (NALSAR, NALSAR_COPY)]
@@ -1917,6 +1918,85 @@ def review_cu_dynamic(getter, detail_getter=fetch_cu_detail):
         return dict(pool.map(review,CU_DYNAMIC_ROWS))
 
 
+JNC_ROWS = (
+    ('bvoc-banking', 'B.VOC – Banking & Finance', 102840, 115380, 125380, 142620, 162480),
+    ('bcom-travel', 'B.COM [TM]', 118030, 132130, 142130, 177330, 202210),
+    ('bcom', 'B.COM', 128030, 142300, 152300, 188520, 213810),
+    ('bcom-logistics', 'B.COM [LSCM]', 124770, 138950, 148950, 184880, 210050),
+    ('bcom-bda', 'B.COM [BDA]', 161590, 178550, 188550, 195160, 219000),
+    ('bba', 'BBA', 165190, 182950, 192950, 250310, 275900),
+    ('ba-hecos', 'History, Economics, Sociology (HECOS)', 78130, 95750, 105750, 124340, 151350),
+    ('ba-hengs', 'History, English Literature, Sociology (HENGS)', 78140, 95760, 105760, 123910, 152030),
+    ('ba-pecos', 'Psychology, Economics, Sociology (PECOS)', 79680, 97300, 107300, 125440, 152080),
+    ('ba-pengs', 'Psychology, English Literature, Sociology (PENGS)', 80530, 98150, 108150, 126710, 152750),
+    ('ba-cep', 'Communication English, English Literature, Psychology (CEP)', 120350, 137780, 147780, 161390, 194070),
+    ('ba-pjce', 'Psychology, Journalism, Communicative English (PJCE)', 120350, 137780, 147780, 161390, 194070),
+    ('ba-htj', 'History, Travel & Tourism, Journalism (HTJ)', 101960, 119420, 129420, 142810, 169540),
+    ('ba-jeoe', 'Journalism, Economics, English Literature (JEOE)', 101960, 119420, 129420, 142810, 169540),
+    ('ba-espa', 'Economics, Sociology, Public Administration (ESPA)', 118460, 135890, 145890, 159320, 186120),
+    ('ba-english', 'B.A – English Literature (Single Major)', 101950, 119410, 129410, 142800, 169140),
+    ('ba-visual', 'B.A – Visual Communication (Single Major)', 120070, 137490, 147490, 161100, 193790),
+    ('bvoc-vp', 'B.VOC – VP (VISCOM)', 99240, 115490, 125490, 138990, 160440),
+    ('bsc-pcm', 'Physics, Chemistry, Mathematics (PCM)', 76130, 96130, 106130, 126750, 152020),
+    ('bsc-pme', 'Physics, Mathematics, Electronics (PME)', 76130, 96130, 106130, 126750, 152020),
+    ('bsc-pmcs', 'Physics, Mathematics, Computer Science (PMCs)', 109600, 127180, 137180, 154060, 179720),
+    ('bsc-mecs', 'Mathematics, Electronics, Computer Science (MECs)', 109600, 127180, 137180, 154060, 179720),
+    ('bsc-pjcs', 'Psychology, Journalism, Computer Science (PJCs)', 126370, 143800, 153800, 167320, 194770),
+    ('bsc-psychology', 'B.Sc – Psychology (Single Major)', 130710, 148160, 158160, 171630, 204470),
+    ('bca', 'BCA', 178830, 196420, 206420, 291070, 313300),
+    ('bca-ds', 'BCA – DS', 184480, 202070, 212070, 296720, 318950),
+    ('bsc-cbz', 'Chemistry, Botany, Zoology (CBZ)', 76130, 96130, 106130, 126750, 152020),
+    ('bsc-bcz', 'Biotechnology, Chemistry, Zoology (BCZ)', 156780, 178980, 188980, 220700, 228200),
+    ('bsc-bcb', 'Biotechnology, Chemistry, Botany (BCB)', 156780, 178980, 188980, 220700, 228200),
+    ('bsc-bcg', 'Biotechnology, Chemistry, Genetics (BCG)', 166380, 200600, 210600, 241920, 250080),
+    ('bsc-bbg', 'Biotechnology, Biochemistry, Genetics (BBG)', 166380, 200600, 210600, 241920, 250080),
+    ('bsc-bzp', 'Botany, Zoolgy, Psychology (BZP)', 101210, 118120, 128120, 135160, 143200),
+)
+JNC_GROUPS = (('I Degree – B.COM / BBA / B.VOC – Banking & Finance', 6), ('I Degree – ARTS / B.VOC – VISCOM', 12), ('I Degree – B.Sc Physical Science / BCA', 8), ('I Degree – B.Sc Life Science', 6))
+JNC_HEADER = ['COURSE', 'Students from Karnataka Pre-University Board', 'Students from Other Boards CBSE/AISSE/ISC (in Karnataka)', 'Students from Other State Boards CBSE/AISSE/ISC (outside Karnataka)', 'NRI STUDENTS', 'FOREIGN STUDENTS']
+JNC_KEYS = ('karnatakaPuFirstYearAcademic','karnatakaOtherBoardFirstYearAcademic','firstYearAcademic','nriFirstYearAcademic','foreignFirstYearAcademic')
+
+
+def jnc_amounts(raw):
+    parser = FeeTable()
+    parser.feed(raw.decode('utf-8', errors='strict'))
+    visible = clean(' '.join(parser.visible))
+    if 'Jyoti Nivas College Autonomous' not in visible or visible.count('Fees Structure for the year 2027–28') != 4 or len(parser.rows) != len(JNC_ROWS)+len(JNC_GROUPS):
+        raise InvalidSource('JNC institution, current first-year programme scope or table size changed')
+    offset = index = 0
+    observed = {}
+    for heading,count in JNC_GROUPS:
+        if parser.rows[offset] != JNC_HEADER:
+            raise InvalidSource('JNC board fee column labels or order changed')
+        group = parser.rows[offset:offset+count+1]
+        block = 'Fees Structure for the year 2027–28 '+heading+' '+' '.join(' '.join(r) for r in group)
+        if visible.count(block) != 1:
+            raise InvalidSource('JNC programme fee table not in reviewed degree section')
+        for row,(slug,label,*_) in zip(group[1:],JNC_ROWS[index:index+count]):
+            if len(row)!=6 or row[0]!=label:
+                raise InvalidSource('JNC programme label or fee column count changed')
+            values=[parse_number(v) for v in row[1:]]
+            if not all(values):
+                raise InvalidSource('JNC nonpositive fee amount')
+            observed[slug]=dict(zip(JNC_KEYS,values))
+        offset+=count+1
+        index+=count
+    if len(observed)!=len(JNC_ROWS):
+        raise InvalidSource('JNC programme table incomplete or duplicate')
+    return observed
+
+
+def compare_jnc(observed):
+    baseline={slug:dict(zip(JNC_KEYS,fees)) for slug,_,*fees in JNC_ROWS}
+    if set(baseline)!=set(observed) or any(set(baseline[k])!=set(observed[k]) for k in baseline):
+        raise InvalidSource('JNC programme fee fields mismatch')
+    changed=[{'programme':slug,'field':key,'before':amount,'after':observed[slug][key]}
+             for slug,fields in baseline.items() for key,amount in fields.items() if amount!=observed[slug][key]]
+    return {'status':'drift-review' if changed else 'unchanged','baselineRows':len(baseline),'observedRows':len(observed),
+            'changed':changed,'publishedIds':['jnc-bengaluru-2027-'+slug for slug in baseline],
+            'scope':'Current official first-year 2027–28 UG fees, 32 exact named programmes and five board/NRI/foreign categories; outside-Karnataka board baseline. No admission, later-year, concession or living cost certified.'}
+
+
 def run(output, getter=fetch_source):
     output.mkdir(parents=True, exist_ok=True)
     # A failed run must never leave a prior candidate appearing fresh.
@@ -1925,7 +2005,7 @@ def run(output, getter=fetch_source):
     report = {'observedAt': now.isoformat(), 'academicYear': YEAR, 'notes': [
         'Read-only comparison with live public endpoints; no production mutation or eligibility assurance.',
         'Candidate is staged for manual verification before publication; never an automatically approved current fee.',
-        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees MAKAUT 2026-onward in-house fees PAU 2026–27 college schedules Ramaiah 2027–28 UG fee modals and SP Pune, Xavier Mapusa, Jedhe Pune and M.D. Shah Mumbai 2026–27 fee schedules; plus MIT ACSC and Dhempe dated west-coast fees and ten SJCC first-year board-route fee schedules and 148 Shoolini UG/PG/PhD semester rates and CU B.E. CSE plus 28 locked public programme detail endpoints; other providers and new-cycle source discovery remain unimplemented.'
+        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees MAKAUT 2026-onward in-house fees PAU 2026–27 college schedules Ramaiah 2027–28 UG fee modals and Jyoti Nivas 2027–28 UG board-category fees and SP Pune, Xavier Mapusa, Jedhe Pune and M.D. Shah Mumbai 2026–27 fee schedules; plus MIT ACSC and Dhempe dated west-coast fees and ten SJCC first-year board-route fee schedules and 148 Shoolini UG/PG/PhD semester rates and CU B.E. CSE plus 28 locked public programme detail endpoints; other providers and new-cycle source discovery remain unimplemented.'
     ], 'sources': {}}
     for id, source, snapshot in [('fra-engineering', FRA, FRA_SNAPSHOT), ('comedk-round1-pdf', COMEDK, COMEDK_SNAPSHOT)]:
         result = {'source': source, 'baseline': snapshot}
@@ -2042,6 +2122,12 @@ def run(output, getter=fetch_source):
     except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
         ramaiah['status'], ramaiah['reason'] = safe_error(exc)
     report['sources']['ramaiah-ug-2027'] = ramaiah
+    jnc = {'source': JNC, 'baseline': 'institutions/regional-fees-2027.mjs', 'academicYear': '2027-28'}
+    try:
+        jnc.update(compare_jnc(jnc_amounts(getter(JNC))))
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        jnc['status'], jnc['reason'] = safe_error(exc)
+    report['sources']['jnc-bengaluru-ug-2027'] = jnc
     sp = {'source': SP_PUNE, 'baseline': 'institutions/regional-fees-2027.mjs', 'academicYear': '2026-27'}
     try:
         sp.update(compare_sp_pune(sp_pune_rows(sp_pune_pdf_text(getter(SP_PUNE)))))
