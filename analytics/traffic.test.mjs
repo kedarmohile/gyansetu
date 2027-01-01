@@ -150,3 +150,51 @@ test('owner report fails closed on report RPC failure',async()=>{
  assert.equal(calls.length,2);
  assert.doesNotMatch(await response.text(),/page_views|service-fixture/);
 });
+
+
+// Run the actual browser module with a minimal DOM and controllable report
+// responses. No real tokens, external requests or personal data are involved.
+function ownerUiHarness(){
+ const nodes=new Map(),pending=[],storage=new Map([['gsAnalyticsAccess','fixture-owner']]);
+ function element(){
+  return {hidden:false,value:'30',textContent:'',children:[],style:{},clientWidth:400,clientHeight:160,width:400,height:160,
+   replaceChildren(...children){this.children=children;this.textContent='';},
+   append(...children){this.children.push(...children);},
+   getContext(){return new Proxy({},{get:()=>()=>{},set:()=>true});}};
+ }
+ const get=id=>{if(!nodes.has(id))nodes.set(id,element());return nodes.get(id);};
+ const date=new Date(Date.now()+19800000).toISOString().slice(0,10);
+ const report=n=>({generatedAt:new Date().toISOString(),uniqueAvailableSince:'2027-01-01',daily:[{day:date,page_views:n,search_views:1,whatsapp_views:0,qr_views:0}],unique:[{day:date,browsers:1}],pages:[{page:'fixture',views:n}],sources:[{source:'search',views:n}],languages:[{language:'en',views:n}]});
+ const fetch=()=>new Promise(resolve=>pending.push(resolve));
+ const window={addEventListener(){}};
+ vm.runInNewContext(readFileSync(new URL('./owner.mjs',import.meta.url),'utf8'),{document:{getElementById:get,createElement:element},sessionStorage:{getItem:k=>storage.get(k)??null,removeItem:k=>storage.delete(k)},location:{origin:h,search:''},URLSearchParams,window,devicePixelRatio:1,fetch,Date});
+ const settle=()=>new Promise(resolve=>setImmediate(resolve));
+ const respond=async(n,status=200)=>{const resolve=pending.shift();assert.ok(resolve);resolve({ok:status===200,status,json:async()=>report(n)});await settle();};
+ return {get,pending,storage,settle,respond};
+}
+async function signedInUi(){
+ const u=ownerUiHarness();await u.settle();await u.respond(37);assert.equal(u.get('dashboard').hidden,false);assert.equal(u.get('views').textContent,37);assert.ok(u.get('daily').children.length>0);return u;
+}
+function assertClearedUi(u){
+ assert.equal(u.get('dashboard').hidden,true);assert.equal(u.get('login').hidden,false);
+ assert.equal(u.get('views').textContent,'—');assert.equal(u.get('unique').textContent,'—');
+ for(const id of ['sources','languages','pages','daily'])assert.equal(u.get(id).children.length,0);
+ for(const id of ['asof','coverage','topdetail'])assert.equal(u.get(id).textContent,'');
+ assert.equal(u.storage.has('gsAnalyticsAccess'),false);
+ assert.doesNotThrow(()=>u.get('csv').onclick());
+}
+test('owner sign-out clears rendered report, chart/table and export',async()=>{
+ const u=await signedInUi();u.get('logout').onclick();assertClearedUi(u);
+});
+test('in-flight report cannot repopulate dashboard after local sign-out',async()=>{
+ const u=await signedInUi();const refresh=u.get('refresh').onclick();u.get('logout').onclick();await u.respond(99);await refresh;assertClearedUi(u);
+});
+for(const status of [401,403])test('owner report '+status+' clears previously rendered traffic',async()=>{
+ const u=await signedInUi();const refresh=u.get('refresh').onclick();await u.respond(0,status);await refresh;assertClearedUi(u);
+ assert.match(u.get('status').textContent,/authorized GyanSetu/);
+});
+test('slower report response cannot overwrite a newer range selection',async()=>{
+ const u=await signedInUi();const old=u.get('refresh').onclick();u.get('range').value='7';const latest=u.get('range').onchange();
+ const newResolve=u.pending.pop();newResolve({ok:true,status:200,json:async()=>({daily:[],unique:[],pages:[],sources:[],languages:[],generatedAt:new Date().toISOString(),uniqueAvailableSince:'2027-01-01'})});await latest;
+ await u.respond(99);await old;assert.equal(u.get('views').textContent,0);assert.equal(u.get('daily').children.length,7);
+});
