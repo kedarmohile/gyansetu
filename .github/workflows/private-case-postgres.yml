@@ -4,12 +4,18 @@ on:
     paths:
       - 'ticketing/whatsapp-bootstrap/private-case-postgres/**'
       - 'ticketing/whatsapp-bootstrap/private-case-workflow.mjs'
+      - 'ticketing/whatsapp-bootstrap/private-case-consent.mjs'
+      - 'ticketing/whatsapp-bootstrap/private-case-dispatch.mjs'
+      - 'ticketing/whatsapp-bootstrap/private-case-guards.test.mjs'
       - '.github/workflows/private-case-postgres.yml'
   push:
     branches: [main]
     paths:
       - 'ticketing/whatsapp-bootstrap/private-case-postgres/**'
       - 'ticketing/whatsapp-bootstrap/private-case-workflow.mjs'
+      - 'ticketing/whatsapp-bootstrap/private-case-consent.mjs'
+      - 'ticketing/whatsapp-bootstrap/private-case-dispatch.mjs'
+      - 'ticketing/whatsapp-bootstrap/private-case-guards.test.mjs'
       - '.github/workflows/private-case-postgres.yml'
 permissions:
   contents: read
@@ -53,4 +59,4 @@ jobs:
           GRANT gyansetu_case_runtime TO gs_ci_runtime;
           GRANT gyansetu_case_issuer TO gs_ci_issuer;
           SQL
-      - run: node --test integration.test.mjs
+      - run: node --test ../private-case-guards.test.mjs integration.test.mjs

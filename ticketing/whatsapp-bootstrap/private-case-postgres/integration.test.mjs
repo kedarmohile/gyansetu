@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import {generateKeyPairSync,sign} from 'node:crypto';
+import {issueVerifiedPrivateGrant} from './issuer.mjs';
+import {consentEvidenceBytes} from '../private-case-consent.mjs';
 import {createPrivateCasePostgresStore} from './store.mjs';
 import {queuePrivateCaseReply,claimPrivateCaseReply,completePrivateCaseReply,recordPrivateDelivery,confirmPrivateResolution} from '../private-case-workflow.mjs';
 // This file is exclusively for the disposable synthetic CI database.
@@ -22,11 +25,19 @@ test('isolated PostgreSQL adapter: role separation, deduplication, restart, atom
  const c=await issuer.connect();try{
   await c.query('SET ROLE gyansetu_case_issuer');
   await c.query("INSERT INTO gyansetu_private_cases.cases VALUES($1,$2,1,true,'review',$3)",[ticketId,sender,answer]);
-  const grantArgs=['a'.repeat(64),ticketId,sender,now-1000,now+3600000];
-  await c.query("INSERT INTO gyansetu_private_cases.grants VALUES($1,$2,$3,1,'OWNER_VERIFIED_ADULT',true,true,$4,$4,$5,NULL)",grantArgs);
-  await assert.rejects(c.query("INSERT INTO gyansetu_private_cases.grants VALUES($1,$2,$3,2,'OWNER_VERIFIED_ADULT',true,true,$4,$4,$5,NULL)",['c'.repeat(64),...grantArgs.slice(1)]),{code:'23505'});
   await assert.rejects(c.query('SELECT * FROM gyansetu_private_cases.outbox'),{code:'42501'});
  }finally{c.release()}
+ const {publicKey,privateKey}=generateKeyPairSync('ed25519');
+ const authorities={'owner-ci':publicKey.export({type:'spki',format:'pem'})};
+ const evidenceGrant={eventId:'a'.repeat(64),authorityId:'owner-ci',ticketId,sender,caseRevision:1,grantVersion:1,verificationMethod:'OWNER_VERIFIED_ADULT',adultVerified:true,consentConfirmed:true,verifiedAt:now-1000,consentedAt:now-1000,expiresAt:now+3600000,purpose:'private_whatsapp_case_guidance'};
+ const issue=(e=evidenceGrant,pool=issuer)=>issueVerifiedPrivateGrant({pool,evidence:e,signature:sign(null,consentEvidenceBytes(e),privateKey).toString('hex'),authorities,enabled:true,clock:()=>now});
+ assert.equal((await issue(evidenceGrant,admin)).state,'HOLD');
+ assert.equal((await issue(evidenceGrant,runtime)).state,'HOLD');
+ assert.equal((await issue({...evidenceGrant,caseRevision:2})).state,'HOLD');
+ assert.equal((await issue(evidenceGrant)).state,'ISSUED');
+ assert.equal((await issue(evidenceGrant)).state,'HOLD');
+ assert.equal((await issue({...evidenceGrant,eventId:'c'.repeat(64),grantVersion:2})).state,'HOLD');
+ await assert.rejects(issuer.query("INSERT INTO gyansetu_private_cases.grants VALUES($1,$2,$3,2,'OWNER_VERIFIED_ADULT',true,true,$4,$4,$5,NULL)",['c'.repeat(64),ticketId,sender,now-1000,now+3600000]),{code:'23505'});
  await assert.rejects(createPrivateCasePostgresStore({pool:admin}).transaction(async()=>true),/Private case store unavailable/);
  await assert.rejects(createPrivateCasePostgresStore({pool:issuer}).transaction(async()=>true),/Private case store unavailable/);
  await assert.rejects(runtime.query("UPDATE gyansetu_private_cases.cases SET consent_active=false"),{code:'42501'});
