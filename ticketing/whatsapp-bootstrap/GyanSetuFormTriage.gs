@@ -100,7 +100,7 @@ const SOURCES = {
  ibps:{name:'IBPS recruitment notices',url:'https://www.ibps.in/',kind:'official',cadence:'daily'},
  railway:{name:'Indian Railways (official directory)',url:'https://indianrailways.gov.in/',kind:'official',cadence:'daily'},
  dgca:{name:'DGCA examination portal',url:'https://www.pariksha.dgca.gov.in/Form/About_US',kind:'official',cadence:'daily'},
- nmc:{name:'NTA medical examination information',url:'https://nta.ac.in/medicalexam',kind:'official',cadence:'daily'},
+ nmc:{name:'National Medical Commission — college and course search',url:'https://nmc.org.in/information-desk-college-and-course-search',kind:'official',cadence:'daily'},
  ugc:{name:'University Grants Commission',url:'https://www.ugc.gov.in/',kind:'official',cadence:'weekly'},
  shivaji:{name:'Shivaji University, Kolhapur',url:'https://www.unishivaji.ac.in/',kind:'official',cadence:'weekly'},
  vtu:{name:'VTU affiliated institutions',url:'https://vtu.ac.in/en/affiliated-institute/',kind:'official',cadence:'weekly'},
