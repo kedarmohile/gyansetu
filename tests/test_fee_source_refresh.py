@@ -203,7 +203,7 @@ class FeeSourceTests(unittest.TestCase):
             def blocked(_):
                 raise TimeoutError()
             report = m.run(path, blocked)
-            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 23)
+            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 33)
             self.assertFalse((path / 'fra-candidate.json').exists())
             self.assertTrue((path / 'report.json').exists())
 
@@ -873,6 +873,46 @@ semester examination fees separate; deposits are refundable
                     biotech.replace('F.Y.B.Sc.','Different programme')):
             with self.assertRaises(m.InvalidSource): m.dhempe_table(bad,'dhempe-biotech')
         with self.assertRaises(m.InvalidSource): m.dhempe_pdf_text(b'<html>not a PDF</html>')
+
+    def test_sjcc_all_ten_programme_fee_pages(self):
+        def table(rows):
+            return '<table>'+''.join('<tr>'+''.join('<td>'+html.escape(str(x))+'</td>' for x in r)+'</tr>' for r in rows)+'</table>'
+        script="import {WEST_COAST_FEE_ADMISSIONS as d} from './institutions/west-coast-fees-2027.mjs'; console.log(JSON.stringify(d));"
+        data=json.loads(subprocess.check_output(['node','--input-type=module','-e',script],cwd=Path(__file__).resolve().parents[1]))
+        published={r['id']:r for r in data if r['id'].startswith('sjcc-2027-')}
+        responses={}
+        for slug,path,title,*fees in m.SJCC_ROWS:
+            registration=': ₹5,000 (non-refundable)' if slug.startswith('bba') else ' (Non-Refundable): Rs. 5,000'
+            fixture=('<h1>'+html.escape(title)+'</h1><p>St. Joseph\'s College of Commerce (Autonomous)</p><h2>Fee Structure</h2>'
+                     '<p>Admission Registration fee'+registration+'</p>'+
+                     table([m.SJCC_HEADER,['1st year (2027–28)',*[f'{x:,}' for x in fees]],
+                            ['2nd year (2028–29, approx.)',1,1,1,1],['3rd year (2029–30, approx.)',1,1,1,1]])+
+                     '<h2>Additional Fees (if applicable)</h2>'+table([['Particulars','Amount (Rs.)'],
+                     ['Two-wheeler parking (per annum)','6,500'],['Additional English / second language (per annum)','12,000'],
+                     *m.SJCC_EXTRA.get(slug,())])+'<h2>Application Procedure</h2>')
+            raw=fixture.encode();source=m.SJCC_BASE+path
+            responses[source]=raw
+            result=m.sjcc_amounts(raw,slug,title)
+            self.assertEqual(result,published['sjcc-2027-'+slug]['components'])
+            self.assertEqual(source,published['sjcc-2027-'+slug]['source'])
+            self.assertEqual(m.compare_curated_html(result,m.sjcc_values(5000,*fees),'sjcc-2027-'+slug,'fixture','2027-28')['status'],'unchanged')
+            drift=m.sjcc_amounts(fixture.replace(f'{fees[0]:,}',f'{fees[0]+100:,}',1).encode(),slug,title)
+            self.assertEqual(drift['programmeFee'],fees[0]+100)
+            self.assertEqual(drift['firstYearAcademic'],fees[0]+5100)
+            for bad in (fixture.replace('2027–28','2028–29'),fixture.replace('Karnataka PU Board','Unknown'),
+                        fixture.replace(html.escape(title),'Other programme',1),fixture.replace('Non-Refundable','Refundable').replace('non-refundable','refundable'),
+                        fixture.replace('6,500','6,600',1)):
+                with self.assertRaises(m.InvalidSource): m.sjcc_amounts(bad.encode(),slug,title)
+            if slug in m.SJCC_EXTRA:
+                label,value=m.SJCC_EXTRA[slug][0]
+                with self.assertRaises(m.InvalidSource):
+                    m.sjcc_amounts(fixture.replace(html.escape(value),'Unknown',1).encode(),slug,title)
+        self.assertEqual(len(published),10)
+        self.assertTrue(all(x['status']=='unchanged' for x in m.review_sjcc(responses.__getitem__).values()))
+        del responses[m.SJCC_BASE+m.SJCC_ROWS[0][1]]
+        report=m.review_sjcc(responses.__getitem__)
+        self.assertEqual(report['sjcc-2027-bcom-fees']['status'],'validation-failed')
+        self.assertEqual(sum(x['status']=='unchanged' for x in report.values()),9)
 
     def test_fixed_registry_rejects_other_url_before_network(self):
         with self.assertRaises(m.InvalidSource):
