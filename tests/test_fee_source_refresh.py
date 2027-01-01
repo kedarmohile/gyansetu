@@ -203,7 +203,7 @@ class FeeSourceTests(unittest.TestCase):
             def blocked(_):
                 raise TimeoutError()
             report = m.run(path, blocked)
-            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 19)
+            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 23)
             self.assertFalse((path / 'fra-candidate.json').exists())
             self.assertTrue((path / 'report.json').exists())
 
@@ -797,6 +797,82 @@ Dated: 23rd April, 2026
                     md.replace('₹9650/-','₹0/-'),md.replace('15</td>','14</td>')):
             with self.assertRaises(m.InvalidSource):
                 m.md_amounts(bad.encode())
+
+    def test_west_coast_fee_sources_reconcile_exact_rows(self):
+        def table(rows):
+            return '<table>'+''.join('<tr>'+''.join('<td>'+html.escape(str(x))+'</td>' for x in r)+'</tr>' for r in rows)+'</table>'
+        def aicte(fees):
+            t,d,u,full,partial_t,partial,waived=fees
+            rows=[['Category','Tuition Fees','Development Fees','University Fees','Total (₹)']]
+            for category in m.MIT_CATEGORY:
+                vals=([t,d,u,full] if category=='OPEN' else
+                      [partial_t,d,u,partial] if category in ('OBC','EBC','EWS','SEBC') else
+                      [0,0,u,u] if category in ('SC','ST') else [0,d,u,waived])
+                rows.append([category,*[f'{x:,}' if x else '—' for x in vals]])
+            return table(rows)
+        mit=('<h1>MIT Arts, Commerce &amp; Science College, Alandi</h1>'
+             '<h2>First Year Fees Structure for the Academic Year 2026-2027 (Autonomous College)</h2>'
+             '<p>UG AICTE Programs (BCA, BBA, BBA IB) All Programs UG Programs PG Programs</p>'+
+             ''.join(f'<p>{title} 🎓 Maharashtra State Candidate ₹ {local:,} Other than Maharashtra State Candidate ₹ {other:,}</p>' for _,title,local,other in m.MIT_GENERAL)+
+             '<h2>Fees Structure AICTE Courses 2026-27</h2><h3>B.C.A.</h3>'+aicte(m.MIT_AI[0][1:])+
+             '<h3>B.B.A. | B.B.A. (International Business)</h3>'+aicte(m.MIT_AI[1][1:])+
+             '<h2>Important Notes</h2><p>First Year for the Academic Year 2026–27; subsequently approved by the Scholarship Department; less than Rs. 8.00 Lakh; Non-Creamy Layer Certificate valid up to 31st March 2027; Maharashtra State (MS) Candidates – Rs. 650/-; Other than Maharashtra State (OMS) Candidates – Rs. 1,150/-</p><footer>AI Assistant</footer>')
+        heading='DHEMPE COLLEGE OF ARTS & SCIENCE (AUTONOMOUS)\n'
+        ba=heading+'''Schedule of College Fees 2026-2027
+FYBA FYBA SYBA SYBA TYBA TYBA
+General Psycho General Psycho General Psycho
+Tution Fees  2,000.00  2,000.00  2,000.00  2,000.00  2,000.00  2,000.00
+Total Fees  8,660.00  9,160.00  7,645.00  8,145.00  7,395.00  7,895.00
+semester examination fees separate.
+'''
+        bsc=heading+'''Schedule of College Fees 2026-27
+FYBSc FYBSc FYBSc SYBSc SYBSc SYBSc TYBSc TYBSc TYBSc
+General Maths Comp.Sc. General Maths Comp. Sc. General Maths Comp. Sc.
+Tution Fees  2,000.00 2,000.00 3,000.00 2,000.00 2,000.00 3,000.00 2,000.00 2,000.00 3,000.00
+Total Fees  9,700.00 9,700.00 11,530.00 8,595.00 8,595.00 10,425.00 8,345.00 8,345.00 10,175.00
+semester examination fees separate.
+'''
+        biotech=heading+'''B.Sc. BIOTECHNOLOGY(Self Financing)
+Academic Year 2026-2027
+Particulars F.Y.B.Sc. S.Y.B.Sc. T.Y.B.Sc.
+*Tuition Fees Rs. 64,549.00 Rs. 63,538.00 Rs. 64,192.00
+Total Fees Amount Rs. 73,579.00 Rs. 71,713.00 Rs. 72,867.00
+C.M. Deposit Rs. 70.00 Rs. 70.00 Rs. 70.00
+Library Deposit Rs. 70.00 Rs. 70.00 Rs. 70.00
+Laboratory Deposit Rs. 100.00 Rs. 500.00 Rs. 1,000.00
+Total Amount Rs. 73,819.00 Rs. 72,353.00 Rs. 74,007.00
+Other Charges* Rs. 1,150.00 Rs. 1,150.00 Rs. 1,150.00
+Grand Total Amount Rs. 74,969.00 Rs. 73,503.00 Rs. 75,157.00
+semester examination fees separate; deposits are refundable
+'''
+        script="import {WEST_COAST_FEE_ADMISSIONS as d} from './institutions/west-coast-fees-2027.mjs'; console.log(JSON.stringify(d));"
+        data=json.loads(subprocess.check_output(['node','--input-type=module','-e',script],cwd=Path(__file__).resolve().parents[1]))
+        sources=(('mit','mitacsc-2026-',m.MIT_ACSC,lambda x:m.mit_amounts(x.encode()),mit,'75,000','76,000'),
+                 ('dhempe-ba','dhempe-2026-',m.DHEMPE_BA+'#page=1',lambda x:m.dhempe_table(x,'dhempe-ba'),ba,'8,660.00','8,660.01'),
+                 ('dhempe-bsc','dhempe-2026-',m.DHEMPE_BSC+'#page=1',lambda x:m.dhempe_table(x,'dhempe-bsc'),bsc,'9,700.00','9,800.00'),
+                 ('dhempe-biotech','dhempe-2026-',m.DHEMPE_BIOTECH+'#page=1',lambda x:m.dhempe_table(x,'dhempe-biotech'),biotech,'64,549.00','64,550.00'))
+        count=0
+        for kind,prefix,source,parse,fixture,old,new in sources:
+            result=parse(fixture)
+            self.assertEqual(m.compare_west(result,kind,prefix,'fixture')['status'],'unchanged')
+            published={r['id'][len(prefix):]:r['components'] for r in data if r['id'].startswith(prefix) and r['source']==source}
+            self.assertEqual(result,published)
+            count+=len(result)
+            if kind=='dhempe-ba':
+                with self.assertRaises(m.InvalidSource): parse(fixture.replace(old,new,1))
+            else:
+                self.assertEqual(m.compare_west(parse(fixture.replace(old,new,1)),kind,prefix,'fixture')['status'],'drift-review')
+            for bad in (fixture.replace('2026-2027','2027-2028').replace('2026-27','2027-28'),fixture.replace('Fee','Unknown Fee')):
+                with self.assertRaises(m.InvalidSource): parse(bad)
+        self.assertEqual(count,22)
+        for bad in (mit.replace('B.C.A.','other course'),mit.replace('49,864','49,999',1),
+                    mit.replace('31st March 2027','31st March 2028'),mit.replace('TFWS','OTHER',1),
+                    mit.replace('Maharashtra State Candidate','Unknown State Candidate',1)):
+            with self.assertRaises(m.InvalidSource): m.mit_amounts(bad.encode())
+        for bad in (biotech.replace('74,969.00','74,999.00'),biotech.replace('deposits are refundable','deposits are not refundable'),
+                    biotech.replace('F.Y.B.Sc.','Different programme')):
+            with self.assertRaises(m.InvalidSource): m.dhempe_table(bad,'dhempe-biotech')
+        with self.assertRaises(m.InvalidSource): m.dhempe_pdf_text(b'<html>not a PDF</html>')
 
     def test_fixed_registry_rejects_other_url_before_network(self):
         with self.assertRaises(m.InvalidSource):

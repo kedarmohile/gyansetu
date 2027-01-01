@@ -41,8 +41,13 @@ PAU_PROSPECTUS = 'https://pau-apms.in/prospectus/Prospectus2026.pdf'
 GOA_XAVIER = 'https://xavierscollegegoa.ac.in/wp-content/uploads/2026/04/FYSYTY-Fees-2026-27-sxc.pdf'
 JEDHE = 'https://www.jedhecollege.ac.in/Feesstructure.aspx'
 MD_SHAH = 'https://www.mdshahmahilacollege.ac.in/userpanel/display_tab_content.aspx?ItemID=em&page=ii'
+MIT_ACSC = 'https://mitacsc.ac.in/fees-structure.php'
+DHEMPE_BASE = 'https://dhempecollege.edu.in/wp-content/uploads/2026/03/'
+DHEMPE_BA = DHEMPE_BASE + 'Dhempe_FYBA_Fee-Structure1.pdf'
+DHEMPE_BSC = DHEMPE_BASE + 'Dhempe_FYBSC_Fee-Structure-2026-27.pdf'
+DHEMPE_BIOTECH = DHEMPE_BASE + 'Dhempe_-FYBIOTECH_Fee-Structure-2026-27.pdf'
 YEAR = '2026-27'
-URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, PAU, PAU_PROSPECTUS, RAMAIAH, SP_PUNE, GOA_XAVIER, JEDHE, MD_SHAH, *FRA_HEALTH_SOURCES.values()}
+URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, PAU, PAU_PROSPECTUS, RAMAIAH, SP_PUNE, GOA_XAVIER, JEDHE, MD_SHAH, MIT_ACSC, DHEMPE_BA, DHEMPE_BSC, DHEMPE_BIOTECH, *FRA_HEALTH_SOURCES.values()}
 COMEDK_ALIASES = {COMEDK.replace('https://comedk.org/', f'https://{host}/') for host in ('comedk.org', 'www.comedk.org', 'mail.comedk.org')}
 IMU_ALIASES = [{url.replace('https://www.imu.edu.in/', 'https://imu.edu.in/'), url.replace('https://imu.edu.in/', 'https://www.imu.edu.in/')} for url in (IMU, IMU_REVISED)]
 NALSAR_ALIASES = [{url, url.replace('https://nalsar.ac.in/', 'https://www.nalsar.ac.in/')} for url in (NALSAR, NALSAR_COPY)]
@@ -1338,6 +1343,172 @@ def compare_regional(observed, kind, prefix, scope):
 
 
 
+MIT_GENERAL = (
+    ('bcom','B.Com.',75000,93500), ('cs','B.Sc. Computer Science',124000,165000),
+    ('cyber','B.Sc. Cyber and Digital Science',118000,157000),
+    ('it','B.Sc. Information Technology',134000,164000),
+    ('animation','B.Sc. Animation',110000,171000), ('aiml','B.Sc. AIML',144000,192000),
+    ('data','B.Sc. Data Science',144000,192000), ('msc-imca','M.Sc. (IMCA)',70000,107000),
+    ('msc-data','M.Sc. Data Science',126000,162000), ('msc-it','M.Sc. Information Technology',117000,150000),
+    ('msc-cs','M.Sc. Computer Science',136000,173000), ('msc-ca','M.Sc. Computer Application',117000,150000),
+    ('msc-cyber','M.Sc. Cyber Security',136000,173000),
+)
+MIT_AI = (
+    ('bca',73043,10957,2385,86385,36522,49864,13342),
+    ('bba',70000,10500,2385,82885,35000,47885,12885),
+    ('bba-ib',70000,10500,2385,82885,35000,47885,12885),
+)
+MIT_CATEGORY = ('OPEN','TFWS','OBC','EBC','EWS','SEBC','NT','SBC','SC','ST',
+                'OBC-Girls','EBC-Girls','EWS-Girls','SEBC-Girls')
+
+
+def mit_ai_values(tuition, development, university, total, partial_tuition, partial, waived):
+    return dict(firstYearAcademic=total, tuition=tuition, development=development, university=university,
+                tfwsFirstYearAcademic=waived, obcEbcEwsSebcFirstYearAcademic=partial,
+                ntSbcFirstYearAcademic=waived, scStFirstYearAcademic=university,
+                obcEbcEwsSebcGirlsFirstYearAcademic=waived, partialFeeTuition=partial_tuition)
+
+
+def west_baseline(kind):
+    if kind == 'mit':
+        return {**{slug:dict(firstYearAcademic=local,otherStateFirstYearAcademic=other)
+                   for slug,_,local,other in MIT_GENERAL},
+                **{slug:mit_ai_values(*fees) for slug,*fees in MIT_AI}}
+    specs = {'dhempe-ba':(('ba',8660,2000),('ba-psychology',9160,2000)),
+             'dhempe-bsc':(('bsc',9700,2000),('bsc-maths',9700,2000),('bsc-cs',11530,3000)),
+             'dhempe-biotech':(('biotech',74969,64549),)}
+    return {slug:dict(firstYearAcademic=fee,tuition=tuition,
+                      **({'otherCharges':1150,'refundableDeposits':240} if slug=='biotech' else {}))
+            for slug,fee,tuition in specs[kind]}
+
+
+def mit_amounts(raw):
+    parser = FeeTable()
+    parser.feed(raw.decode('utf-8', errors='strict'))
+    visible = clean(' '.join(parser.visible))
+    if 'MIT Arts, Commerce & Science College, Alandi' not in visible:
+        raise InvalidSource('MIT ACSC institution changed')
+    block = source_block(visible, r'First Year Fees Structure for the Academic Year 2026-2027 \(Autonomous College\)',
+                         'Important Notes')
+    scopes = ('UG AICTE Programs (BCA, BBA, BBA IB)', 'Fees Structure AICTE Courses 2026-27',
+              'B.C.A.', 'B.B.A. | B.B.A. (International Business)')
+    if not all(label in block for label in scopes):
+        raise InvalidSource('MIT ACSC cycle or programme scope changed')
+    note = source_block(visible,'Important Notes','AI Assistant')
+    if not all(label in note for label in ('First Year for the Academic Year 2026–27',
+            'subsequently approved by the Scholarship Department','less than Rs. 8.00 Lakh',
+            'Non-Creamy Layer Certificate valid up to 31st March 2027',
+            'Maharashtra State (MS) Candidates – Rs. 650/-','Other than Maharashtra State (OMS) Candidates – Rs. 1,150/-')):
+        raise InvalidSource('MIT ACSC scholarship or separate eligibility fee terms changed')
+    general = block.split('PG Programs ',1)[1].split('Fees Structure AICTE Courses',1)[0]
+    # Ignore decorative emoji only. Preserve the exact labels, category order and all amounts.
+    general = clean(re.sub(r'[^\w\s.,()₹-]', '', general))
+    result = {}
+    for slug,title,*_ in MIT_GENERAL:
+        match = re.match(re.escape(title)+' Maharashtra State Candidate ₹ ('+INR_TOKEN+
+                         ') Other than Maharashtra State Candidate ₹ ('+INR_TOKEN+')(?: |$)',general)
+        if not match:
+            raise InvalidSource('MIT ACSC missing or changed programme: '+slug)
+        local,other = map(parse_number,match.groups())
+        if min(local,other)<=0:
+            raise InvalidSource('MIT ACSC nonpositive programme fee')
+        result[slug] = dict(firstYearAcademic=local,otherStateFirstYearAcademic=other)
+        general=general[match.end():].strip()
+    if general:
+        raise InvalidSource('MIT ACSC extra programme in general schedule')
+    header=['Category','Tuition Fees','Development Fees','University Fees','Total (₹)']
+    if len(parser.rows)!=30 or parser.rows[0]!=header or parser.rows[15]!=header:
+        raise InvalidSource('MIT ACSC AICTE table header or row count changed')
+    table_sections=source_block(block,r'B\.C\.A\.',r'B\.B\.A\. \| B\.B\.A\. \(International Business\)')
+    bba_section=block.split('B.B.A. | B.B.A. (International Business)',1)[1]
+    for index,section in ((0,table_sections),(15,bba_section)):
+        flattened=clean(' '.join(' '.join(row) for row in parser.rows[index:index+15]))
+        if flattened not in section:
+            raise InvalidSource('MIT ACSC table does not match labelled programme section')
+    for index,slugs in ((0,('bca',)),(15,('bba','bba-ib'))):
+        values={}
+        for category,row in zip(MIT_CATEGORY,parser.rows[index+1:index+15]):
+            if len(row)!=5 or row[0]!=category:
+                raise InvalidSource('MIT ACSC AICTE category sequence changed')
+            vals=[0 if c=='—' else parse_number(c) for c in row[1:]]
+            if vals[-1]<=0 or sum(vals[:-1])!=vals[-1]:
+                raise InvalidSource('MIT ACSC AICTE amount mismatch')
+            values[category]=vals
+        t,d,u,amount=values['OPEN']
+        partial_t,_,_,partial=values['OBC']
+        waived=values['TFWS'][-1]
+        if min(t,d,u,partial_t)<=0 or partial_t>t or any(values[c]!=[partial_t,d,u,partial] for c in ('OBC','EBC','EWS','SEBC')) or any(values[c]!=[0,d,u,waived] for c in ('TFWS','NT','SBC','OBC-Girls','EBC-Girls','EWS-Girls','SEBC-Girls')) or any(values[c]!=[0,0,u,u] for c in ('SC','ST')):
+            raise InvalidSource('MIT ACSC grouped category fees no longer identical')
+        for slug in slugs:
+            result[slug]=mit_ai_values(t,d,u,amount,partial_t,partial,waived)
+    return result
+
+
+def dhempe_pdf_text(raw):
+    if not raw.startswith(b'%PDF-') or b'%%EOF' not in raw[-2048:]:
+        raise InvalidSource('expected complete Dhempe PDF')
+    p = subprocess.run(['pdftotext','-layout','-','-'],input=raw,stdout=subprocess.PIPE,
+                       stderr=subprocess.DEVNULL,timeout=30,check=False)
+    if p.returncode or not p.stdout or len(p.stdout)>100000:
+        raise InvalidSource('Dhempe PDF extraction failed')
+    return p.stdout.decode('utf-8',errors='strict')
+
+
+def dhempe_table(page, kind):
+    visible=clean(page)
+    if 'DHEMPE COLLEGE OF ARTS & SCIENCE (AUTONOMOUS)' not in visible or 'semester examination' not in visible:
+        raise InvalidSource('Dhempe institution or exam fee scope changed')
+    def amounts(label,count,rs=False):
+        rows=re.findall(r'^\s*'+re.escape(label)+r'\s+(.+)$',page,re.MULTILINE)
+        if len(rows)!=1:
+            raise InvalidSource('Dhempe missing or duplicate row '+label)
+        cells=rows[0].split()
+        if rs:
+            if len(cells)!=2*count or cells[::2]!=['Rs.']*count:
+                raise InvalidSource('Dhempe currency columns changed')
+            cells=cells[1::2]
+        if len(cells)!=count or any(not re.fullmatch(INR_TOKEN+r'\.00',c) for c in cells):
+            raise InvalidSource('Dhempe fee column count or number changed')
+        values=[parse_number(c[:-3]) for c in cells]
+        if min(values)<=0:
+            raise InvalidSource('Dhempe nonpositive fee')
+        return values
+    if kind=='dhempe-ba':
+        if not all(x in visible for x in ('Schedule of College Fees 2026-2027','FYBA FYBA SYBA SYBA TYBA TYBA','General Psycho General Psycho General Psycho')):
+            raise InvalidSource('Dhempe BA year or programme columns changed')
+        ids=['ba','ba-psychology']; count=6
+    elif kind=='dhempe-bsc':
+        if not all(x in visible for x in ('Schedule of College Fees 2026-27','FYBSc FYBSc FYBSc SYBSc SYBSc SYBSc TYBSc TYBSc TYBSc','General Maths Comp.Sc. General Maths Comp. Sc. General Maths Comp. Sc.')):
+            raise InvalidSource('Dhempe BSc year or programme columns changed')
+        ids=['bsc','bsc-maths','bsc-cs']; count=9
+    else:
+        if not all(x in visible for x in ('B.Sc. BIOTECHNOLOGY(Self Financing)','Academic Year 2026-2027','Particulars F.Y.B.Sc. S.Y.B.Sc. T.Y.B.Sc.','deposits are refundable')):
+            raise InvalidSource('Dhempe Biotechnology year, programme or deposit scope changed')
+        total=amounts('Grand Total Amount',3,True)[0]
+        tuition=amounts('*Tuition Fees',3,True)[0]
+        fees=amounts('Total Fees Amount',3,True)[0]
+        deposits=sum(amounts(x,3,True)[0] for x in ('C.M. Deposit','Library Deposit','Laboratory Deposit'))
+        other=amounts('Other Charges*',3,True)[0]
+        if fees+deposits!=amounts('Total Amount',3,True)[0] or fees+deposits+other!=total or tuition>fees:
+            raise InvalidSource('Dhempe Biotechnology total mismatch')
+        return {'biotech':dict(firstYearAcademic=total,tuition=tuition,otherCharges=other,refundableDeposits=deposits)}
+    total=amounts('Total Fees',count)
+    tuition=amounts('Tution Fees',count)
+    if any(t>f for t,f in zip(tuition,total)):
+        raise InvalidSource('Dhempe total below tuition')
+    return {slug:dict(firstYearAcademic=total[i],tuition=tuition[i]) for i,slug in enumerate(ids)}
+
+
+def compare_west(observed,kind,prefix,scope):
+    baseline=west_baseline(kind)
+    if set(observed)!=set(baseline) or any(set(row)!=set(baseline[slug]) for slug,row in observed.items()):
+        raise InvalidSource('west coast programme or fee fields mismatch')
+    changed=[{'programme':slug,'field':key,'before':value,'after':observed[slug][key]}
+             for slug,row in baseline.items() for key,value in row.items() if value!=observed[slug][key]]
+    return {'status':'drift-review' if changed else 'unchanged','baselineRows':len(baseline),
+            'observedRows':len(observed),'changed':changed,'publishedIds':[prefix+s for s in baseline],'scope':scope}
+
+
 def run(output, getter=fetch_source):
     output.mkdir(parents=True, exist_ok=True)
     # A failed run must never leave a prior candidate appearing fresh.
@@ -1346,7 +1517,7 @@ def run(output, getter=fetch_source):
     report = {'observedAt': now.isoformat(), 'academicYear': YEAR, 'notes': [
         'Read-only comparison with live public endpoints; no production mutation or eligibility assurance.',
         'Candidate is staged for manual verification before publication; never an automatically approved current fee.',
-        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees MAKAUT 2026-onward in-house fees PAU 2026–27 college schedules Ramaiah 2027–28 UG fee modals and SP Pune, Xavier Mapusa, Jedhe Pune and M.D. Shah Mumbai 2026–27 fee schedules; other providers and new-cycle source discovery remain unimplemented.'
+        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees MAKAUT 2026-onward in-house fees PAU 2026–27 college schedules Ramaiah 2027–28 UG fee modals and SP Pune, Xavier Mapusa, Jedhe Pune and M.D. Shah Mumbai 2026–27 fee schedules; plus MIT ACSC and Dhempe dated west-coast fees; other providers and new-cycle source discovery remain unimplemented.'
     ], 'sources': {}}
     for id, source, snapshot in [('fra-engineering', FRA, FRA_SNAPSHOT), ('comedk-round1-pdf', COMEDK, COMEDK_SNAPSHOT)]:
         result = {'source': source, 'baseline': snapshot}
@@ -1465,6 +1636,19 @@ def run(output, getter=fetch_source):
         try:
             result.update(compare_regional(parser(getter(source)),kind,prefix,scope))
         except (InvalidSource,OSError,ValueError,KeyError,TypeError,UnicodeError,subprocess.TimeoutExpired) as exc:
+            result['status'],result['reason']=safe_error(exc)
+        report['sources'][id]=result
+    for id,source,kind,prefix,scope in (
+        ('mit-acsc-2026-27-fees',MIT_ACSC,'mit','mitacsc-2026-','2026–27 first-year general domicile fees and AICTE alternative-category academic fees; eligibility fees separate; scholarships conditional.'),
+        ('dhempe-ba-2026-27-fees',DHEMPE_BA,'dhempe-ba','dhempe-2026-','2026–27 first-year BA general and psychology college fee and tuition; examination fees extra.'),
+        ('dhempe-bsc-2026-27-fees',DHEMPE_BSC,'dhempe-bsc','dhempe-2026-','2026–27 first-year BSc general, mathematics and computer science fee and tuition; examination fees extra.'),
+        ('dhempe-biotech-2026-27-fees',DHEMPE_BIOTECH,'dhempe-biotech','dhempe-2026-','2026–27 self-financed Biotechnology first-year total, tuition, other charges and refundable deposits; examination fees extra.')):
+        result={'source':source,'baseline':'institutions/west-coast-fees-2027.mjs','academicYear':'2026-27'}
+        try:
+            raw=getter(source)
+            observed=mit_amounts(raw) if kind=='mit' else dhempe_table(dhempe_pdf_text(raw),kind)
+            result.update(compare_west(observed,kind,prefix,scope))
+        except (InvalidSource,OSError,ValueError,KeyError,TypeError,UnicodeError,IndexError,subprocess.TimeoutExpired) as exc:
             result['status'],result['reason']=safe_error(exc)
         report['sources'][id]=result
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
