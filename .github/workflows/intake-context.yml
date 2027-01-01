@@ -31,4 +31,4 @@ jobs:
         run: |
           node build-form-triage.mjs
           git diff --exit-code -- GyanSetuFormTriage.gs
-          node --test form-triage.test.mjs intake-context.test.mjs markdown.test.mjs workflow.test.mjs routing.test.mjs
+          node --test form-triage.test.mjs intake-context.test.mjs markdown.test.mjs workflow.test.mjs routing.test.mjs private-case-workflow.test.mjs private-case-store.integration.test.mjs
