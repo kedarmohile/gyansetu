@@ -1,6 +1,6 @@
 import {GROUPS,PROFILES,SOURCES,profileAnswer} from './engine.mjs';
 import {riskFlags} from '../guidance-engine.mjs';
-import {LEARNER_ALIASES,DIRECT_JOURNEYS,DIRECT_LABELS,DIRECT_TOOLS} from './search-aliases.mjs?v=20270101-language5';
+import {LEARNER_ALIASES,DIRECT_JOURNEYS,DIRECT_LABELS,DIRECT_TOOLS} from './search-aliases.mjs?v=20270101-language6';
 export {GROUPS,PROFILES,SOURCES,profileAnswer};
 const normal=s=>String(s??'').normalize('NFKC').toLowerCase().trim();
 const match=(q,a)=>{
