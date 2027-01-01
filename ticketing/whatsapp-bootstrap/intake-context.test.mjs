@@ -45,3 +45,12 @@ test('missing optional folder stores context only in owner-private sheet',()=>{c
 test('shared storage refused; resolved or ambiguous tickets skipped',()=>{const f=fixture({shared:true});assert.throws(f.run,/Owner-private/);assert.equal(f.files.length,0);for(const x of [fixture({duplicate:true}),fixture({resolved:true})]){x.run();assert.equal(x.data['AI Intake Context'].length,1);assert.equal(x.files.length,0);}});
 
 test('explicitly shared restricted intake source can write only to isolated owner-private destination',()=>{const f=fixture({sourceShared:true});f.run();assert.equal(f.data['AI Intake Context'].length,2);for(const opt of [{sourcePublic:true},{destinationSame:true},{destinationShared:true}]){const x=fixture(opt);assert.throws(x.run,/Owner-private|isolated|Shared intake destination/);assert.equal(x.files.length,0);}});
+
+test('shared intake mapping or noncanonical row reference never copies context to another case',()=>{
+ for(const raw of ['2','02','2e0',' 2 ']){
+  const f=fixture();f.data.Tickets.push(['GS-SECOND',raw]);f.data['Case Updates'].push(['GS-SECOND','RESEARCHING']);f.run();
+  assert.equal(f.data['AI Intake Context'].length,1);assert.equal(f.files.length,0);
+ }
+ const f=fixture();f.data.Tickets[1][1]='02';f.run();
+ assert.equal(f.data['AI Intake Context'].length,1);assert.equal(f.files.length,0);
+});
