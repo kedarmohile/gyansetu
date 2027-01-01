@@ -5,12 +5,12 @@ import {DOMESTIC_ADMISSIONS} from '../institutions/domestic-admissions.mjs';
 import {filterRows,scoreStatus} from '../institutions/explorer-core.mjs';
 import {details} from '../institutions/institution-contacts.mjs';
 const get=id=>rows.find(r=>r.id===id);
-test('85 new official regional rows preserve cycle, amount, sources and exact institution identity',()=>{
- assert.equal(rows.length,85);
- assert.equal(new Set(rows.map(r=>r.id)).size,85);
- assert.equal(rows.filter(r=>r.year.startsWith('2027')).length,13);
+test('86 new official regional rows preserve cycle, amount, sources and exact institution identity',()=>{
+ assert.equal(rows.length,86);
+ assert.equal(new Set(rows.map(r=>r.id)).size,86);
+ assert.equal(rows.filter(r=>r.year.startsWith('2027')).length,14);
  assert.ok(rows.every(r=>r.amount>0&&Number.isInteger(r.amount)&&r.components.firstYearAcademic===r.amount&&r.source.startsWith('https://')&&r.additionalSources.every(x=>x.url.startsWith('https://'))&&DOMESTIC_ADMISSIONS.some(x=>x.id===r.id)));
- assert.deepEqual(Object.fromEntries(['Delhi','Maharashtra','Karnataka','Goa'].map(s=>[s,rows.filter(r=>r.state===s).length])),{Delhi:32,Maharashtra:34,Karnataka:13,Goa:6});
+ assert.deepEqual(Object.fromEntries(['Delhi','Maharashtra','Karnataka','Goa'].map(s=>[s,rows.filter(r=>r.state===s).length])),{Delhi:32,Maharashtra:34,Karnataka:14,Goa:6});
  assert.equal(rows.filter(r=>r.year.includes('historical')).length,72);
 });
 test('published local/non-local schedules, concessions and application charges stay distinct',()=>{
@@ -28,6 +28,8 @@ test('marks filter cannot mistake subject conditions or historical fee proof for
  const b=get('ramaiah-asc-2027-bcom');
  assert.equal(scoreStatus(b,{exam:'board',score:80}),'incomplete');
  assert.equal(scoreStatus(b,{exam:'board',score:49}),'below-minimum');
+ assert.equal(scoreStatus(get('ramaiah-asc-2027-bcom-fintech'),{exam:'board',score:99}),'unknown');
+ assert.equal(scoreStatus(get('ramaiah-asc-2027-bca-data'),{exam:'board',score:99}),'unknown');
  assert.equal(scoreStatus(get('ramaiah-asc-2027-bca'),{exam:'board',score:50}),'minimum-met');
  assert.equal(scoreStatus(get('ddu-delhi-2026-cs'),{exam:'board',score:99}),'unknown');
  assert.ok(filterRows(rows,{state:'Karnataka',exam:'board',score:80,onlyMatches:true}).every(r=>!r.requirements[0].partial));
