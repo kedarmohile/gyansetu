@@ -38,6 +38,9 @@ SP_PUNE = 'https://www.spcollegepune.ac.in/pdf/fees-structure-for-fy-ba--fy-bcom
 RAMAIAH = 'https://msrcasc.edu.in/ug-landing-page'
 PAU = 'https://pau-apms.in/prospectus/fee_structure.pdf'
 PAU_PROSPECTUS = 'https://pau-apms.in/prospectus/Prospectus2026.pdf'
+# Official rolling scanned fee PDF retrieved on 2027-01-01. This hash
+# attests only document bytes, never numeric fee validity or equivalence.
+PAU_ROLLING_SHA256 = '4adbfe61315c0a1b8d9aa4fb8d2bb6ce119079bd5c9513d7ea9021d5e5f1b175'
 GOA_XAVIER = 'https://xavierscollegegoa.ac.in/wp-content/uploads/2026/04/FYSYTY-Fees-2026-27-sxc.pdf'
 JEDHE = 'https://www.jedhecollege.ac.in/Feesstructure.aspx'
 MD_SHAH = 'https://www.mdshahmahilacollege.ac.in/userpanel/display_tab_content.aspx?ItemID=em&page=ii'
@@ -82,10 +85,10 @@ CU_DYNAMIC_ROWS = (
     ('bca','computing/bachelor-of-computer-applications.php','BC201','BCA Course',87000,4,True),
     ('mca','computing/master-of-computer-applications.php','MC305','MCA',98000,2,True),
     ('bpharm','pharma-sciences/bachelor-of-pharmacy.php','BP201','Bachelor of Pharmacy',154900,4,True),
-    ('llb','legal-studies/bachelor-of-law.php','BL301','Bachelor of Law',85000,3,False),
-    ('ba-llb','legal-studies/ba-llb-integrated.php','BL201','BA + LLB (Hons) - Integrated',122000,5,False),
-    ('travel','hotel-management-and-tourism/bsc-travel-and-tourism-management.php','HM205','B.Sc. Travel & Tourism Management',62500,4,False),
-    ('airport','hotel-management-and-tourism/bsc-airline-and-airport-management.php','HM207','B.Sc. Airlines and Airport Management',69900,4,False),
+    ('llb','legal-studies/bachelor-of-law.php','BL301','Bachelor of Law',85000,3,True),
+    ('ba-llb','legal-studies/ba-llb-integrated.php','BL201','BA + LLB (Hons) - Integrated',122000,5,True),
+    ('travel','hotel-management-and-tourism/bsc-travel-and-tourism-management.php','HM205','B.Sc. Travel & Tourism Management',62500,4,True),
+    ('airport','hotel-management-and-tourism/bsc-airline-and-airport-management.php','HM207','B.Sc. Airlines and Airport Management',69900,4,True),
 )
 CU_BASE = 'https://www.cuchd.in/'
 
@@ -902,6 +905,20 @@ PAU_TABLES = (
     ('collegeofbasicsciences', ('agribusi', 'integrated', 'mba', 'mjmc'), (38200,21190,21190,68960,57190,21190,25850), (82415,65575,65345,113115,101345,65345,69610), (48245,31405,31175,78945,67175,31175,35440)),
     ('collegeofcommunityscience', ('community','science','fashion','nutrition','early','childhood','interior'), (13020,28340,28340,14060,14060,21190,25850), (57235,72555,72555,47785,47785,65345,69610), (23065,38385,38385,20345,20345,31175,35440)),
 )
+
+
+def compare_pau_rolling_document(raw):
+    if not raw.startswith(b'%PDF-') or b'%%EOF' not in raw[-2048:]:
+        raise InvalidSource('expected complete rolling PAU PDF')
+    digest = hashlib.sha256(raw).hexdigest()
+    return {
+        'status': 'unchanged' if digest == PAU_ROLLING_SHA256 else 'drift-review',
+        'baselineSha256': PAU_ROLLING_SHA256,
+        'observedSha256': digest, 'observedBytes': len(raw),
+        'numericValidation': 'not-established-by-document-hash',
+        'scope': 'Document-byte comparison against the official scanned fee PDF retrieved on 2027-01-01. '
+                 'Not numeric fee validation or equivalence to the dated prospectus. Changes require manual review.'
+    }
 
 
 def pau_pdf_pages(raw, first=1):
@@ -1978,13 +1995,28 @@ def run(output, getter=fetch_source):
         pau.update(compare_pau(pau_table_rows(pau_pdf_pages(getter(PAU_PROSPECTUS), 63))))
     except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
         pau['status'], pau['reason'] = safe_error(exc)
+    # Read the linked document only once. Document drift is an independent
+    # scheduled source status, even while scan-to-numeric validation is blocked.
+    scan = {'source': PAU, 'baseline': 'document SHA-256 observed 2027-01-01',
+            'numericValidation': 'not-established-by-document-hash'}
     try:
-        linked = compare_pau(pau_table_rows(pau_pdf_pages(getter(PAU))))
-        pau['linkedStatus'] = linked['status']
-        pau['linkedChanged'] = linked['changed']
+        raw = getter(PAU)
     except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        scan['status'], scan['reason'] = safe_error(exc)
         pau['linkedStatus'], pau['linkedReason'] = safe_error(exc)
+    else:
+        try:
+            scan.update(compare_pau_rolling_document(raw))
+        except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+            scan['status'], scan['reason'] = safe_error(exc)
+        try:
+            linked = compare_pau(pau_table_rows(pau_pdf_pages(raw)))
+            pau['linkedStatus'] = linked['status']
+            pau['linkedChanged'] = linked['changed']
+        except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+            pau['linkedStatus'], pau['linkedReason'] = safe_error(exc)
     report['sources']['pau-fee-tables-2026-27'] = pau
+    report['sources']['pau-rolling-fee-document'] = scan
     ramaiah = {'source': RAMAIAH, 'baseline': 'institutions/regional-fees-2027.mjs', 'academicYear': '2027-28'}
     try:
         ramaiah.update(compare_ramaiah(ramaiah_amounts(getter(RAMAIAH))))
