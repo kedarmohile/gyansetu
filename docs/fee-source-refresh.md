@@ -37,3 +37,9 @@ The monitor also checks 2027–28 Ramaiah UG and 2026–27 SP Pune, Xavier Mapus
 ### SJCC Bengaluru 2027–28
 
 Ten named programme admission pages are monitored independently using locked URLs, institution and programme headings, year/board-route table scope, non-refundable registration, and optional/professional charge exclusions. Current first-year fee plus admission registration only, matching the ten `sjcc-2027-*` observations. Karnataka PU, other board, international-board/NRI and foreign routes remain separate. Updated professional costs, scope or extra charge rows require review; ICAI fees remain externally determined. Three-worker bounded parallel lookup isolates outages. The scheduled review now has 33 groups after this addition.
+
+
+
+### Northern university programme fee checks (2027-01-01)
+
+Shoolini University’s official 2027–28 domestic fee table is validated against all 148 published UG, PG and PhD rows, matching exact programme/level, semester units, separate HP/J&K and non-HP columns, the one-time refundable academic security and annual escalation. An identical duplicate management PhD row and the overseas dual-degree programme remain outside the domestic published denominator; a conflicting duplicate, changed exclusions, missing scope or truncated table fails closed. Chandigarh University B.E. CSE's static CUCET 2027 page independently checks the four-year programme semester fee and separately listed exam, security and uniform charges. The ten other recently published CU programme pages populate prices client-side; they are not covered by this static HTML monitor. Neither monitor automatically republishes changed fees, certifies eligibility or assumes scholarship awards. The scheduled monitor now covers 35 groups.

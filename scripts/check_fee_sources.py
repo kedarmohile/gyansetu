@@ -46,6 +46,8 @@ DHEMPE_BASE = 'https://dhempecollege.edu.in/wp-content/uploads/2026/03/'
 DHEMPE_BA = DHEMPE_BASE + 'Dhempe_FYBA_Fee-Structure1.pdf'
 DHEMPE_BSC = DHEMPE_BASE + 'Dhempe_FYBSC_Fee-Structure-2026-27.pdf'
 DHEMPE_BIOTECH = DHEMPE_BASE + 'Dhempe_-FYBIOTECH_Fee-Structure-2026-27.pdf'
+SHOOLINI = 'https://shooliniuniversity.com/shoolini-university-fee-structure'
+CU_CSE = 'https://cucet.cuchd.in/be-cse/'
 SJCC_BASE='https://www.sjcc.edu.in/'
 SJCC_ROWS=(
     ('bcom','bcom_admission_procedure.php','B.Com (Bachelor of Commerce)',110000,147000,265000,339000),
@@ -71,7 +73,7 @@ SJCC_HEADER=['Year','Karnataka PU Board','Other State/CBSE/ISC','International B
 
 
 YEAR = '2026-27'
-URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, PAU, PAU_PROSPECTUS, RAMAIAH, SP_PUNE, GOA_XAVIER, JEDHE, MD_SHAH, MIT_ACSC, DHEMPE_BA, DHEMPE_BSC, DHEMPE_BIOTECH, *(SJCC_BASE+path for _,path,*_ in SJCC_ROWS), *FRA_HEALTH_SOURCES.values()}
+URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, PAU, PAU_PROSPECTUS, RAMAIAH, SP_PUNE, GOA_XAVIER, JEDHE, MD_SHAH, MIT_ACSC, DHEMPE_BA, DHEMPE_BSC, DHEMPE_BIOTECH, SHOOLINI, CU_CSE, *(SJCC_BASE+path for _,path,*_ in SJCC_ROWS), *FRA_HEALTH_SOURCES.values()}
 COMEDK_ALIASES = {COMEDK.replace('https://comedk.org/', f'https://{host}/') for host in ('comedk.org', 'www.comedk.org', 'mail.comedk.org')}
 IMU_ALIASES = [{url.replace('https://www.imu.edu.in/', 'https://imu.edu.in/'), url.replace('https://imu.edu.in/', 'https://www.imu.edu.in/')} for url in (IMU, IMU_REVISED)]
 NALSAR_ALIASES = [{url, url.replace('https://nalsar.ac.in/', 'https://www.nalsar.ac.in/')} for url in (NALSAR, NALSAR_COPY)]
@@ -1620,6 +1622,156 @@ def review_sjcc(getter):
         return dict(pool.map(review,SJCC_ROWS))
 
 
+SHOOLINI_HEADER = [
+    ['COURSE', 'Course Name on Application Form', 'SEM FEE (INR)', 'SEM FEE (INR)'],
+    ['2027-28', '2027-28'],
+    ['HP/J&K', 'NON-HP'],
+]
+SHOOLINI_EXCLUDED = ('UG', 'BSc (Advanced Hons) Dual Degree with University of Melbourne')
+SHOOLINI_DUPLICATE = ('PHD', 'PhD Management')
+SHOOLINI_SECURITY = 10000
+SHOOLINI_ESCALATION = 5
+
+
+def shoolini_baseline():
+    # Read the published, literal JSON-compatible row array, not arbitrary JS.
+    source = (Path(__file__).resolve().parents[1] / 'institutions/northern-fees-2027.mjs').read_text(encoding='utf-8')
+    matches = re.findall(r'(?m)^const shooliniRows=(\[.*?\n\]);', source, re.S)
+    if len(matches) != 1:
+        raise InvalidSource('published Shoolini baseline array missing or ambiguous')
+    rows = json.loads(matches[0])
+    result = {}
+    for level, name, hp, other in rows:
+        key = (level, name)
+        if key in result or level not in ('UG', 'PG', 'PHD') or not isinstance(name, str) or not name:
+            raise InvalidSource('duplicate or invalid published Shoolini programme')
+        if any(type(v) is not int or not 0 < v <= 10000000 for v in (hp, other)):
+            raise InvalidSource('invalid published Shoolini amount')
+        result[key] = (hp, other)
+    if len(result) != 148:
+        raise InvalidSource('published Shoolini baseline count changed; manual review required')
+    return result
+
+
+def shoolini_amounts(raw):
+    p = FeeTable()
+    p.feed(raw.decode('utf-8', errors='strict'))
+    visible = clean(' '.join(p.visible))
+    heading = 'Fee Structure for Academic Year 2027 - 28*'
+    end = 'Admissions Open: 2027'
+    if not visible.startswith('Fees Structure | Shoolini University') or visible.count(heading) != 1 or visible.count(end) != 1:
+        raise InvalidSource('Shoolini institution or academic cycle changed')
+    start = visible.index(heading) + len(heading)
+    finish = visible.index(end, start)
+    block = visible[start:finish].strip()
+    if len(block) > 15000 or p.rows[:3] != SHOOLINI_HEADER:
+        raise InvalidSource('Shoolini table or domicile column order changed')
+    table = ' '.join(' '.join(row) for row in p.rows)
+    if not block.startswith(table):
+        raise InvalidSource('Shoolini fee rows outside labelled fee section')
+    notes = block[len(table):].strip()
+    note_match = re.fullmatch(
+        r'\* Fee charged as per HP Government or lower \*There is (\d+)% annual escalation in the tuition fee '
+        r'\*One time (' + INR_TOKEN + r') academic security \(refundable after degree completion\)', notes)
+    if not note_match:
+        raise InvalidSource('Shoolini academic security, annual escalation or refund scope changed')
+    escalation, security = int(note_match[1]), parse_number(note_match[2])
+    if not 0 <= escalation <= 100 or security <= 0:
+        raise InvalidSource('invalid Shoolini escalation or security')
+    # More than a minor count change can indicate a truncated page. Never
+    # silently certify an incomplete schedule or a changed duplicate value.
+    if not 140 <= len(p.rows[3:]) <= 180:
+        raise InvalidSource('Shoolini fee schedule row count outside reviewed range')
+    result = {}
+    duplicate_count = excluded_count = 0
+    for row in p.rows[3:]:
+        if len(row) != 4 or row[0] not in ('UG', 'PG', 'PHD') or not row[1]:
+            raise InvalidSource('invalid Shoolini programme row')
+        key = (row[0], row[1])
+        fees = tuple(parse_number(value) for value in row[2:])
+        if min(fees) <= 0:
+            raise InvalidSource('nonpositive Shoolini semester fee')
+        if key == SHOOLINI_EXCLUDED:
+            excluded_count += 1
+            continue
+        if key in result:
+            if key != SHOOLINI_DUPLICATE or result[key] != fees:
+                raise InvalidSource('ambiguous or contradictory Shoolini programme duplicate')
+            duplicate_count += 1
+            continue
+        result[key] = fees
+    if duplicate_count != 1 or excluded_count != 1:
+        raise InvalidSource('known Shoolini duplicate or overseas dual-degree exclusion changed')
+    return result, security, escalation
+
+
+def shoolini_values(hp, other, security):
+    return dict(semesterFee=other, annualTuition=other*2,
+                refundableAcademicSecurity=security, firstYearAcademic=other*2+security,
+                hpJkSemesterFee=hp, hpJkFirstYearAcademic=hp*2+security)
+
+
+def compare_shoolini(parsed):
+    observed, security, escalation = parsed
+    baseline = shoolini_baseline()
+    slug = lambda name: 'shoolini-2027-' + re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')
+    def record(key):
+        return {'level': key[0], 'programme': key[1], 'publishedId': slug(key[1])}
+    changed = []
+    for key in sorted(baseline.keys() & observed.keys()):
+        before = shoolini_values(*baseline[key], SHOOLINI_SECURITY)
+        after = shoolini_values(*observed[key], security)
+        for field in before:
+            if before[field] != after[field]:
+                changed.append({**record(key), 'field': field, 'before': before[field], 'after': after[field]})
+    if escalation != SHOOLINI_ESCALATION:
+        changed.append({'field': 'annualEscalationPercent', 'before': SHOOLINI_ESCALATION, 'after': escalation})
+    added = sorted(observed.keys() - baseline.keys())
+    removed = sorted(baseline.keys() - observed.keys())
+    return {'status': 'drift-review' if changed or added or removed else 'unchanged',
+            'baselineRows': len(baseline), 'observedRows': len(observed),
+            'publishedIds': [slug(key[1]) for key in baseline], 'changed': changed,
+            'addedProgrammes': [record(key) for key in added], 'removedProgrammes': [record(key) for key in removed],
+            'scope': '2027-28 Shoolini domestic programme semester fees, separate HP/J&K and non-HP categories, once-only refundable academic security and annual escalation. Two semesters annualized; overseas dual degree excluded; one identical duplicate excluded. No eligibility, hostel, living costs or future guaranteed prices certified.'}
+
+
+CU_CSE_HEADER = ['Program Fee', 'Amount', 'Program Duration']
+CU_CSE_EXTRA_HEADER = ['Other Fee Details', 'Amount']
+
+
+def cu_cse_amounts(raw):
+    p = FeeTable()
+    p.feed(raw.decode('utf-8', errors='strict'))
+    visible = clean(' '.join(p.visible))
+    if not visible.startswith('Top and Best CSE Engineering College in Punjab, India - Chandigarh University CSE Engineering Admissions 2027 '):
+        raise InvalidSource('Chandigarh University B.E. CSE institution or cycle changed')
+    block = source_block(visible, r'Chandigarh University Computer Science & Engineering Eligibility & Fee Details',
+                         r'Computer Science & Engineering Scholarships')
+    if p.rows.count(CU_CSE_HEADER) != 1 or p.rows.count(CU_CSE_EXTRA_HEADER) != 1:
+        raise InvalidSource('CU B.E. CSE fee scope missing or ambiguous')
+    index = p.rows.index(CU_CSE_HEADER)
+    rows = p.rows[index:index+6]
+    if len(rows) != 6 or rows[2] != CU_CSE_EXTRA_HEADER or [row[0] for row in rows[1:] if row != CU_CSE_EXTRA_HEADER] != [
+            'Semester Fee', 'Examination Fee', 'Security', 'Uniform Fee']:
+        raise InvalidSource('CU B.E. CSE fee labels changed')
+    if len(rows[1]) != 3 or rows[1][2] != '4.0 Years' or any(len(row) != 2 for row in rows[3:]):
+        raise InvalidSource('CU B.E. CSE duration or other charge columns changed')
+    if not block.strip().endswith(' '.join(' '.join(row) for row in rows)):
+        raise InvalidSource('CU B.E. CSE fees outside labelled section')
+    def amount(cell):
+        match = re.fullmatch('(' + INR_TOKEN + r')\s*/- INR', cell)
+        if not match or not parse_number(match[1]):
+            raise InvalidSource('CU B.E. CSE nonpositive or invalid INR amount')
+        return parse_number(match[1])
+    semester, exam, security, uniform = map(amount, [rows[1][1], *[row[1] for row in rows[3:]]])
+    return dict(semesterFee=semester, annualProgrammeFee=semester*2, examinationFeeListed=exam,
+                securityListed=security, uniformFeeListed=uniform)
+
+
+CU_CSE_BASELINE = dict(semesterFee=165000, annualProgrammeFee=330000,
+                       examinationFeeListed=2500, securityListed=2000, uniformFeeListed=2500)
+
+
 def run(output, getter=fetch_source):
     output.mkdir(parents=True, exist_ok=True)
     # A failed run must never leave a prior candidate appearing fresh.
@@ -1628,7 +1780,7 @@ def run(output, getter=fetch_source):
     report = {'observedAt': now.isoformat(), 'academicYear': YEAR, 'notes': [
         'Read-only comparison with live public endpoints; no production mutation or eligibility assurance.',
         'Candidate is staged for manual verification before publication; never an automatically approved current fee.',
-        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees MAKAUT 2026-onward in-house fees PAU 2026–27 college schedules Ramaiah 2027–28 UG fee modals and SP Pune, Xavier Mapusa, Jedhe Pune and M.D. Shah Mumbai 2026–27 fee schedules; plus MIT ACSC and Dhempe dated west-coast fees and ten SJCC first-year board-route fee schedules; other providers and new-cycle source discovery remain unimplemented.'
+        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees MAKAUT 2026-onward in-house fees PAU 2026–27 college schedules Ramaiah 2027–28 UG fee modals and SP Pune, Xavier Mapusa, Jedhe Pune and M.D. Shah Mumbai 2026–27 fee schedules; plus MIT ACSC and Dhempe dated west-coast fees and ten SJCC first-year board-route fee schedules and 148 Shoolini UG/PG/PhD semester rates and CU B.E. CSE fee schedule; other providers and new-cycle source discovery remain unimplemented.'
     ], 'sources': {}}
     for id, source, snapshot in [('fra-engineering', FRA, FRA_SNAPSHOT), ('comedk-round1-pdf', COMEDK, COMEDK_SNAPSHOT)]:
         result = {'source': source, 'baseline': snapshot}
@@ -1763,6 +1915,19 @@ def run(output, getter=fetch_source):
             result['status'],result['reason']=safe_error(exc)
         report['sources'][id]=result
     report['sources'].update(review_sjcc(getter))
+    shoolini = {'source': SHOOLINI, 'baseline': 'institutions/northern-fees-2027.mjs', 'academicYear': '2027-28'}
+    try:
+        shoolini.update(compare_shoolini(shoolini_amounts(getter(SHOOLINI))))
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        shoolini['status'], shoolini['reason'] = safe_error(exc)
+    report['sources']['shoolini-2027-28-fees'] = shoolini
+    cu_cse = {'source': CU_CSE, 'baseline': 'institutions/northern-fees-2027.mjs', 'academicYear': '2027-28'}
+    try:
+        cu_cse.update(compare_curated_html(cu_cse_amounts(getter(CU_CSE)), CU_CSE_BASELINE, 'cuchd-2027-be-cse',
+            '2027 B.E. CSE programme, two semester fees annualized; examination, security and uniform separately listed; timing/refund unspecified. No scholarship, eligibility, accommodation or other costs certified.', '2027-28'))
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        cu_cse['status'], cu_cse['reason'] = safe_error(exc)
+    report['sources']['cuchd-be-cse-2027-fees'] = cu_cse
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     lines = ['### Official fee source drift (read-only)', '', '| Source | Result | Baseline rows | Observed rows |', '|---|---|---:|---:|']
     for id, result in report['sources'].items():
@@ -1798,6 +1963,7 @@ def main():
 
 if __name__ == '__main__':
     sys.exit(main())
+
 
 
 
