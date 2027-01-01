@@ -1,5 +1,5 @@
 import {React,createRoot} from './react-runtime.mjs';
-import {VERIFIED_ON,SOURCES,CATEGORIES,TYPES,PORTALS,selectEvents,calendarICS,indiaDate} from '../knowledge/calendar.mjs?v=20261231-calendar1';
+import {VERIFIED_ON,SOURCES,CATEGORIES,TYPES,PORTALS,selectEvents,calendarICS,indiaDate} from '../knowledge/calendar.mjs?v=20270101-calendar2';
 const {createElement:h,useEffect,useMemo,useState}=React;
 const tr=(en,mr,hi)=>({en,mr,hi});
 const copy={
@@ -32,4 +32,4 @@ return h('main',{className:'cal-main','data-react-app':'calendar'},
  h('footer',null,h('a',{id:'home',href:'./?lang='+lang},L('home')),' · ',h('a',{href:'privacy.html'},'Privacy')));}
 const root=document.getElementById('calendar-react-root');
 const fallback=root.innerHTML;
-createRoot(root,{onUncaughtError:()=>{setTimeout(()=>{root.innerHTML=fallback;import('../opportunities.mjs');},0);}}).render(h(Calendar));
+createRoot(root,{onUncaughtError:()=>{setTimeout(()=>{root.innerHTML=fallback;import('../opportunities.mjs?v=20270101-calendar2');},0);}}).render(h(Calendar));
