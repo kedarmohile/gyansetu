@@ -3,6 +3,7 @@
 export const VERIFIED_ON='2026-12-25';
 const tr=(en,mr,hi)=>({en,mr,hi});
 export const SOURCES={
+ aimMarathon:{name:'AIM School Innovation Marathon 2026–27 (observed 1 Jan 2027)',publication:'2027-01-01',url:'https://aimapp2.aim.gov.in/marathon/',portal:'https://aimapp2.aim.gov.in/marathon/'},
  jeemain:{name:'NTA JEE Main January 2027 city-intimation notice',publication:'2026-12-30',url:'https://nta.ac.in/Download/Notice/Notice_20261230203620.pdf#page=1',portal:'https://jeemain.nta.nic.in/'},
  viteee:{name:'VITEEE 2027 official prospectus (observed 31 Dec 2026)',publication:'2026-12',url:'https://vit.ac.in/files/VITEEE/VITEEE_Prospectus.pdf#page=21',portal:'https://viteee.vit.ac.in/'},
  srm:{name:'SRMJEEE UG 2027 official important dates (observed 31 Dec 2026)',publication:'2026-12',url:'https://webstor.srmist.edu.in/web_assets/downloads/2027/important-dates-for-srmjeee-ug-2027.pdf#page=1',portal:'https://www.srmist.edu.in/admission-india/engineering/'},
@@ -58,6 +59,7 @@ const legacyEvents=data.flatMap(([id,category,en,mr,hi,source,notice,deadline,st
 // Each row is a separately published milestone; gaps between papers are not exam days.
 const milestones=(exam,source,title,rows,certainty='provisional')=>rows.map(([key,type,date,end])=>({id:exam+'-'+key,exam,category:'engineering',title,source,certainty,type,date,end:end||date}));
 export const EVENTS=[...legacyEvents,
+ {id:'aim-school-marathon-submission',exam:'aim-school-marathon',category:'school',title:tr('School Innovation Marathon 2026–27 (Classes 6–12; 3–5 students + 1 teacher)','शालेय नवकल्पना मॅरेथॉन २०२६–२७ (इयत्ता ६–१२; ३–५ विद्यार्थी + १ शिक्षक)','स्कूल इनोवेशन मैराथन 2026–27 (कक्षा 6–12; 3–5 विद्यार्थी + 1 शिक्षक)'),source:'aimMarathon',certainty:'announced',type:'submission',date:'2027-01-31',end:'2027-01-31'},
  ...milestones('jee-main-paper1','jeemain',tr('JEE Main 2027 — Paper 1 (BE/BTech)','JEE Main 2027 — पेपर 1 (BE/BTech)','JEE Main 2027 — पेपर 1 (BE/BTech)'),[
  ['city','city','2026-12-30'],['exam-first','exam','2027-01-20','2027-01-24'],['exam-second','exam','2027-01-28']
  ],'announced'),
@@ -72,6 +74,7 @@ export const EVENTS=[...legacyEvents,
  ['open','registration','2027-04-21'],['deadline','application','2027-05-03'],['edit','edit','2027-05-07'],['city','city','2027-05-14'],['slot','slot','2027-05-14','2027-05-15'],['admit','admit','2027-05-24'],['exam','exam','2027-05-27','2027-05-29']])
 ];
 export const CATEGORIES={
+ school:tr('School innovation','शालेय नवकल्पना','स्कूल नवाचार'),
  engineering:tr('Engineering & technology','अभियांत्रिकी व तंत्रज्ञान','इंजीनियरिंग और प्रौद्योगिकी'),
  public:tr('Public services','लोकसेवा','लोक सेवा'),
  defence:tr('Defence examinations','संरक्षण परीक्षा','रक्षा परीक्षाएँ'),
@@ -82,8 +85,9 @@ export const CATEGORIES={
  scholarships:tr('Scholarships','शिष्यवृत्ती','छात्रवृत्ति'),
  hospitality:tr('Hospitality','आतिथ्य','आतिथ्य')
 };
-export const TYPES={registration:tr('Registration opens','नोंदणी सुरू','पंजीकरण शुरू'),edit:tr('Application correction','अर्ज दुरुस्ती','आवेदन सुधार'),city:tr('Exam city information (not admit card)','परीक्षा शहर माहिती (प्रवेशपत्र नाही)','परीक्षा शहर सूचना (प्रवेश पत्र नहीं)'),slot:tr('Slot booking','वेळ निवड','स्लॉट बुकिंग'),admit:tr('Admit card download starts / window','प्रवेशपत्र डाउनलोड सुरू / कालावधी','प्रवेश पत्र डाउनलोड शुरू / अवधि'),notification:tr('Planned notification','नियोजित अधिसूचना','नियोजित अधिसूचना'),application:tr('Planned application deadline','नियोजित अर्ज अंतिम तारीख','नियोजित आवेदन अंतिम तिथि'),exam:tr('Exam date / window','परीक्षा तारीख / कालावधी','परीक्षा तिथि / अवधि'),result:tr('Planned result','नियोजित निकाल','नियोजित परिणाम'),counselling:tr('Planned counselling','नियोजित समुपदेशन','नियोजित काउंसलिंग')};
+export const TYPES={submission:tr('Submission deadline','सादरीकरण अंतिम तारीख','जमा करने की अंतिम तिथि'),registration:tr('Registration opens','नोंदणी सुरू','पंजीकरण शुरू'),edit:tr('Application correction','अर्ज दुरुस्ती','आवेदन सुधार'),city:tr('Exam city information (not admit card)','परीक्षा शहर माहिती (प्रवेशपत्र नाही)','परीक्षा शहर सूचना (प्रवेश पत्र नहीं)'),slot:tr('Slot booking','वेळ निवड','स्लॉट बुकिंग'),admit:tr('Admit card download starts / window','प्रवेशपत्र डाउनलोड सुरू / कालावधी','प्रवेश पत्र डाउनलोड शुरू / अवधि'),notification:tr('Planned notification','नियोजित अधिसूचना','नियोजित अधिसूचना'),application:tr('Planned application deadline','नियोजित अर्ज अंतिम तारीख','नियोजित आवेदन अंतिम तिथि'),exam:tr('Exam date / window','परीक्षा तारीख / कालावधी','परीक्षा तिथि / अवधि'),result:tr('Planned result','नियोजित निकाल','नियोजित परिणाम'),counselling:tr('Planned counselling','नियोजित समुपदेशन','नियोजित काउंसलिंग')};
 export const PORTALS=[
+ {name:'AIM School Innovation Marathon',url:SOURCES.aimMarathon.portal},
  {name:'JEE Main',url:SOURCES.jeemain.portal},
  {name:'BITSAT',url:SOURCES.bitsat.portal},
  {name:'VITEEE',url:SOURCES.viteee.portal},
