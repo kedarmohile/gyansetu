@@ -24,7 +24,10 @@ export function createDeleteHandler({authenticate,revoke,erase,enabled=false,ori
   const token=auth.slice(7);
   try{
    const ctx=await authenticate(token);
-   if(!ctx||!UUID.test(ctx.id)||ctx.anonymous||ctx.role!=='authenticated'||ctx.subject!==ctx.id||!UUID.test(ctx.sessionId))return reply(401,'sign_in');
+   if(!ctx||!UUID.test(ctx.id)||ctx.anonymous!==false||ctx.role!=='authenticated'||ctx.subject!==ctx.id||!UUID.test(ctx.sessionId))return reply(401,'sign_in');
+   // Shared project contains analytics identities. No self-deletion without explicit
+   // server-assigned learner-only classification AND protected-subject check.
+   if(ctx.learnerOnly!==true||ctx.protectedSubject!==false)return reply(403,'identity_not_eligible');
    // A refreshed token is NOT recent authentication. Require a fresh verified OAuth AMR.
    const seconds=now();
    if(!Array.isArray(ctx.amr)||!ctx.amr.some(a=>a?.method==='oauth'&&Number.isInteger(a.timestamp)&&a.timestamp<=seconds&&seconds-a.timestamp<=300))return reply(403,'reauthenticate');
