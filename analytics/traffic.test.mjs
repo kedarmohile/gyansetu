@@ -178,8 +178,8 @@ async function signedInUi(){
 function assertClearedUi(u){
  assert.equal(u.get('dashboard').hidden,true);assert.equal(u.get('login').hidden,false);
  assert.equal(u.get('views').textContent,'—');assert.equal(u.get('unique').textContent,'—');
- for(const id of ['sources','languages','pages','daily'])assert.equal(u.get(id).children.length,0);
- for(const id of ['asof','coverage','topdetail'])assert.equal(u.get(id).textContent,'');
+ for(const id of ['sources','languages','pages','daily','countries','regions','cities','advancedDaily'])assert.equal(u.get(id).children.length,0);
+ for(const id of ['asof','coverage','topdetail','ipcoverage'])assert.equal(u.get(id).textContent,'');
  assert.equal(u.storage.has('gsAnalyticsAccess'),false);
  assert.doesNotThrow(()=>u.get('csv').onclick());
 }
@@ -231,4 +231,28 @@ test('v3 hashes token, excludes request IP, strips UA, categorizes device',async
  assert.equal((await send({...event,ip:'192.0.2.1'})).status,400);
  assert.equal((await send({...event,browserDay:null},'Googlebot')).status,204);assert.equal(calls.at(-1).body.p_bot,true);
  assert.equal(calls.at(-1).body.p_browser_key,null);
+});
+
+test('IP relay receives only verification flag, never browser token, URL or credentials',async()=>{
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+ const sent=[];const fetcher=async(url,opts)=>{sent.push({url,...opts});if(url.includes('vercel.app'))throw Error('relay failed');return {ok:true}};
+ const args={href:h+'/guide.html?analytics_test=1&secret=not-sent',referrer:'',documentLang:'en',storage,nav:{},fetcher,enhanced:true,ipRelay:true};
+ assert.equal(await report(args),true);assert.equal(sent.length,2);
+ assert.match(sent[1].url,/gyansetu-audience-relay\.vercel\.app\/api\/measure$/);
+ assert.deepEqual(JSON.parse(sent[1].body),{verification:true});
+ assert.equal(sent[1].credentials,'omit');assert.equal(sent[1].referrerPolicy,'no-referrer');
+ assert.equal(sent[1].headers.Authorization,undefined);
+ map.set(OPT_OUT,'1');assert.equal(await report(args),false);assert.equal(sent.length,2);
+});
+test('v4 owner report obtains only aggregate IP data after owner authentication',async()=>{
+ let handler;const calls=[];
+ vm.runInNewContext(readFileSync(new URL('./owner-report-v4.ts',import.meta.url),'utf8'),{Deno:{serve:f=>handler=f,env:{get:k=>k==='SUPABASE_URL'?'https://fixture.invalid':'fixture-key'}},Response,Date,fetch:async(url,opts)=>{
+ calls.push(url);if(url.endsWith('/auth/v1/user'))return new Response(JSON.stringify(ownerIdentity));
+ if(url.endsWith('/gyansetu_traffic_report_v3'))return new Response(JSON.stringify({daily:[]}));
+ if(url.endsWith('/gyansetu_traffic_ip_report_v1'))return new Response(JSON.stringify({ipMeasurement:[{ips:7}],geography:[{kind:'country',value:'IN',views:7}]}));
+ throw Error('unexpected');
+ }});
+ const req=token=>new Request(h,{method:'POST',headers:{origin:h,...(token?{authorization:'Bearer fixture'}:{})},body:'{"days":1}'});
+ assert.equal((await handler(req(false))).status,401);assert.equal(calls.length,0);
+ const res=await handler(req(true));assert.equal(res.status,200);assert.equal((await res.json()).ipMeasurement[0].ips,7);assert.equal(calls.length,3);
 });
