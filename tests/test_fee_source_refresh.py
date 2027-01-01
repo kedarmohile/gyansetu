@@ -203,7 +203,7 @@ class FeeSourceTests(unittest.TestCase):
             def blocked(_):
                 raise TimeoutError()
             report = m.run(path, blocked)
-            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 33)
+            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 35)
             self.assertFalse((path / 'fra-candidate.json').exists())
             self.assertTrue((path / 'report.json').exists())
 
@@ -914,6 +914,73 @@ semester examination fees separate; deposits are refundable
         self.assertEqual(report['sjcc-2027-bcom-fees']['status'],'validation-failed')
         self.assertEqual(sum(x['status']=='unchanged' for x in report.values()),9)
 
+    def test_shoolini_148_published_fee_rows_and_scope(self):
+        script = "import {NORTHERN_FEE_ADMISSIONS as d} from './institutions/northern-fees-2027.mjs'; console.log(JSON.stringify(d));"
+        data = json.loads(subprocess.check_output(['node','--input-type=module','-e',script], cwd=Path(__file__).resolve().parents[1]))
+        published = {r['id']:r for r in data if r['id'].startswith('shoolini-2027-')}
+        baseline = m.shoolini_baseline()
+        self.assertEqual(len(published), 148)
+        rows = [*m.SHOOLINI_HEADER, *[(*key, *fees) for key, fees in baseline.items()],
+                (*m.SHOOLINI_DUPLICATE, *baseline[m.SHOOLINI_DUPLICATE]), (*m.SHOOLINI_EXCLUDED, 522500, 522500)]
+        def page(rows):
+            table = '<table>' + ''.join('<tr>' + ''.join('<td>'+html.escape(str(x))+'</td>' for x in row)+'</tr>' for row in rows) + '</table>'
+            return ('<title>Fees Structure | Shoolini University</title><h2>Fee Structure for Academic Year 2027 - 28*</h2>' + table +
+                    '<p>* Fee charged as per HP Government or lower</p><p>*There is 5% annual escalation in the tuition fee</p>'
+                    '<p>*One time 10,000 academic security (refundable after degree completion)</p><h5>Admissions Open: 2027</h5>')
+        fixture = page(rows)
+        result = m.shoolini_amounts(fixture.encode())
+        actual = m.compare_shoolini(result)
+        self.assertEqual(actual['status'], 'unchanged')
+        self.assertEqual(actual['observedRows'], 148)
+        self.assertEqual(set(actual['publishedIds']), set(published))
+        import re
+        for (_, name), fee in baseline.items():
+            id = 'shoolini-2027-' + re.sub(r'[^a-z0-9]+', '-',name.lower()).strip('-')
+            self.assertEqual(m.shoolini_values(*fee, m.SHOOLINI_SECURITY), published[id]['components'])
+            self.assertEqual(published[id]['source'], m.SHOOLINI)
+        revised = m.compare_shoolini(m.shoolini_amounts(fixture.replace('<td>70500</td>','<td>71500</td>',1).encode()))
+        self.assertEqual(revised['status'], 'drift-review')
+        self.assertTrue(any(d['field']=='hpJkSemesterFee' and d['after']==71500 for d in revised['changed']))
+        changed = m.compare_shoolini(m.shoolini_amounts(fixture.replace('5% annual','6% annual').replace('10,000 academic','11,000 academic').encode()))
+        self.assertEqual(changed['status'],'drift-review')
+        self.assertTrue(any(d['field']=='annualEscalationPercent' and d['after']==6 for d in changed['changed']))
+        self.assertTrue(any(d['field']=='refundableAcademicSecurity' and d['after']==11000 for d in changed['changed']))
+        added = m.compare_shoolini(m.shoolini_amounts(page([*rows,('UG','New test programme',10000,12000)]).encode()))
+        self.assertEqual(added['status'],'drift-review')
+        self.assertEqual(added['addedProgrammes'][0]['programme'],'New test programme')
+        removed = m.compare_shoolini(m.shoolini_amounts(page(rows[:3]+rows[4:]).encode()))
+        self.assertEqual(removed['status'],'drift-review')
+        self.assertEqual(removed['removedProgrammes'][0]['programme'],'B Com (Hons)')
+        for bad in (fixture.replace('2027 - 28','2028 - 29'), fixture.replace('NON-HP','UNKNOWN'),
+                    fixture.replace('refundable after degree completion','non-refundable'),
+                    page(rows[:50]), page(rows[:-2]+[(*m.SHOOLINI_DUPLICATE, 79000,85000),rows[-1]]),
+                    page(rows+[('UG','B Com (Hons)',70000,83000)]),
+                    fixture.replace('Fees Structure | Shoolini University','Example University')):
+            with self.assertRaises(m.InvalidSource):
+                m.shoolini_amounts(bad.encode())
+
+    def test_cu_cse_published_fee_scope_and_drift(self):
+        script = "import {NORTHERN_FEE_ADMISSIONS as d} from './institutions/northern-fees-2027.mjs'; console.log(JSON.stringify(d));"
+        data = json.loads(subprocess.check_output(['node','--input-type=module','-e',script], cwd=Path(__file__).resolve().parents[1]))
+        row = next(r for r in data if r['id']=='cuchd-2027-be-cse')
+        self.assertEqual(row['source'],m.CU_CSE)
+        self.assertEqual(row['components'],m.CU_CSE_BASELINE)
+        rows = [m.CU_CSE_HEADER,['Semester Fee','165000/- INR','4.0 Years'],m.CU_CSE_EXTRA_HEADER,
+                ['Examination Fee','2500/- INR'],['Security','2000/- INR'],['Uniform Fee','2500/- INR']]
+        fixture = ('<title>Top and Best CSE Engineering College in Punjab, India - Chandigarh University CSE Engineering Admissions 2027 </title>'
+                   '<h2>Chandigarh University Computer Science &amp; Engineering Eligibility &amp; Fee Details</h2><p>Example course prerequisites</p><table>'+
+                   ''.join('<tr>'+''.join('<td>'+html.escape(str(x))+'</td>' for x in r)+'</tr>' for r in rows)+
+                   '</table><h2>Computer Science &amp; Engineering Scholarships</h2>')
+        observed=m.cu_cse_amounts(fixture.encode())
+        self.assertEqual(observed,row['components'])
+        changed=m.cu_cse_amounts(fixture.replace('165000/-','166000/-').encode())
+        self.assertEqual(changed['annualProgrammeFee'],332000)
+        self.assertEqual(m.compare_curated_html(changed,m.CU_CSE_BASELINE,row['id'],'fixture','2027-28')['status'],'drift-review')
+        for bad in (fixture.replace('Admissions 2027','Admissions 2028'),fixture.replace('4.0 Years','3.0 Years'),
+                    fixture.replace('Semester Fee','Annual Fee'),fixture.replace('Security','Refundable security'), fixture.replace('165000/-','0/-')):
+            with self.assertRaises(m.InvalidSource):
+                m.cu_cse_amounts(bad.encode())
+
     def test_fixed_registry_rejects_other_url_before_network(self):
         with self.assertRaises(m.InvalidSource):
             m.fetch_source('https://example.org/foo')
@@ -921,6 +988,7 @@ semester examination fees separate; deposits are refundable
 
 if __name__ == '__main__':
     unittest.main()
+
 
 
 
