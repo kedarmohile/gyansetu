@@ -81,3 +81,10 @@ test('resource search preserves specialized pathway, unrelated query and risk re
  assert.equal(browserRouteQuery('aadhaar school search').mode,'review');
  assert.equal(browserRouteQuery('paint my wall').mode,'clarify');
 });
+
+
+test('resource routes ignore identifying query text and retain review priority',()=>{
+ const result=browserRouteQuery('school finder near 416509');assert.equal(result.journey.href,'institutions/directory.html');assert(!JSON.stringify(result).includes('416509'));
+ assert.equal(browserRouteQuery('bank details for college finder').mode,'review');
+ assert.notEqual(browserRouteQuery('fee calculator '+ 'x'.repeat(301)).mode,'direct');
+});
