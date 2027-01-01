@@ -7,6 +7,11 @@ const kjuProgrammeSource="https://kristujayanti.edu.in/programmes/?campus=centra
 // Use the programme directory's campus assignments, not a blanket university-name match.
 const scope=(institution,source,programs)=>Object.freeze({institution,source,programs:Object.freeze(programs)});
 export const CAMPUS_POINTS=Object.freeze([
+ // Official campus activity photographs; mailing PINs are sourced separately (not camera reverse geocodes).
+ point('MIT Arts, Commerce & Science College, Alandi, Pune','Maharashtra','412105',18.671869,73.889134,'https://mitacsc.ac.in/uploads/1699007630_748290_Guest%20Lecture%20-%20Careers%20To%20Pursue%20After%20Graduation%20%281%29.pdf#page=3',['MIT Arts Commerce and Science College, Alandi'],'https://mitacsc.ac.in/fees-structure.php'),
+ point('Dhempe College of Arts & Science, Miramar, Panaji','Goa','403001',15+28/60+59.1276/3600,73+48/60+39.0384/3600,'https://dhempecollege.edu.in/wp-content/uploads/2024/12/IIC-Report-2021-22-NAAC_compressed-1.pdf#page=9',['Dhempe College of Arts and Science, Panaji'],'https://dhempecollege.edu.in/admission-instructions/'),
+ point('Parvatibai Chowgule College of Arts and Science, Margao','Goa','403602',15.290289,73.98043,'https://node01.chowgules.ac.in/pub/MonthlyAcademicReports/2023-24/Highlights%20%20-%20March%202024.pdf#page=20',['Parvatibai Chowgule College of Arts and Science'],'https://www.chowgules.ac.in/contact-us/'),
+ point("St. Joseph's College of Commerce, Bengaluru",'Karnataka','560025',12.970344,77.607422,'https://sjcc.edu.in/aqar23-24/pdf/7.1.11.pdf#page=17',["St. Joseph's College of Commerce","St Joseph's College of Commerce (Autonomous) Bengaluru"],'https://www.sjcc.edu.in/'),
  // Geotagged official campus photographs, not the generic geographic coordinates in the old disclosure.
  // Current admission catalogue distinguishes the Beeri PG programme group; the official calendar places the arts,
  // science, commerce and business undergraduate groups under Mangaluru 575003. Exact programme scope only.
