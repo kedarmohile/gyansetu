@@ -203,7 +203,7 @@ class FeeSourceTests(unittest.TestCase):
             def blocked(_):
                 raise TimeoutError()
             report = m.run(path, blocked)
-            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 14)
+            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 15)
             self.assertFalse((path / 'fra-candidate.json').exists())
             self.assertTrue((path / 'report.json').exists())
 
@@ -661,6 +661,47 @@ class FeeSourceTests(unittest.TestCase):
             self.assertEqual(result['linkedStatus'],'validation-failed')
             self.assertEqual(result['linkedReason'],'rolling scan invalid')
 
+    def test_ramaiah_modal_amounts_links_and_published_rows(self):
+        from html import escape
+        def indian(n):
+            return f'{n:,}'  # plain Western grouping is valid as well
+        def modal(row):
+            id, slug, title, local, outside, second, third, linked = row
+            def rate(n):
+                return '1,00000' if n == 100000 and slug in ('electronics', 'genetics') else indian(n)
+            def table(first):
+                return '<table><tr><th>Academic Fee</th><th>I Year</th><th>II Year</th><th>III Year</th></tr><tr><td>Fee</td>' + ''.join(f'<td>Rs. {rate(n)}</td>' for n in (first,second,third)) + '</tr></table>'
+            link = f'<a data-toggle="modal" data-target="#{id}">Eligibility Criteria &amp; Fee Structure</a>' if linked else ''
+            return link + f'<div class="modal fade" id="{id}"><div><h5>{escape(title)}</h5> × </div><div>Fee Karnataka Students (2027 Batch)' + table(local) + ' Fee Non-Karnataka Students (2027 Batch)' + table(outside) + '<p>Additional Category Fees Only for Ist Year</p><p>Application Processing Fee: Rs. 1,200/- (non-refundable)</p></div></div>'
+        parts = [modal(row) for row in m.RAMAIAH_ROWS]
+        html = '<h1>UG Admissions – Academic Year 2027–28</h1>' + ''.join(parts)
+        observed = m.ramaiah_amounts(html.encode())
+        self.assertEqual(observed, m.ramaiah_baseline())
+        self.assertEqual(m.compare_ramaiah(observed)['catalogueLinkedRows'], 13)
+        self.assertEqual(m.compare_ramaiah(observed)['status'], 'unchanged')
+        changed = html.replace('Rs. 90,000', 'Rs. 95,000', 1)
+        self.assertEqual(m.compare_ramaiah(m.ramaiah_amounts(changed.encode()))['status'], 'drift-review')
+        missing_link = html.replace('<a data-toggle="modal" data-target="#courseModal">Eligibility Criteria &amp; Fee Structure</a>', '')
+        self.assertEqual(m.compare_ramaiah(m.ramaiah_amounts(missing_link.encode()))['changed'][0]['field'], 'catalogueLinked')
+        for broken in (html + parts[0], html.replace('2027–28','2026–27'),
+                       html.replace('Rs. 90,000','Rs. 9,00000',1), html.replace('Rs. 85,000','Rs. 86,000',1),
+                       html.replace('Fee Karnataka Students (2027 Batch)','Unknown Fee',1),
+                       html.replace('BA Journalism/Optional English/Psychology','Unknown programme',1)):
+            with self.assertRaises(m.InvalidSource):
+                m.ramaiah_amounts(broken.encode())
+        root = Path(__file__).resolve().parents[1]
+        script = "import {REGIONAL_FEE_ADMISSIONS as d} from './institutions/regional-fees-2027.mjs'; console.log(JSON.stringify(d.filter(r=>r.id.startsWith('ramaiah-asc-2027-'))));"
+        rows = json.loads(subprocess.run(['node','--input-type=module','-e',script],cwd=root,capture_output=True,text=True,check=True).stdout)
+        self.assertEqual(len(rows),14)
+        for r in rows:
+            slug = r['id'].removeprefix('ramaiah-asc-2027-')
+            self.assertEqual(r['source'],m.RAMAIAH)
+            self.assertEqual(r['components'],{key: value for key,value in observed[slug].items() if key != 'catalogueLinked'})
+            self.assertEqual(r['amount'],r['components']['firstYearAcademic'])
+            if slug in ('bca-data','bcom-fintech'):
+                self.assertEqual(r['requirements'],[])
+                self.assertIn('Confirm',r['note'])
+
     def test_fixed_registry_rejects_other_url_before_network(self):
         with self.assertRaises(m.InvalidSource):
             m.fetch_source('https://example.org/foo')
@@ -668,6 +709,7 @@ class FeeSourceTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
 
 
 
