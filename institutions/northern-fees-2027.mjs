@@ -202,10 +202,10 @@ const cuRows=[
  ['mca','MCA',['engineering','research'],'computing/master-of-computer-applications.php',98000,2,grad(50,'Applicable undergraduate degree/subjects; bridge courses can apply',true),2850],
  ['bpharm','B.Pharm.',['nursing'],'pharma-sciences/bachelor-of-pharmacy.php',154900,4,board(60,'Class XII English, Physics, Chemistry, Mathematics or Biology; minimum age 17 by 31 December of admission year',true),2850],
  ['be-cse','B.E. Computer Science and Engineering',['engineering'],'https://cucet.cuchd.in/be-cse/',165000,4,null,2500],
- ['llb','LL.B.',['law'],'legal-studies/bachelor-of-law.php',85000,3,grad(50,'Recognized Bachelor degree, any discipline'),null],
- ['ba-llb','BA LL.B. (Hons) Integrated',['law','arts'],'legal-studies/ba-llb-integrated.php',122000,5,board(60,'Class XII, any stream'),null],
- ['travel','B.Sc. Travel and Tourism Management',['hospitality'],'hotel-management-and-tourism/bsc-travel-and-tourism-management.php',62500,4,board(50,'Class XII, any stream'),null],
- ['airport','B.Sc. Airlines and Airport Management',['aviation','business'],'hotel-management-and-tourism/bsc-airline-and-airport-management.php',69900,4,board(50,'Class XII, any stream'),null]
+ ['llb','LL.B.',['law'],'legal-studies/bachelor-of-law.php',85000,3,grad(50,'Recognized Bachelor degree, any discipline'),2850],
+ ['ba-llb','BA LL.B. (Hons) Integrated',['law','arts'],'legal-studies/ba-llb-integrated.php',122000,5,board(60,'Class XII, any stream'),2850],
+ ['travel','B.Sc. Travel and Tourism Management',['hospitality'],'hotel-management-and-tourism/bsc-travel-and-tourism-management.php',62500,4,board(50,'Class XII, any stream'),2850],
+ ['airport','B.Sc. Airlines and Airport Management',['aviation','business'],'hotel-management-and-tourism/bsc-airline-and-airport-management.php',69900,4,board(50,'Class XII, any stream'),2850]
 ].map(([id,program,streams,path,semester,duration,requirement,uniform])=>{
  const source=path.startsWith('https:')?path:cu+path;
  return {id:'cuchd-2027-'+id,institution:'Chandigarh University, Gharuan, Mohali',state:'Punjab',country:'India',program,streams,year:'2027–28',source,
