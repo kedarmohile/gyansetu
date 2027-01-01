@@ -38,7 +38,7 @@ export function buildEvent(href,referrer,documentLang){
   }
   return {page,language,source};
 }
-export async function report({href,referrer,documentLang,storage,nav,fetcher,enhanced=false}){
+export async function report({href,referrer,documentLang,storage,nav,fetcher,enhanced=false,ipRelay=false}){
   try{
     if(nav.globalPrivacyControl===true||nav.doNotTrack==="1"||nav.doNotTrack==="yes"||storage.getItem(OPT_OUT)==="1")return false;
     const v=buildEvent(href,referrer,documentLang);
@@ -62,6 +62,10 @@ export async function report({href,referrer,documentLang,storage,nav,fetcher,enh
         }catch{browserDay=null;}
         const response=await fetcher(enhanced?ENDPOINT.replace("traffic-v2","traffic-v3"):ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json","apikey":ANON_KEY,"Authorization":"Bearer "+ANON_KEY},body:JSON.stringify({...v,unique,...(enhanced?{browserDay}:{})}),keepalive:true,credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"});
         if(response?.ok===false)throw Error("not accepted");
+        if(ipRelay){
+          // No page, search query, browser token or account ID goes to the IP relay.
+          try{void fetcher("https://gyansetu-audience-relay.vercel.app/api/measure",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({verification:v.source==="verification"}),keepalive:true,credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"}).catch(()=>{});}catch{}
+        }
         return true;
       }catch{if(unique)try{if(storage.getItem(marker)===day)storage.removeItem(marker)}catch{}return false;}
     };
@@ -74,7 +78,7 @@ if(typeof window!=="undefined"){
     if(sent||document.visibilityState!=="visible")return;
     sent=true;
     document.removeEventListener("visibilitychange",send);
-    try{void report({href:location.href,referrer:document.referrer,documentLang:document.documentElement.lang,storage:localStorage,nav:navigator,fetcher:window.fetch.bind(window),enhanced:true});}catch{}
+    try{void report({href:location.href,referrer:document.referrer,documentLang:document.documentElement.lang,storage:localStorage,nav:navigator,fetcher:window.fetch.bind(window),enhanced:true,ipRelay:true});}catch{}
   };
   if(document.visibilityState==="visible")send();
   else document.addEventListener("visibilitychange",send);
