@@ -6,7 +6,79 @@ const kjuInstitution="Kristu Jayanti (Deemed to be University), Bengaluru";
 const kjuProgrammeSource="https://kristujayanti.edu.in/programmes/?campus=central";
 // Use the programme directory's campus assignments, not a blanket university-name match.
 const scope=(institution,source,programs)=>Object.freeze({institution,source,programs:Object.freeze(programs)});
+const kiitInstitution='KIIT Deemed to be University, Bhubaneswar';
+const kiitPoint=(name,lat,lon,programmeSource,programs,postalSource='https://kiit.ac.in/contact/')=>
+ point('KIIT '+name+', Bhubaneswar','Odisha','751024',lat,lon,
+  'https://digital.kiit.ac.in/map/map.php?lat='+lat.toFixed(6)+'&lng='+lon.toFixed(6),[],postalSource,scope(kiitInstitution,programmeSource,programs));
 export const CAMPUS_POINTS=Object.freeze([
+ // Explicit government directory Plus Code VWGF+7QG, recovered against Mayabunder locality
+ // (full 7M4JVWGF+7QG, cell centre). The college's 2026 prospectus identifies a campus about 7 km from town.
+ // https://mggcm.and.nic.in/download/prospectus-08052026.pdf#page=2
+ // Locality reference: https://anifisheries.andamannicobar.gov.in/hindi/pdf/rti/Stat.pdf#page=10
+ point('Mahatma Gandhi Government College, Mayabunder','Andaman and Nicobar Islands','744204',12.8756875,92.924453125,'https://www.bopter.gov.in/assets/pdf/Non_Engg_Institute.pdf#page=33',[],'https://www.bopter.gov.in/assets/pdf/Non_Engg_Institute.pdf#page=33'),
+ // Institution-issued geotagged campus activity photographs; mailing PINs checked separately.
+ point('Cotton University, Guwahati','Assam','781001',26.187401,91.746816,'https://cottonuniversity.ac.in/storage/uploads/pdf/events391-160824044757.pdf#page=5',[],'https://cottonuniversity.ac.in/index_contact_us'),
+ point('Lovely Professional University, Phagwara','Punjab','144411',31.252824,75.70414,'https://assets.lpuonline.com/ciqa/Report/Session-25-26/Part-II/2.1.8.pdf#page=16',[],'https://www.lpu.in/contact-us/contact-us.php'),
+ point('Manipal Institute of Technology, Bengaluru','Karnataka','560063',13.125051,77.590305,'https://compliance.manipal.edu/wp-content/uploads/2023/naac/Criteria-3/3-6-1-Extension-and-outreach-activities/3-6-1-NAAC-CRITERIA_264/16_CodeJam.pdf#page=5',[],'https://evbab.manipal.edu/mu/campuses/mahe-bengaluru/contact-us.html'),
+ point('Jyoti Nivas College Autonomous, Bengaluru','Karnataka','560095',12.9335397,77.6166242,'https://jyotinivas.org/style/pdf/IQAC_NEWSLETTER/IQAC_NEWSLETTER_MAY_2023.pdf#page=4',[],'https://www.jyotinivas.org/'),
+ // KIIT's official Navigator lists named School destinations:
+ // https://digital.kiit.ac.in/map/?org=kiit
+ // The destination coordinates in the actual navigation links are not camera viewports.
+ // The current KIITEE course catalogue is organised by school. Match only published programme assignments,
+ // not all university records or every classroom; distance is to the named school visit destination.
+ kiitPoint('School of Civil Engineering',20.352812,85.816911,'https://civil.kiit.ac.in/programme/',[
+  'B.Tech Civil Engineering','B.Tech Construction Technology'
+ ]),
+ kiitPoint('School of Electrical Engineering',20.355382,85.820690,'https://electrical.kiit.ac.in/programme/',[
+  'B.Tech Electrical Engineering','B.Tech Electrical and Computer Engineering'
+ ]),
+ kiitPoint('School of Mechanical Engineering',20.351065,85.820497,'https://kiitee.kiit.ac.in/courses-available/',[
+  'B.Tech Mechanical Engineering','B.Tech Mechatronics Engineering','B.Tech Mechanical Engineering (Automobile)'
+ ]),
+ kiitPoint('School of Chemical Engineering',20.359460,85.822622,'https://chemical.kiit.ac.in/bachelor-of-technology-b-tech-in-chemical-engineering/',[
+  'B.Tech Chemical Engineering'
+ ],'https://chemical.kiit.ac.in/contact-us/'),
+ kiitPoint('School of Electronics Engineering',20.355506,85.820735,'https://electronics.kiit.ac.in/programme/',[
+  'B.Tech Electronics & Telecommunication Engineering','B.Tech Electronics & Computer Science Engineering','B.Tech Electronics & Electrical Engineering','B.Tech Electronics Engineering (VLSI)'
+ ]),
+ // Campus 25 is the current visitor/contact location for CSE, rather than the other CSE map pin.
+ kiitPoint('School of Computer Science and Engineering, Campus 25',20.349266,85.815596,'https://cse.kiit.ac.in/',[
+  'B.Tech Computer Science & Engineering','B.Tech Information Technology','B.Tech Computer Science & Engineering (AI & ML)','B.Tech Computer Science & Engineering (Artificial Intelligence)','B.Tech Computer Science & Engineering (Cyber Security)','B.Tech Computer Science & Engineering (Data Science)','B.Tech Computer Science & System Engineering','B.Tech Computer Science & Communication Engineering','B.Tech Computer Science & Engineering (Internet of Things)','B.Tech Computer Science & Engineering (IoT & Cyber Security including Blockchain)'
+ ],'https://cse.kiit.ac.in/contact-us/'),
+ kiitPoint('School of Computer Applications',20.346389,85.823532,'https://kiitee.kiit.ac.in/courses-available/',[
+  'BCA','B.Sc Computer Science','MCA','M.Sc Computer Science'
+ ]),
+ kiitPoint('School of Biotechnology',20.359552,85.822410,'https://biotech.kiit.ac.in/programme/',[
+  'B.Tech Biotechnology','M.Sc Biotechnology','M.Sc Applied Microbiology'
+ ]),
+ // Both schools share this Campus 17 destination on the official Navigator, with matching published addresses.
+ kiitPoint('School of Architecture & Planning, Campus 17',20.348647,85.819407,'https://cdn.kiit.ac.in/schools/architecture-planning/',[
+  'B.Arch','M.Arch','Master Urban & Regional Planning'
+ ],'https://ksap.kiit.ac.in/contact-us/'),
+ kiitPoint('School of Design, Campus 17',20.348647,85.819407,'https://ksod.kiit.ac.in/',[
+  'B.Des Automobile & Transportation Design','B.Des Product Design','B.Des Graphic Design'
+ ],'https://ksod.kiit.ac.in/contact-us/'),
+ kiitPoint('School of Fashion Technology',20.356421,85.823795,'https://ksoft.kiit.ac.in/admission/',[
+  'B.Des Fashion Design','B.Des Textile Design','MA Fashion Management'
+ ]),
+ kiitPoint('School of Film & Media Sciences',20.356391,85.823814,'https://kiitee.kiit.ac.in/courses-available/',[
+  'BA Film & Media','MA Film & Media'
+ ]),
+ kiitPoint('School of Mass Communication',20.356255,85.823770,'https://kiitee.kiit.ac.in/courses-available/',[
+  'BA Communication & Journalism','MA Communication & Journalism'
+ ]),
+ kiitPoint('School of Law, Campus 16',20.362289,85.822593,'https://law.kiit.ac.in/programme/',[
+  'BA LL.B','BBA LL.B','B.Sc LL.B','LL.M'
+ ],'https://law.kiit.ac.in/contact-us/'),
+ kiitPoint('School of Economics & Commerce',20.352683,85.817662,'https://ksec.kiit.ac.in/programme/',[
+  'BA Economics','B.Sc Economics & Data Analytics','B.Com','B.Sc Fintech & Business Analytics','MA Economics','M.Com'
+ ]),
+ kiitPoint('School of Liberal Studies',20.355382,85.820690,'https://ksls.kiit.ac.in/programme/',[
+  'BA Japanese','BA Spanish','BA German','BA French','BA Sociology','BA English','BA Psychology','M.Lib.I.Sc','MA Sociology','MA English','MA Psychology'
+ ]),
+ kiitPoint('School of Applied Sciences',20.352907,85.817979,'https://ksas.kiit.ac.in/',[
+  'B.Sc Statistics & Data Analytics','B.Sc Chemistry (Medicinal Chemistry & Drug Design)','B.Sc Physics (Quantum Technology)'
+ ]),
  // Named campus locations, not map viewports, PIN centroids or institutional headquarters.
  // PEC's official embedded Railway Station to campus directions name this destination (the !3m2 marker, not map centre).
  point('Punjab Engineering College, Chandigarh','Chandigarh','160012',30.7672804,76.7869835,'https://pec.ac.in/location',[],'https://pec.ac.in/location'),
