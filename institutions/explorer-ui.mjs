@@ -1,12 +1,12 @@
 import {loadStateContacts,directoryContact,programmeContact,contactDOM} from './institution-contacts.mjs?v=23';
-import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=9-distance10-jnc1';
+import {EXAMS,STREAMS,examsFor,streamFor,assembleRows,filterRows,scoreStatus,validScore,MATCHES,COMPONENT_FIELDS,componentRange} from './explorer-core.mjs?v=9-distance11-jnc1';
 import {combineFeeQuotes,fetchFRAFees,fetchCOMEDKFees} from './fee-evidence.mjs?v=20261227-fee2';
 import {RANKS} from './comedk-ranks.mjs?v=1';
 import {INTERNATIONAL} from './international-programmes.mjs?v=1';
 import {DOMESTIC_ADMISSIONS} from './domestic-admissions.mjs?v=31';
 import {nationalManifest,districtRecords,official} from './national-directory.mjs';
 import {lookupPin,matchPinDistricts,validPin} from './pin-directory.mjs?v=20261231-fallback1';
-import {campusPoint,pinReference,coarseOrigin,distanceToRow,distanceLabel} from './campus-distance.mjs?v=10';
+import {campusPoint,pinReference,coarseOrigin,distanceToRow,distanceLabel} from './campus-distance.mjs?v=11';
 const $=id=>document.getElementById(id), el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const link=(url,label)=>{const n=el('a',label);try{const u=new URL(url,location.href);if(u.protocol==='https:'||u.origin===location.origin)n.href=u.href}catch{}return n};
 const opt=(v,t)=>{const o=el('option',t);o.value=v;return o};

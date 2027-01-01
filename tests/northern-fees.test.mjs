@@ -95,7 +95,7 @@ test('six official metro campus points and one exact Goa alias cover their 74 pr
  assert.equal(pinReference('560054'),null,'Ramaiah PIN is shared with the medical college');
  assert.equal(pinReference('411002')?.name,'Appasaheb Jedhe Arts, Commerce & Science College, Pune');
  assert.notEqual(campusPoint({country:'India',state:'Delhi',institution:'Netaji Subhas University of Technology (NSUT)'}),campusPoint({country:'India',state:'Delhi',institution:'Deen Dayal Upadhyaya College, Delhi'}));
- assert.equal(campusPoint({country:'India',state:'Karnataka',institution:'Manipal Institute of Technology, Bengaluru'}),null);
+ assert.notEqual(campusPoint({country:'India',state:'Karnataka',institution:'Manipal Institute of Technology, Bengaluru'}),campusPoint({country:'India',state:'Karnataka',institution:'Manipal Institute of Technology, Manipal'}));
  assert.equal(campusPoint({country:'India',state:'Maharashtra',institution:'HSNC University, Mumbai (campus varies by programme)'}),null);
 });
 
