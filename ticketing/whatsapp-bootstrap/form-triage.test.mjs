@@ -16,3 +16,10 @@ test('schema drift aborts before writing',()=>{const f=fake();f.data['Case Updat
 
 test('exception-only digest waits for private file, then does not repeat or disclose case details',()=>{const f=fake();f.run();f.alert();assert.equal(f.emails.length,0);f.data['Pending Briefs'][1][4]='https://example.invalid/private/brief';f.alert();f.alert();assert.equal(f.emails.length,1);assert.match(f.emails[0][1],/1 new case/);assert.doesNotMatch(f.emails[0].join(' '),/GS-TEST|pay for me/);});
 test('resolved case not alerted even if brief is stale',()=>{const f=fake();f.run();f.data['Pending Briefs'][1][4]='https://example.invalid/private/brief';f.data['Case Updates'][2][1]='RESOLVED';f.alert();assert.equal(f.emails.length,0);});
+
+test('structured intake routes to research; risks in optional context still escalate',()=>{
+ const f=fake();const d={question:'English learning options',outcome:'Improve interview confidence',pathway:'english',consent:true,language:'en',constraints:'Evening classes only'};
+ f.data['Form Responses 1'][1][4]='GS_INTAKE_V1\n'+JSON.stringify(d);
+ f.data['Form Responses 1'][2][4]='GS_INTAKE_V1\n'+JSON.stringify({...d,constraints:'speak to a human'});
+ f.run();const rows=f.data['Case Updates'];assert.equal(rows[1][1],'RESEARCHING');assert.equal(rows[2][1],'HUMAN REQUIRED');assert.equal(rows[1][6],'NOT SENT');assert.doesNotMatch(rows[2].join(' '),/speak to a human/);
+});

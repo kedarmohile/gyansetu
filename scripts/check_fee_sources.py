@@ -1,0 +1,980 @@
+#!/usr/bin/env python3
+"""Read-only official fee drift checks. Candidates are review artifacts, never published."""
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import unicodedata
+from datetime import date, datetime, timezone
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+FRA = 'https://ay26-27.mahafraportal.org/ssi_prp_25/admin/reports/ajax/get_report_ajax.php?district=all&institute=&sub_type=ENGG&type=HT'
+FRA_HEALTH_STREAMS = ('MBBS', 'BDS', 'BAMS', 'BHMS')
+FRA_HEALTH_SOURCES = {stream: FRA.replace('sub_type=ENGG&type=HT', 'sub_type=' + stream + '&type=MEDIC')
+                      for stream in FRA_HEALTH_STREAMS}
+FRA_REPORTS = {'ENGG': FRA, **FRA_HEALTH_SOURCES}
+FRA_HEALTH_BASELINE = Path(__file__).resolve().parents[1] / 'institutions/fra-health-2027.mjs'
+# Fail closed on unexpected truncation. The threshold is deliberately below the
+# full baseline so smaller changes produce a review candidate, not an outage.
+HEALTH_MINIMUM = {'MBBS': 15, 'BDS': 18, 'BAMS': 75, 'BHMS': 42}
+COMEDK = 'https://comedk.org/uploads/Engineering-Final-Seat-Availability%20%26%20Fee-before-start-of-Round-1.%20Notified-on-14.07.2026.pdf'
+FRA_SNAPSHOT = 'https://raw.githubusercontent.com/kedarmohile/gyansetu/fee-evidence-data/fra-fees.json'
+COMEDK_SNAPSHOT = 'https://raw.githubusercontent.com/kedarmohile/gyansetu/comedk-fee-data/comedk-fees.json'
+IMU = 'https://www.imu.edu.in/imunew/uploads/files/admissions/2026/Prospectus_2026-27_09022026.pdf'
+IMU_REVISED = 'https://imu.edu.in/imunew/uploads/files/admissions/2026/Prospectus_2026-27_05032026.pdf'
+NALSAR = 'https://nalsar.ac.in/wp-content/uploads/2026/04/3-Fee-Structure-B.A-LLB-Hons.pdf'
+NALSAR_COPY = 'https://nalsar.ac.in/programmes/undergraduate-study-in-law/'
+NLSIU = 'https://www.nls.ac.in/programme/ba-llb-hons/'
+IGRUA = 'https://www.igrua.gov.in/approved-courses'
+NLU_MEG = 'https://nlumeg.ac.in/content?q=fees-structure'
+JECC = 'https://www.jecc.ac.in/Admission/Home/btech'
+MAKAUT = 'https://makautwb.ac.in/page.php?id=220'
+YEAR = '2026-27'
+URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, *FRA_HEALTH_SOURCES.values()}
+COMEDK_ALIASES = {COMEDK.replace('https://comedk.org/', f'https://{host}/') for host in ('comedk.org', 'www.comedk.org', 'mail.comedk.org')}
+IMU_ALIASES = [{url.replace('https://www.imu.edu.in/', 'https://imu.edu.in/'), url.replace('https://imu.edu.in/', 'https://www.imu.edu.in/')} for url in (IMU, IMU_REVISED)]
+NALSAR_ALIASES = [{url, url.replace('https://nalsar.ac.in/', 'https://www.nalsar.ac.in/')} for url in (NALSAR, NALSAR_COPY)]
+CURATED_HTML_ALIASES = [{url, url.replace('https://www.', 'https://', 1)} for url in (NLSIU, IGRUA, JECC)]
+CURATED_HTML_ALIASES.extend({url, url.replace("https://", "https://www.", 1)} for url in (NLU_MEG, MAKAUT))
+SIZE_LIMIT = 12 * 1024 * 1024
+IMU_SIZE_LIMIT = 60 * 1024 * 1024  # image-rich official prospectuses
+FIELDS = ('institution', 'district', 'route', 'meeting', 'tuition', 'other', 'amount')
+HEADER = ('srno', 'instid', 'instname', 'district', 'stream', 'status', 'dateofmeeting', 'tuitionfee', 'developmentfee', 'totalfee')
+
+
+class InvalidSource(ValueError):
+    pass
+
+
+class KnownRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not any(req.full_url in aliases and newurl in aliases for aliases in [COMEDK_ALIASES, *IMU_ALIASES, *NALSAR_ALIASES, *CURATED_HTML_ALIASES]):
+            raise InvalidSource('unexpected redirect')
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def fetch_source(url):
+    if url not in URLS:
+        raise InvalidSource('source is not in the fixed registry')
+    request = Request(url, headers={'User-Agent': 'GyanSetu/1.0 public fee review', 'Accept': '*/*'})
+    with build_opener(KnownRedirect()).open(request, timeout=25) as response:
+        if response.status != 200:
+            raise InvalidSource('unexpected response status')
+        if response.headers.get('Content-Encoding', 'identity').lower() != 'identity':
+            raise InvalidSource('unexpected content encoding')
+        limit = IMU_SIZE_LIMIT if url in (IMU, IMU_REVISED) else SIZE_LIMIT
+        raw = response.read(limit + 1)
+        if not raw or len(raw) > limit:
+            raise InvalidSource('empty response or response exceeds size limit')
+        return raw
+
+
+def clean(value):
+    return ' '.join(unicodedata.normalize('NFKC', value).split())
+
+
+def norm_header(value):
+    return re.sub('[^a-z]', '', value.lower())
+
+
+class FeeTable(HTMLParser):
+    """Extract only table cells. Nothing in downloaded HTML is executed."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.rows, self.visible = [], []
+        self.row = self.cell = None
+        self.hidden = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ('script', 'style'):
+            self.hidden += 1
+        if self.hidden:
+            return
+        if tag == 'tr':
+            self.row, self.cell = [], None
+        elif tag in ('td', 'th') and self.row is not None:
+            if self.cell is not None:
+                raise InvalidSource('nested or unclosed fee table cell')
+            self.cell = []
+        elif tag == 'br' and self.cell is not None:
+            self.cell.append(' ')
+
+    def handle_endtag(self, tag):
+        if tag in ('script', 'style'):
+            self.hidden = max(0, self.hidden - 1)
+        if self.hidden:
+            return
+        if tag in ('td', 'th') and self.cell is not None:
+            self.row.append(clean(''.join(self.cell)))
+            self.cell = None
+        elif tag == 'tr' and self.row is not None:
+            if self.cell is not None:
+                raise InvalidSource('incomplete fee table row')
+            self.rows.append(self.row)
+            self.row = None
+
+    def handle_data(self, data):
+        if not self.hidden:
+            self.visible.append(data)
+            if self.cell is not None:
+                self.cell.append(data)
+
+
+def parse_number(value):
+    if not re.fullmatch(r'(?:\d+|\d{1,3}(?:,\d{2,3})+)', value):
+        raise InvalidSource('invalid INR amount')
+    number = int(value.replace(',', ''))
+    if not 0 <= number <= 10_000_000:
+        raise InvalidSource('INR amount outside supported range')
+    return number
+
+
+def fra_id(code, stream):
+    return ('fra26-' if stream == 'ENGG' else 'fra-health-') + code.lower()
+
+
+def validate_row(row, stream='ENGG'):
+    if stream not in FRA_REPORTS:
+        raise InvalidSource('unsupported fee report stream')
+    if not re.fullmatch('[A-Z]{2}[A-Z0-9]{2,10}', row.get('code', '')) or row.get('id') != fra_id(row['code'], stream):
+        raise InvalidSource('unexpected institution code')
+    if row.get('source') != FRA_REPORTS[stream] or row.get('year') != YEAR or row.get('state') != 'Maharashtra':
+        raise InvalidSource('row source/cycle mismatch')
+    if not all(isinstance(row.get(k), str) and 0 < len(row[k]) < 300 for k in ('institution', 'district', 'program', 'route')):
+        raise InvalidSource('missing or invalid institution metadata')
+    if stream != 'ENGG' and (not row['code'].startswith(stream) or row['program'] != stream):
+        raise InvalidSource('health programme/code scope mismatch')
+    if row['route'] not in ('Maharashtra FRA — Approved', 'Maharashtra FRA — No Upward Revision'):
+        raise InvalidSource('unknown approval status')
+    try:
+        if date.fromisoformat(row['meeting']).isoformat() != row['meeting']:
+            raise ValueError()
+    except (ValueError, KeyError):
+        raise InvalidSource('invalid meeting date') from None
+    amount, tuition, other = row.get('amount'), row.get('tuition'), row.get('other')
+    if type(amount) is not int or not 0 < amount <= 10_000_000:
+        raise InvalidSource('invalid total fee')
+    if not ((tuition is None and other is None) or (type(tuition) is int and type(other) is int and tuition >= 0 and other >= 0 and tuition + other == amount)):
+        raise InvalidSource('fee sum mismatch')
+    return row
+
+
+def index_rows(rows, minimum=250, stream='ENGG'):
+    if not isinstance(rows, list) or not minimum <= len(rows) <= 3000:
+        raise InvalidSource('row count outside supported range')
+    out = {}
+    for row in rows:
+        validate_row(row, stream)
+        if row['code'] in out:
+            raise InvalidSource('duplicate institution code')
+        out[row['code']] = row
+    return out
+
+
+def parse_fra_report(raw, minimum=250, expected_stream='ENGG'):
+    if expected_stream not in FRA_REPORTS:
+        raise InvalidSource('unsupported fee report stream')
+    parser = FeeTable()
+    if expected_stream == 'ENGG':
+        decoded = raw.decode('utf-8-sig', errors='strict')
+    else:
+        # The health endpoints contain some legacy single-byte punctuation
+        # alongside otherwise valid UTF-8 (including Marathi institution names).
+        # Preserve every valid UTF-8 sequence and decode only unmatched bytes
+        # using the strict Windows-1252 mapping rather than dropping characters.
+        decoded = raw.decode('utf-8-sig', errors='surrogateescape')
+        decoded = re.sub('[\udc80-\udcff]', lambda m: bytes([ord(m[0])-0xDC00]).decode('cp1252', errors='strict'), decoded)
+    parser.feed(decoded)
+    if not re.search(r'Academic\s+Year\s+2026\s*[-–]\s*27\b', clean(' '.join(parser.visible)), re.I):
+        raise InvalidSource('academic year heading not confirmed')
+    headers = [i for i, row in enumerate(parser.rows) if tuple(map(norm_header, row)) == HEADER]
+    if len(headers) != 1:
+        raise InvalidSource('expected fee table header not found exactly once')
+    rows, excluded, seen = [], [], set()
+    serial = 0
+    for cells in parser.rows[headers[0] + 1:]:
+        if not cells or not re.fullmatch(r'\d+', cells[0]):
+            if len(cells) == 10:
+                raise InvalidSource('unexpected fee row format')
+            continue
+        if len(cells) != 10 or int(cells[0]) != serial + 1:
+            raise InvalidSource('fee table serial or shape mismatch')
+        serial += 1
+        _, code, name, district, stream, status, meeting, tuition, other, amount = cells
+        if not re.fullmatch('[A-Z]{2}[A-Z0-9]{2,10}', code) or code in seen:
+            raise InvalidSource('invalid or duplicate source institution code')
+        seen.add(code)
+        if stream != expected_stream or (stream != 'ENGG' and not code.startswith(stream)):
+            raise InvalidSource('unexpected programme stream or code in fee schedule')
+        try:
+            valid_meeting = datetime.strptime(meeting, '%d-%m-%Y').date().isoformat()
+        except ValueError:
+            raise InvalidSource('invalid source meeting date') from None
+        t, o, total = map(parse_number, (tuition, other, amount))
+        if t == o == 0 and total > 0:  # published total without component breakdown
+            t = o = None
+        if status == 'Interim Order of High Court':
+            # The regulator marks these as interim, not approved fee rows. The
+            # previous publisher also excluded them; report for manual follow-up.
+            excluded.append({'code': code, 'status': status, 'meeting': valid_meeting})
+            continue
+        rows.append(validate_row({'id': fra_id(code, stream), 'code': code, 'institution': name, 'district': district,
+            'state': 'Maharashtra', 'program': 'Engineering stream (FRA institution level; confirm specific course)' if stream == 'ENGG' else stream,
+            'year': YEAR, 'route': 'Maharashtra FRA — ' + status, 'meeting': valid_meeting,
+            'tuition': t, 'other': o, 'amount': total, 'source': FRA_REPORTS[stream], 'kind': 'approved tuition + development fee (or published total)'}, stream))
+    index_rows(rows, minimum, expected_stream)
+    return {'rows': rows, 'excludedByStatus': excluded, 'sourceRows': serial}
+
+
+def parse_fra_html(raw, minimum=250):
+    return parse_fra_report(raw, minimum)['rows']
+
+
+def parse_fra_snapshot(raw, minimum=250):
+    snapshot = json.loads(raw)
+    if snapshot.get('schema') != 1 or snapshot.get('academicYear') != YEAR or snapshot.get('source') != FRA:
+        raise InvalidSource('baseline metadata mismatch')
+    date.fromisoformat(snapshot['observed'])
+    index_rows(snapshot.get('rows'), minimum)
+    return snapshot
+
+
+def named(row):
+    # Preserve known invalid provider name (e.g., a numeric placeholder) in report,
+    # but never put it in a review candidate consumed by the public application.
+    return '\ufffd' not in row['institution'] and any(c.isalpha() for c in row['institution'])
+
+
+def compare_fra(baseline, current_rows, minimum=250, stream='ENGG'):
+    old, new = index_rows(baseline['rows'], minimum, stream), index_rows(current_rows, minimum, stream)
+    added, removed = sorted(new.keys() - old.keys()), sorted(old.keys() - new.keys())
+    changed = []
+    def equivalent(value):
+        if not isinstance(value, str):
+            return value
+        value = clean(value)
+        if stream != 'ENGG':
+            value = value.translate(str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"'}))
+        return value
+    for code in sorted(old.keys() & new.keys()):
+        fields = {k: {'before': old[code][k], 'after': new[code][k]} for k in FIELDS
+                  if equivalent(old[code][k]) != equivalent(new[code][k])}
+        if fields:
+            changed.append({'code': code, 'fields': fields})
+    quarantine = sorted(code for code, row in new.items() if not named(row))
+    candidate = [row for row in current_rows if named(row)]
+    index_rows(candidate, minimum, stream)
+    return {'status': 'drift-review' if added or removed or changed else 'unchanged', 'baselineRows': len(old), 'observedRows': len(new),
+            'candidateRows': len(candidate), 'baselineObserved': baseline['observed'], 'addedCodes': added, 'removedCodes': removed,
+            'changed': changed, 'quarantinedCodes': quarantine}, candidate
+
+
+def read_health_baseline(path=FRA_HEALTH_BASELINE):
+    """Read the exact JSON array served in the JS module; never execute upstream JS."""
+    raw = path.read_text(encoding='utf-8')
+    match = re.fullmatch(r'(?:\s*//[^\n]*\n)*\s*export const FRA_HEALTH_ROWS=Object\.freeze\((\[.*\])\);\s*', raw, re.S)
+    if not match:
+        raise InvalidSource('unexpected published health baseline format')
+    groups = {stream: [] for stream in FRA_HEALTH_STREAMS}
+    for cells in json.loads(match.group(1)):
+        if not isinstance(cells, list) or len(cells) != 9:
+            raise InvalidSource('unexpected health baseline row shape')
+        code, name, district, stream, status, meeting, tuition, other, total = cells
+        if stream not in groups:
+            raise InvalidSource('unexpected published health programme')
+        row = validate_row({
+            'id': fra_id(code, stream), 'code': code, 'institution': name, 'district': district,
+            'state': 'Maharashtra', 'program': stream, 'year': YEAR,
+            'route': 'Maharashtra FRA — ' + status,
+            'meeting': datetime.strptime(meeting, '%d-%m-%Y').date().isoformat(),
+            'tuition': tuition, 'other': other, 'amount': total, 'source': FRA_REPORTS[stream],
+            'kind': 'approved tuition + development fee (or published total)'}, stream)
+        if not named(row):
+            raise InvalidSource('unnamed published health institution')
+        groups[stream].append(row)
+    for stream, rows in groups.items():
+        index_rows(rows, HEALTH_MINIMUM[stream], stream)
+    return groups
+
+
+def review_health(output, getter, observed_date, baseline_path=FRA_HEALTH_BASELINE):
+    # One stream unavailability must not suppress the others or leave stale candidates.
+    reports = {}
+    try:
+        groups = read_health_baseline(baseline_path)
+        baseline_error = None
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        groups, baseline_error = {}, exc
+    for stream, url in FRA_HEALTH_SOURCES.items():
+        id = 'fra-health-' + stream.lower()
+        report = {'source': url, 'baseline': 'institutions/fra-health-2027.mjs', 'programme': stream,
+                  'scope': 'Regulator-listed approved/no-upward-revision academic fees only; living costs and admission chances excluded.'}
+        name = id + '-candidate.json'
+        (output / name).unlink(missing_ok=True)
+        try:
+            if baseline_error:
+                raise InvalidSource('published health baseline could not be validated') from baseline_error
+            rows = groups[stream]
+            current = parse_fra_report(getter(url), max(HEALTH_MINIMUM[stream], (len(rows)*3)//4), stream)
+            # A few regulator names contain a literal Unicode replacement
+            # character instead of an apostrophe. Preserve the previous exact
+            # name only if the same institution code differs solely at one
+            # apostrophe; record the damaged source value for every such case.
+            # No other damaged text is silently repaired.
+            old = {r['code']: r for r in rows}
+            warnings = []
+            for row in current['rows']:
+                source_name = row['institution']
+                if '\ufffd' in row['district']:
+                    raise InvalidSource('damaged health district text')
+                if '\ufffd' not in source_name:
+                    continue
+                prior = old.get(row['code'], {}).get('institution', '')
+                if source_name.count('\ufffd') == 1 and source_name.replace('\ufffd', "'") == prior:
+                    warnings.append({'code': row['code'], 'field': 'institution',
+                                     'observed': source_name, 'preserved': prior,
+                                     'reason': 'source replacement character at exact published apostrophe'})
+                    row['institution'] = prior
+            report['sourceTextWarnings'] = warnings
+            comparison, candidate = compare_fra({'rows': rows, 'observed': 'published module'}, current['rows'],
+                                                HEALTH_MINIMUM[stream], stream)
+            report.update(comparison)
+            report['sourceRows'] = current['sourceRows']
+            report['excludedByStatus'] = current['excludedByStatus']
+            if report['status'] == 'drift-review':
+                (output / name).write_text(json.dumps({'schema': 1, 'academicYear': YEAR,
+                    'observed': observed_date, 'source': url, 'programme': stream, 'rows': candidate},
+                    ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+                report['candidateArtifact'] = name
+        except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+            report['status'], report['reason'] = safe_error(exc)
+        reports[id] = report
+    return reports
+
+
+def compare_comedk(raw_snapshot, raw_pdf):
+    snapshot = json.loads(raw_snapshot)
+    digest = snapshot.get('inputSha256')
+    rows = snapshot.get('records')
+    if snapshot.get('schema') != 1 or snapshot.get('source') != COMEDK or snapshot.get('academicYear') != YEAR or snapshot.get('noticeDate') != '2026-07-14' or snapshot.get('inputType') != 'pdf' or not isinstance(digest, str) or not re.fullmatch('[0-9a-f]{64}', digest) or not isinstance(rows, list) or snapshot.get('rowCount') != len(rows) or not 500 <= len(rows) <= 3000:
+        raise InvalidSource('COMEDK baseline metadata mismatch')
+    if not raw_pdf.startswith(b'%PDF-') or b'%%EOF' not in raw_pdf[-2048:]:
+        raise InvalidSource('expected a complete PDF')
+    actual = hashlib.sha256(raw_pdf).hexdigest()
+    return {'status': 'unchanged' if actual == digest else 'drift-review', 'baselineRows': len(rows),
+            'baselineNoticeDate': snapshot['noticeDate'], 'baselineSha256': digest, 'observedSha256': actual,
+            'scope': 'Same dated Round 1 PDF only; comparison does not detect new counselling rounds or validate present-day fees.'}
+
+
+# IMU prospectus page 43 (printed page 38). Five official groups map to seven
+# existing published GyanSetu records. No affiliate fee is inferred from these rows.
+IMU_GROUPS = {
+    1: ('btechbscnsdns', 'Residential', (275000, 30000, 122500, 122500), (0, 1, 2)),
+    2: ('mtech', 'Non-residential', (205000, 30000, 87500, 87500), (4,)),
+    3: ('bba', 'Non-residential', (105000, 30000, 25000, 50000), (5,)),
+    4: ('mba', 'Non-residential', (205000, 30000, 87500, 87500), (6,)),
+    5: ('pgdme', 'Residential', (355000, 30000, 162500, 162500), (3,)),
+}
+IMU_FIELDS = ('amount', 'programmeFee', 'oddSemester', 'evenSemester')
+
+
+def imu_pdf_text(raw):
+    if not raw.startswith(b'%PDF-') or b'%%EOF' not in raw[-2048:]:
+        raise InvalidSource('expected a complete IMU PDF')
+    try:
+        proc = subprocess.run(['pdftotext', '-f', '43', '-l', '43', '-layout', '-', '-'],
+                              input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              timeout=45, check=False)
+    except subprocess.TimeoutExpired as exc:
+        raise InvalidSource('IMU PDF extraction timed out') from exc
+    if proc.returncode or not proc.stdout or len(proc.stdout) > 100000:
+        raise InvalidSource('IMU fee page could not be extracted')
+    return proc.stdout.decode('utf-8', errors='strict')
+
+
+def imu_amounts(page):
+    """Parse exactly the five numbered official fee groups from the specified page."""
+    anchor = re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFKC', page).lower())
+    if not all(x in anchor for x in ('feestructure', 'notapplicabletoaffiliatedinstitutes', 'feepayablepersemester')):
+        raise InvalidSource('unexpected IMU fee page scope or heading')
+    # The source's layout separates vertically centred table rows by blank
+    # lines. Programme labels and Non-Residential may wrap above and below the
+    # serial-number line. Capture the whole visual row, not just its serial onward.
+    page = re.sub(r'^ *16\. +FEE STRUCTURE[^\n]*$', '', page, flags=re.M | re.I)
+    blocks = re.split(r'\n[ \t]*\n(?:[ \t]*\n)*', page)
+    rows = []
+    for block in blocks:
+        matches = list(re.finditer(r'^ *([0-9]+)\. +', block, re.M))
+        if matches:
+            if len(matches) != 1:
+                raise InvalidSource('IMU fee row boundaries ambiguous')
+            match = matches[0]
+            rows.append((int(match.group(1)), block[:match.start()] + block[match.end():]))
+    if [group for group, _ in rows] != list(IMU_GROUPS):
+        raise InvalidSource('IMU fee table rows missing, duplicated or reordered')
+    result = {}
+    for group, raw in rows:
+        label, route, _, _ = IMU_GROUPS[group]
+        pattern = r'(?<![\w,.])(?:\d{1,3}(?:,\d{2,3})+|\d{4,})(?![\w,.])'
+        tokens = re.findall(pattern, raw)
+        text = re.sub(pattern, '', raw)
+        letters = re.sub('[^a-z]', '', text.lower()).replace('all', '').replace('programmes', '')
+        # Check the official grouped programme label and residence designation.
+        # Non-residential must never match residential by substring alone.
+        observed_route = 'Non-residential' if 'nonresidential' in letters else 'Residential' if 'residential' in letters else None
+        letters = letters.replace('nonresidential', '').replace('residential', '')
+        if letters != label or observed_route != route or len(tokens) != 4:
+            raise InvalidSource('IMU fee row schema, label or residence scope mismatch')
+        amounts = tuple(parse_number(t) for t in tokens)
+        if any(n <= 0 or n > 10000000 for n in amounts) or amounts[0] != sum(amounts[1:]):
+            raise InvalidSource('IMU annual fee does not reconcile to its components')
+        result[group] = amounts
+    return result
+
+
+def compare_imu(observed, revised):
+    baseline = {group: data[2] for group, data in IMU_GROUPS.items()}
+    changed = []
+    for group, before in baseline.items():
+        if observed[group] != before or revised[group] != before:
+            changed.append({'programmeGroup': group, 'publishedIds': [f'national-imu-{i}' for i in IMU_GROUPS[group][3]],
+                            'before': dict(zip(IMU_FIELDS, before)), 'linkedDocument': dict(zip(IMU_FIELDS, observed[group])),
+                            'revisedDocument': dict(zip(IMU_FIELDS, revised[group]))})
+    # A disagreement cannot be released as a candidate without human resolution.
+    return {'status': 'drift-review' if changed else 'unchanged', 'baselineRows': 7, 'observedRows': 7,
+            'officialGroups': 5, 'changed': changed, 'documentsAgree': observed == revised,
+            'scope': 'Dated February and March 2026 prospectuses, fee table page 43; own campuses only, combined fees not tuition. No new-cycle discovery.'}
+
+
+
+# NALSAR B.A., LL.B. (Hons) first-year 2026–27. The 180,000 academic fee
+# excludes room, one-time charges, mess and refundable deposits.
+NALSAR_BASELINE = {
+    'tuition': 165000, 'academicFees': 15000, 'roomUtilities': 67000,
+    'oneTimeAdmissionAndCampus': 10000, 'messAdvance': 40000,
+    'refundableDeposit': 20000, 'firstYearCashTotal': 317000,
+    'refundableDepositSCST': 14000, 'firstYearCashTotalSCST': 311000,
+}
+NALSAR_LABELS = {
+    'tuition': r'1\s*\.\s*Tuition\s+Fee',
+    'academicFees': r'2\s*\.\s*Other\s+Academic\s+Charges',
+    'roomUtilities': r'3\s*\.\s*User\s+Charges',
+    'oneTimeAdmissionAndCampus': r'4\s*\.\s*One\s+Time\s+Payments',
+    'messAdvance': r'5\s*\.\s*Mess\s+Advance',
+    'refundableDeposit': r'6\s*\.\s*Refundable\s+Deposits',
+    'firstYearCashTotal': r'TOTAL',
+}
+
+
+def nalsar_pdf_text(raw):
+    if not raw.startswith(b'%PDF-') or b'%%EOF' not in raw[-2048:]:
+        raise InvalidSource('expected a complete NALSAR PDF')
+    try:
+        proc = subprocess.run(['pdftotext', '-f', '1', '-l', '1', '-layout', '-', '-'],
+                              input=raw, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              timeout=45, check=False)
+    except subprocess.TimeoutExpired as exc:
+        raise InvalidSource('NALSAR PDF extraction timed out') from exc
+    if proc.returncode or not proc.stdout or len(proc.stdout) > 100000:
+        raise InvalidSource('NALSAR fee page could not be extracted')
+    return proc.stdout.decode('utf-8', errors='strict')
+
+
+def nalsar_amounts(page):
+    text = unicodedata.normalize('NFKC', page)
+    anchor = re.sub('[^a-z0-9]', '', text.lower())
+    if 'feestructureforballbhons1styear202627' not in anchor:
+        raise InvalidSource('unexpected NALSAR programme or academic year')
+    if not all(k in anchor for k in ('fee particulars'.replace(' ', ''), 'hosteldeposit', 'messdeposit', 'librarydeposit', 'scstcandidates')):
+        raise InvalidSource('NALSAR fee scope markers missing')
+    result, positions = {}, []
+    amount = r'(?<![\w,])(?:\d{1,3}(?:,\d{2,3})+|\d{4,})(?![\w,])'
+    for key, label in NALSAR_LABELS.items():
+        matches = list(re.finditer(r'^\s*' + label + r'\s+(' + amount + r')\b', text, flags=re.I | re.M))
+        if len(matches) != 1:
+            raise InvalidSource('NALSAR fee row missing, ambiguous or invalid')
+        m = matches[0]
+        positions.append(m.start())
+        result[key] = parse_number(m.group(1))
+    if sorted(positions) != positions:
+        raise InvalidSource('NALSAR fee row order changed')
+    # The source's two explicit SC/ST alternatives may be wrapped onto a
+    # separate line; search only the corresponding top-level row block.
+    for label, end, key in (('refundableDeposit', 'Hostel Deposit', 'refundableDepositSCST'),
+                            ('firstYearCashTotal', None, 'firstYearCashTotalSCST')):
+        m = re.search(NALSAR_LABELS[label] + r'\s+' + amount, text, flags=re.I)
+        block = text[m.end():]
+        if end:
+            block = re.split(r'Hostel\s+Deposit', block, maxsplit=1, flags=re.I)[0]
+        values = re.findall(r'(?:Rs\.?\s*)?(' + amount + r')\s*(?:/-)?\s*for\s+SC\s*/\s*ST\s+candidates', block, flags=re.I)
+        if len(values) != 1:
+            raise InvalidSource('NALSAR special-category fee missing or ambiguous')
+        result[key] = parse_number(values[0])
+    if any(n <= 0 for n in result.values()):
+        raise InvalidSource('NALSAR fee value outside supported range')
+    cash = sum(result[k] for k in list(NALSAR_LABELS)[:6])
+    if result['firstYearCashTotal'] != cash or result['firstYearCashTotalSCST'] != cash - result['refundableDeposit'] + result['refundableDepositSCST']:
+        raise InvalidSource('NALSAR fee total does not reconcile')
+    if result['refundableDepositSCST'] > result['refundableDeposit']:
+        raise InvalidSource('NALSAR special-category deposit exceeds general deposit')
+    return result
+
+
+def nalsar_faq_amounts(raw):
+    parser = FeeTable()
+    parser.feed(raw.decode('utf-8-sig', errors='strict'))
+    visible = clean(' '.join(parser.visible))
+    if '2026-27' not in visible and '2026–27' not in visible:
+        raise InvalidSource('NALSAR programme FAQ cycle missing')
+    start = r'What\s+are\s+the\s+first.year\s+fees\s+for\s+the\s+B\.A\.,?\s*LL\.B\.\s*\(Hons\.\)\s+programme\?'
+    end = r'How\s+much\s+do\s+I\s+need\s+to\s+pay\s+to\s+NALSAR'
+    match = re.search(start + r'(.*?)' + end, visible, flags=re.I)
+    if not match:
+        raise InvalidSource('NALSAR first-year FAQ section missing')
+    block = match.group(1)
+    amount = r'(\d{1,3}(?:,\d{2,3})+)'
+    labels = {'tuition': 'Tuition Fee', 'academicFees': 'Other Academic Charges',
+              'roomUtilities': 'User Charges', 'oneTimeAdmissionAndCampus': r'One.time Payments',
+              'messAdvance': 'Mess Advance', 'refundableDeposit': 'Refundable Deposit',
+              'firstYearCashTotal': 'Total'}
+    result = {}
+    for key, label in labels.items():
+        fields = re.findall(label + r'\s*:\s*INR\s*' + amount, block, flags=re.I)
+        if len(fields) != 1:
+            raise InvalidSource('NALSAR FAQ fee row missing or ambiguous')
+        result[key] = parse_number(fields[0])
+    for key, label in [('refundableDepositSCST', 'Refundable Deposit'), ('firstYearCashTotalSCST', 'Total')]:
+        fields = re.findall(label + r'\s*:\s*INR\s*' + amount + r'\s*\(INR\s*' + amount + r'\s+for SC/ST\)', block, flags=re.I)
+        if len(fields) != 1:
+            raise InvalidSource('NALSAR FAQ special-category fee missing')
+        result[key] = parse_number(fields[0][1])
+    cash = sum(result[k] for k in list(labels)[:6])
+    if result['firstYearCashTotal'] != cash or result['firstYearCashTotalSCST'] != cash - result['refundableDeposit'] + result['refundableDepositSCST']:
+        raise InvalidSource('NALSAR FAQ totals do not reconcile')
+    return result
+
+
+def compare_nalsar(linked, corroborating):
+    changed = []
+    for field, before in NALSAR_BASELINE.items():
+        if linked[field] != before or (corroborating is not None and corroborating[field] != before):
+            changed.append({'field': field, 'before': before, 'linkedDocument': linked[field],
+                            'corroboratingDocument': corroborating[field] if corroborating is not None else None})
+    return {'status': 'drift-review' if changed else 'unchanged', 'baselineRows': 1, 'observedRows': 1,
+            'publishedIds': ['national-nalsar-26'], 'documentsAgree': linked == corroborating if corroborating is not None else None, 'changed': changed,
+            'academicFee': linked['tuition'] + linked['academicFees'], 'linkedDocument': linked,
+            'corroboratingDocument': corroborating,
+            'scope': 'First-year 2026–27 BA LL.B. (Hons.) dated official fee document, general and explicit SC/ST deposits. No later-year fee or admission eligibility inference.'}
+
+# NLSIU is a combined UG charge including deposits, explicitly a later year
+# than the 2026–27 regulator schedules. IGRUA includes full-course training
+# only; incidental and monthly charges remain separate. Neither is tuition.
+NLSIU_BASELINE = {'generalTotal': 538000, 'scStTotal': 532000}
+IGRUA_BASELINE = {'amount': 5500000, 'approxUniformMaterials': 250000,
+                  'hostelMonthlyTwin': 2000, 'approxMessMonthly': 15000}
+INR_TOKEN = r'(?:[0-9]{1,3}(?:,[0-9]{2,3})+|[0-9]+)'
+
+
+def source_block(visible, start, end):
+    starts = list(re.finditer(start, visible, flags=re.I))
+    if len(starts) != 1:
+        raise InvalidSource('expected fee section heading missing or ambiguous')
+    tail = visible[starts[0].end():]
+    terminator = re.search(end, tail, flags=re.I)
+    if not terminator or terminator.start() > 5000:
+        raise InvalidSource('fee section boundary could not be established')
+    return tail[:terminator.start()]
+
+
+def single_positive(block, pattern):
+    values = re.findall(pattern, block, flags=re.I)
+    if len(values) != 1:
+        raise InvalidSource('named fee amount missing or ambiguous')
+    value = parse_number(values[0])
+    if value <= 0:
+        raise InvalidSource('named fee must be positive')
+    return value
+
+
+def nlsiu_amounts(raw):
+    parser = FeeTable()
+    parser.feed(raw.decode('utf-8-sig', errors='strict'))
+    visible = clean(' '.join(parser.visible))
+    if not re.match(r'5\s*[-–]\s*Year\s+B\.A\.,\s*LL\.B\.\s*\(Hons\.\)\s*[-–]\s*National Law School of India University', visible, flags=re.I):
+        raise InvalidSource('NLSIU programme title not confirmed')
+    block = source_block(visible, r'Fee Structure\s*\|\s*UG Programmes\s*\|\s*AY\s*2027\s*[-–]\s*28\b',
+                         r'Financial Aid\b')
+    if not re.search(r'Total fee\s*\(including refundable deposits\)\s*:', block, flags=re.I):
+        raise InvalidSource('NLSIU combined fee scope changed')
+    if not re.search(r'Fees are subject to approval by the University.s Governing Bodies and further revision', block, flags=re.I):
+        raise InvalidSource('NLSIU approval/revision condition not confirmed')
+    amounts = {key: single_positive(block, label + r'\s*Category\s*:\s*Rs\.\s*(' + INR_TOKEN + r')(?=\s|/|$)')
+               for key, label in (('generalTotal', 'General'), ('scStTotal', 'SC/ST'))}
+    if amounts['scStTotal'] > amounts['generalTotal']:
+        raise InvalidSource('NLSIU SC/ST combined fee exceeds general total')
+    return amounts
+
+
+def igrua_amounts(raw):
+    parser = FeeTable()
+    parser.feed(raw.decode('utf-8-sig', errors='strict'))
+    visible = clean(' '.join(parser.visible))
+    if not visible.startswith('Approved Courses | Official Website of Indira Gandhi Rashtriya Uran Akademi'):
+        raise InvalidSource('IGRUA official course page title not confirmed')
+    block = source_block(visible, r'The Course Fee\s*&\s*other Charges\b', r'Other Courses\b')
+    amount = single_positive(block, r'Course Fee for Ab-initio to CPL Course with I/R and multi-engine endorsement is Rs\.\s*(' + INR_TOKEN + r')(?=\s|/|$)')
+    if not re.search(r'no GST is applicable on the same at present', block, flags=re.I):
+        raise InvalidSource('IGRUA course GST scope changed')
+    estimates = re.findall(r'Additional expenditure for about Rs\.\s*([0-9]+(?:\.[0-9]{1,2})?)\s*Lac\s+is payable towards cost of Uniform, Study Material, Navigation Computer, Head Phones', block, flags=re.I)
+    if len(estimates) != 1:
+        raise InvalidSource('IGRUA uniform/material estimate missing or ambiguous')
+    whole, _, fraction = estimates[0].partition('.')
+    extras = int(whole) * 100000 + int(fraction.ljust(5, '0') or '0')
+    if not 0 < extras <= 10000000:
+        raise InvalidSource('IGRUA uniform/material estimate outside supported range')
+    hostel = single_positive(block, r'twin sharing basis against subsidized charges of Rs\.\s*(' + INR_TOKEN + r')\s*/-\s*per head per month')
+    mess = single_positive(block, r'Messing Charges are on actual consumption and may cost approximately Rs\.\s*(' + INR_TOKEN + r')\s*/-\s*per month')
+    # Same-page rate table must agree with main course paragraph before reporting.
+    rates = [cells[2] for cells in parser.rows if len(cells) == 3 and cells[0] == '1.' and cells[1] == 'Ab-initio to CPL Course']
+    if len(rates) != 1 or single_positive(rates[0], r'^Rs\.\s*(' + INR_TOKEN + r')$') != amount:
+        raise InvalidSource('IGRUA duplicate course fee table missing or disagrees')
+    if not re.search(r'DGCA/ RTR Examination and License fee will be payable by the trainee directly', block, flags=re.I):
+        raise InvalidSource('IGRUA exam/licence exclusion not confirmed')
+    return {'amount': amount, 'approxUniformMaterials': extras, 'hostelMonthlyTwin': hostel, 'approxMessMonthly': mess}
+
+
+# Published domestic UG schedules, per annum; caution charge is refundable.
+NLU_MEG_BASELINE = {'domicileAcademic': 50000, 'nonDomicileAcademic': 189500,
+                    'domicileHostel': 88000, 'nonDomicileHostel': 88000,
+                    'domicileCaution': 25000, 'nonDomicileCaution': 25000,
+                    'domicileCashTotal': 163000, 'nonDomicileCashTotal': 302500}
+NLU_MEG_IDS = ['nlu-meghalaya-' + course + '-' + category
+               for category in ('domicile', 'non-domicile')
+               for course in ('ba-llb', 'bba-llb', 'bsc-llb')]
+
+
+def nlu_meg_amounts(raw):
+    parser = FeeTable()
+    parser.feed(raw.decode('utf-8-sig', errors='strict'))
+    visible = clean(' '.join(parser.visible))
+    if not re.search(r'THE NATIONAL LAW UNIVERSITY OF MEGHALAYA', visible, re.I):
+        raise InvalidSource('NLU Meghalaya identity not confirmed')
+    block = source_block(visible, r'Per Annum Fee Structure\s*\(Indian Students\)',
+                         r'Per Annum Fee Structure\s*\(International Students\)')
+    if not re.search(r'revised fee structure for Domicile will be applicable to students admitted from the year 2026 onwards', block, re.I):
+        raise InvalidSource('NLU Meghalaya domicile academic cycle not confirmed')
+    # The parsed rows preserve physical cells (including colspan header cells).
+    # Require the ordered category labels and a contiguous, unique domestic table.
+    labels = ('Tuition', 'Infrastructure Fees', 'Development Fees', 'Library Fees',
+              'Sports and Extra-curricular', 'Total Fee per Annum',
+              'Hostel Fees per Annum (Fully Residential Programme)',
+              'Caution Fees (Refundable)', 'TOTAL')
+    candidates = [i for i, row in enumerate(parser.rows)
+                  if len(row) == 4 and row[0] == labels[0]]
+    if len(candidates) != 1:
+        raise InvalidSource('NLU Meghalaya domestic fee table missing or ambiguous')
+    start = candidates[0]
+    headers = parser.rows[max(0, start-2):start]
+    if len(headers) != 2 or [x for x in headers[0] if x] != ['Domicile', 'Non-Domicile'] or [x for x in headers[1] if x] != ['UG', 'PG', 'UG and PG']:
+        raise InvalidSource('NLU Meghalaya category order changed')
+    rows = parser.rows[start:start+len(labels)]
+    if len(rows) != len(labels) or any(len(row) != 4 or row[0] != label for row, label in zip(rows, labels)):
+        raise InvalidSource('NLU Meghalaya fee row scope or order changed')
+    amounts = [[single_positive(cell, r'^Rs\.\s*(' + INR_TOKEN + r')$')
+                for cell in row[1:]] for row in rows]
+    # Reconcile all three category columns, even PG which is not in the published UG records.
+    for column in range(3):
+        if sum(row[column] for row in amounts[:5]) != amounts[5][column] or sum(row[column] for row in amounts[5:8]) != amounts[8][column]:
+            raise InvalidSource('NLU Meghalaya academic or cash total does not reconcile')
+    return {prefix + suffix: amounts[index][column]
+            for prefix, column in (('domicile', 0), ('nonDomicile', 2))
+            for suffix, index in (('Academic', 5), ('Hostel', 6), ('Caution', 7), ('CashTotal', 8))}
+
+
+# Explicit 2027 government/regular B.Tech schedule, excluding separate NRI and
+# lateral-entry routes. Amounts are academic cash and refundable deposits, not
+# a quote including living costs.
+JECC_BASELINE = {'semesterTuition': 60250, 'semesterFacilitiesAndValueAddedCourses': 5000,
+                 'oneTimeAdmissionPTAAndSmartCard': 2750, 'refundableCautionDeposit': 10000,
+                 'publishedFirstInstallment': 78000, 'firstYearCashIncludingDeposit': 143250,
+                 'firstYearAcademic': 133250}
+JECC_IDS = ['jecc-2027-' + b for b in ('ce', 'cse', 'eee', 'ece', 'me', 'mr', 'ad', 'cy')]
+
+
+def jecc_amounts(raw):
+    parser = FeeTable()
+    parser.feed(raw.decode('utf-8-sig', errors='strict'))
+    visible = clean(' '.join(parser.visible))
+    if not re.search(r'Eligibility Criteria for Government Quota', visible, re.I) or not re.search(r'KEAM\s*2027', visible, re.I):
+        raise InvalidSource('Jyothi government admission cycle not confirmed')
+    block = source_block(visible,
+        r'Fees to be paid\s*\(Per semester\)\s*For CSE,\s*AD,\s*CY,\s*ME,\s*EEE,\s*CE,\s*MR\s*&\s*EC\s*BTech\s*2027\s*ADMISSIONS\s*At the time of admission',
+        r'NRI FEE DETAILS\b')
+    labels = {'semesterTuition': r'Tuition Fee', 'semesterFacilitiesAndValueAddedCourses': r'Fee for facilities and value added courses',
+              'oneTimeAdmissionPTAAndSmartCard': r'Admission fee, PTA\s*&\s*Smart card\s*\(One Time Fee\)',
+              'refundableCautionDeposit': r'Refundable Caution Deposit\s*\(One Time Fee\)',
+              'publishedFirstInstallment': r'Total'}
+    out = {}
+    for key, label in labels.items():
+        out[key] = single_positive(block, r'(?<![\w])' + label + r'\s*₹\s*(' + INR_TOKEN + r')(?=\s|$)')
+    if sum(out[k] for k in tuple(labels)[:4]) != out['publishedFirstInstallment']:
+        raise InvalidSource('Jyothi first installment does not reconcile')
+    out['firstYearCashIncludingDeposit'] = out['publishedFirstInstallment'] + out['semesterTuition'] + out['semesterFacilitiesAndValueAddedCourses']
+    out['firstYearAcademic'] = out['firstYearCashIncludingDeposit'] - out['refundableCautionDeposit']
+    return out
+
+
+# MAKAUT named in-house courses. Route-specific TFW and lateral variants are
+# not in the published 41 observations and cannot silently replace a standard row.
+# Source spellings are intentionally retained, including "Compuing".
+MAKAUT_GROUPS = (
+    ('pg', 20000, 20000, 94800, [('msc-chem','M.Sc in Chemistry'), ('msc-bioinfo','M.Sc. in Bioinformatics'), ('msc-biotech','M.Sc. in Biotechnology'), ('msc-forensic','M.Sc. in Forensic Science'), ('msc-microbio','M.Sc in Microbiology'), ('msc-stats','M.Sc in Applied Statistics & Analytics'), ('mca','MCA')]),
+    ('pg', 25000, 25000, 114800, [('msc-food','M.Sc. in Food Science & Technology')]),
+    ('pg', 18000, 18000, 86800, [('mtech-cse','M.Tech in Computer Science and Engineering'), ('mtech-it','M.Tech in Information Technology'), ('mtech-software','M.Tech in Software Engineering'), ('mtech-infosec','M.Tech in Information Security'), ('mtech-industrial','M.Tech in Industrial Engineering and Management'), ('mtech-bioinfo','M.Tech in Bioinformatics'), ('mtech-microelectronics','M.Tech in Microelectronics and VLSI Technology'), ('mtech-materials','M.Tech in Materials Science and Technology'), ('mtech-renewable','M.Tech in Renewable Energy'), ('mtech-ai','M.Tech in Artificial Intelligence'), ('mtech-ds','M.Tech in Data Science'), ('mtech-iot','M.Tech in Internet of Things'), ('mtech-geo','M.Tech in GeoInformatics'), ('mtech-biotech-pget','M.Tech in Biotechnology (PGET)')]),
+    ('pg', 12000, 12000, 62800, [('mtech-biotech-dbt','M.Tech in Biotechnology (DBT)')]),
+    ('pg', 40000, 40000, 176800, [('mpharm-pharmacology','M.Pharm in Pharmacology'), ('mpharm-pharmaceutics','M.Pharm in Pharmaceutics')]),
+    ('pg', 40000, 40000, 174800, [('mba','MBA'), ('mba-ha','MBA ( Hospital Administration )')]),
+    ('btech', 27800, 25000, 232300, [('btech-cse','BTech CSE'), ('btech-it','BTech IT'), ('btech-vlsi','BTech Electronics Engineering ( VLSI Design & Technology)'), ('btech-industrial','BTech Industrial Engineering')]),
+    ('bsc', 19400, 19400, 176300, [('bsc-math-computing','B.Sc with Mathematics and Compuing'), ('bsc-robotics','B.Sc in Robotics')]),
+    ('bsc', 19400, 19400, 180300, [('bsc-it-ai','B.Sc. in IT (Artificial Intelligence)'), ('bsc-food','B.Sc in Food Science & Technology'), ('bsc-biotech','B.Sc in Biotechnology'), ('bsc-forensic','B.Sc in Forensic Science')]),
+    ('bca-bba', 19400, 19400, 176300, [('bca','BCA'), ('bba','BBA'), ('bba-hospital','BBA ( Hospital Management )'), ('bba-analytics','BBA ( Business Analytics )')]),
+)
+MAKAUT_HOSTEL = {'annualHostelRecurringCharges': 19400, 'hostelCashAtAdmission': 20250, 'hostelCautionMoney': 10000}
+
+
+def makaut_name(value):
+    return re.sub(r'[^a-z0-9]', '', value.lower().replace('&', 'and'))
+
+
+MAKAUT_NAMES = {makaut_name(name): ('makaut-2026-onward-' + program, table)
+                for table, odd, even, total, names in MAKAUT_GROUPS for program, name in names}
+MAKAUT_BASELINE = {'makaut-2026-onward-' + program: {'oddSemesterTuition': odd, 'evenSemesterTuition': even,
+                    'publishedTotalProgrammeFee': total, **MAKAUT_HOSTEL}
+                   for table, odd, even, total, names in MAKAUT_GROUPS for program, _ in names}
+MAKAUT_HEADERS = {
+    'pg': ('Name of the Course','Admission Fee','Tuition Fee per Sem','Total Sem','Total Tuition Fee','Lab Fee','Total Lab Fee','Library Fee','Total Lib Fee','Development Fee','Caution Money','Registration Fee','Exam Fee/Sem','Total Exam Fee','At the time of admission','Total course fee'),
+    'btech': ('Name of the Course','Admission Fee','Tuition Fee (Odd sem)','Tuition Fee (Even Sem)','Total Sem','Total Tuition Fee','Lib Fee','Total Lib Fee','Development Fee','Caution Money','Registration Fee','Exam Fee/Sem','Total Exam Fee','At the time of admission','Total course fee'),
+    'bsc': ('Name of the Course','Admission Fee','Tuition Fee per Sem','Total Sem','Total Tuition Fee','Lab Fee','Total Lab Fee','Library Fee','Total Lib Fee','Development Fee','Caution Deposit','Registration Fee','Exam Fee/Sem','Total Exam Fee','At the time of admission','Total course fee'),
+    'bca-bba': ('Name of the Course','Admission Fee','Tuition Fee per Sem','Total Sem','Total Tuition Fee','Library Fee','Total Lib Fee','Development Fee','Caution Deposit','Registration Fee','Exam Fee/Sem','Total Exam Fee','At the time of admission','Total course fee'),
+    'hostel': ('Hostel Fees','Admission Fee','Semester Charge','Hostel Charge (per Sem)','ID Card','Caution Money','Misc. Charge (per Sem)','Total'),
+}
+
+
+def makaut_amounts(raw):
+    parser = FeeTable()
+    parser.feed(raw.decode('utf-8-sig', errors='strict'))
+    visible = clean(' '.join(parser.visible))
+    if not re.search(r'MAULANA ABUL KALAM AZAD UNIVERSITY OF TECHNOLOGY', visible, re.I) or not re.search(r'New Fee Structure from 2026 admission batch', visible, re.I):
+        raise InvalidSource('MAKAUT institution or fee cycle not confirmed')
+    if not re.search(r'In-House Course Fee', visible, re.I) or not re.search(r'campus hostel fees', visible, re.I):
+        raise InvalidSource('MAKAUT in-house or campus hostel scope not confirmed')
+    headers = {tuple(map(norm_header, row)): name for name, row in MAKAUT_HEADERS.items()}
+    actual_headers = [(i, headers[tuple(map(norm_header, row))]) for i, row in enumerate(parser.rows) if tuple(map(norm_header, row)) in headers]
+    if [name for _, name in actual_headers] != ['pg', 'btech', 'bsc', 'bca-bba', 'hostel']:
+        raise InvalidSource('MAKAUT course or hostel table headers missing, duplicated or reordered')
+    out = {}
+    hostel = {}
+    excluded_variants = {name + suffix for name, (_, table) in MAKAUT_NAMES.items() if table == 'btech' for suffix in ('tfw', 'lateral')}
+    for n, (start, table) in enumerate(actual_headers):
+        end = actual_headers[n+1][0] if n+1 < len(actual_headers) else len(parser.rows)
+        rows = parser.rows[start+1:end]
+        if table == 'hostel':
+            named = [(row[0], row[1:]) for row in rows if row and norm_header(row[0]) in ('atthetimeofadmission', 'forsubsequentsemesters')]
+            if [norm_header(name) for name, _ in named] != ['atthetimeofadmission','forsubsequentsemesters'] or any(len(values) != 7 for _, values in named):
+                raise InvalidSource('MAKAUT hostel charge rows missing or ambiguous')
+            admission, later = ([parse_number(value) if value else 0 for value in values] for _, values in named)
+            if sum(admission[:-1]) != admission[-1] or sum(later[:-1]) != later[-1] or any(later[i] for i in (0,3,4)) or any(admission[i] != later[i] for i in (1,2,5)):
+                raise InvalidSource('MAKAUT hostel component reconciliation failed')
+            hostel = {'annualHostelRecurringCharges': 2*later[-1], 'hostelCashAtAdmission': admission[-1], 'hostelCautionMoney': admission[4]}
+            continue
+        for row in rows:
+            if not any(row):
+                continue
+            name = makaut_name(row[0])
+            if table == 'btech' and name in excluded_variants:
+                continue
+            if name not in MAKAUT_NAMES:
+                # Separator/caption cells are not course data. Unexpected
+                # full-width rows are routed to manual review rather than ignored.
+                if len(row) == len(MAKAUT_HEADERS[table]):
+                    raise InvalidSource('MAKAUT unmapped course row in published table')
+                continue
+            id, expected_table = MAKAUT_NAMES[name]
+            if table != expected_table or len(row) != len(MAKAUT_HEADERS[table]) or id in out:
+                raise InvalidSource('MAKAUT course row scope, shape or uniqueness changed')
+            values = [parse_number(x) if not (table == 'bsc' and i in (4,5) and x == '') else 0 for i, x in enumerate(row[1:])]
+            if table in ('pg','bsc'):
+                admission, odd, semesters, tuition, lab, lab_total, lib, lib_total, development, caution, registration, exam, exam_total, admission_cash, total = values
+                even = odd
+            elif table == 'btech':
+                admission, odd, even, semesters, tuition, lib, lib_total, development, caution, registration, exam, exam_total, admission_cash, total = values
+                lab = lab_total = 0
+            else:
+                admission, odd, semesters, tuition, lib, lib_total, development, caution, registration, exam, exam_total, admission_cash, total = values
+                even = odd
+                lab = lab_total = 0
+            if semesters != (4 if table == 'pg' else 8) or min(odd, even, total, admission_cash) <= 0 or tuition != (odd+even)*semesters//2 or lib_total != lib*semesters or exam_total != exam*semesters or total != admission+tuition+lab_total+lib_total+development+registration+exam_total:
+                raise InvalidSource('MAKAUT annual tuition or total programme charge does not reconcile')
+            out[id] = {'oddSemesterTuition': odd, 'evenSemesterTuition': even, 'publishedTotalProgrammeFee': total}
+    if set(out) != set(MAKAUT_BASELINE) or not hostel:
+        raise InvalidSource('MAKAUT published programme or hostel rows incomplete')
+    for entry in out.values():
+        entry.update(hostel)
+    return out
+
+
+def compare_makaut(observed):
+    changed = [{'id': id, 'field': field, 'before': before, 'after': observed[id][field]}
+               for id, fields in MAKAUT_BASELINE.items() for field, before in fields.items() if observed[id][field] != before]
+    return {'status': 'drift-review' if changed else 'unchanged', 'baselineRows': len(MAKAUT_BASELINE), 'observedRows': len(observed),
+            'publishedIds': list(MAKAUT_BASELINE), 'changed': changed, 'observed': observed,
+            'scope': '2026 admission onward in-house standard named course annual tuition and published programme fee; separate campus hostel charges; no TFW, lateral, meal, external college or admission eligibility inference.'}
+
+
+
+def compare_curated_html(observed, baseline, published_id, scope, year):
+    changed = [{'field': key, 'before': before, 'after': observed[key]}
+               for key, before in baseline.items() if observed[key] != before]
+    return {'status': 'drift-review' if changed else 'unchanged', 'baselineRows': 1, 'observedRows': 1,
+            'publishedIds': [published_id], 'academicYear': year, 'changed': changed,
+            'observed': observed, 'scope': scope}
+
+
+def safe_error(exc):
+    # No upstream content or exception body is emitted as Markdown/log output.
+    if isinstance(exc, HTTPError):
+        return 'unavailable', f'HTTP {exc.code}'
+    if isinstance(exc, (URLError, TimeoutError, OSError)):
+        return 'unavailable', type(exc).__name__
+    if isinstance(exc, InvalidSource):
+        return 'validation-failed', str(exc)
+    return 'validation-failed', type(exc).__name__
+
+
+def run(output, getter=fetch_source):
+    output.mkdir(parents=True, exist_ok=True)
+    # A failed run must never leave a prior candidate appearing fresh.
+    (output / 'fra-candidate.json').unlink(missing_ok=True)
+    now = datetime.now(timezone.utc)
+    report = {'observedAt': now.isoformat(), 'academicYear': YEAR, 'notes': [
+        'Read-only comparison with live public endpoints; no production mutation or eligibility assurance.',
+        'Candidate is staged for manual verification before publication; never an automatically approved current fee.',
+        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees and MAKAUT 2026-onward in-house fees; other providers and new-cycle source discovery remain unimplemented.'
+    ], 'sources': {}}
+    for id, source, snapshot in [('fra-engineering', FRA, FRA_SNAPSHOT), ('comedk-round1-pdf', COMEDK, COMEDK_SNAPSHOT)]:
+        result = {'source': source, 'baseline': snapshot}
+        try:
+            before, raw = getter(snapshot), getter(source)
+            if id == 'fra-engineering':
+                current = parse_fra_report(raw)
+                result_body, candidate = compare_fra(parse_fra_snapshot(before), current['rows'])
+                result.update(result_body)
+                result['sourceRows'] = current['sourceRows']
+                result['excludedByStatus'] = current['excludedByStatus']
+                if result['status'] == 'drift-review':
+                    (output / 'fra-candidate.json').write_text(json.dumps({'schema': 1, 'academicYear': YEAR, 'observed': now.date().isoformat(), 'source': FRA, 'rows': candidate}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+                    result['candidateArtifact'] = 'fra-candidate.json'
+            else:
+                result.update(compare_comedk(before, raw))
+        except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+            result['status'], result['reason'] = safe_error(exc)
+        report['sources'][id] = result
+    imu = {'source': IMU, 'corroboratingSource': IMU_REVISED, 'baseline': 'institutions/hospitality-maritime-fees-2027.mjs'}
+    try:
+        linked_page = imu_pdf_text(getter(IMU))
+        revised_page = imu_pdf_text(getter(IMU_REVISED))
+        imu.update(compare_imu(imu_amounts(linked_page), imu_amounts(revised_page)))
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        imu['status'], imu['reason'] = safe_error(exc)
+    report['sources']['imu-campus-fees'] = imu
+    report['sources'].update(review_health(output, getter, now.date().isoformat()))
+    nalsar = {'source': NALSAR, 'corroboratingSource': NALSAR_COPY,
+              'baseline': 'institutions/national-fee-evidence-2027.mjs'}
+    try:
+        linked = nalsar_amounts(nalsar_pdf_text(getter(NALSAR)))
+        corroborating = None
+        try:
+            corroborating = nalsar_faq_amounts(getter(NALSAR_COPY))
+            nalsar['corroboratingStatus'] = 'validated'
+        except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+            nalsar['corroboratingStatus'], nalsar['corroboratingReason'] = safe_error(exc)
+        nalsar.update(compare_nalsar(linked, corroborating))
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        nalsar['status'], nalsar['reason'] = safe_error(exc)
+        nalsar['failedSource'] = NALSAR
+    report['sources']['nalsar-ba-llb-fees'] = nalsar
+    for id, source, parser, baseline, published, scope, year in (
+        ('nlsiu-ba-llb-fees', NLSIU, nlsiu_amounts, NLSIU_BASELINE, 'national-nlsiu-law-27',
+         '2027–28 UG combined charge including refundable deposits; subject to university approval/revision; not tuition and not proof of accommodation.', '2027-28'),
+        ('igrua-cpl-cost', IGRUA, igrua_amounts, IGRUA_BASELINE, 'national-igrua-pilot-26',
+         'Full-course ab-initio CPL with instrument and multi-engine endorsement; materials estimate and monthly hostel/mess separate. No exam/licence fees or type-rating included; source is rolling and has no explicit cycle heading.', 'rolling source; baseline 2026-27')):
+        result = {'source': source, 'baseline': 'institutions/national-fee-evidence-2027.mjs', 'academicYear': year}
+        try:
+            result.update(compare_curated_html(parser(getter(source)), baseline, published, scope, year))
+        except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+            result['status'], result['reason'] = safe_error(exc)
+        report['sources'][id] = result
+    nlu = {'source': NLU_MEG, 'baseline': 'institutions/haryana-meghalaya-admissions-2027.mjs',
+           'academicYear': '2026 onward domicile; rolling non-domicile'}
+    try:
+        observed = nlu_meg_amounts(getter(NLU_MEG))
+        nlu.update(compare_curated_html(observed, NLU_MEG_BASELINE, NLU_MEG_IDS[0],
+                   'Indian UG annual academic fee by domicile, full-residential hostel charge and refundable caution charge separately; no international, PG or admission eligibility claim.',
+                   nlu['academicYear']))
+        nlu.update({'baselineRows': 6, 'observedRows': 6, 'publishedIds': NLU_MEG_IDS})
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        nlu['status'], nlu['reason'] = safe_error(exc)
+    report['sources']['nlu-meghalaya-ug-fees'] = nlu
+    jecc = {'source': JECC, 'baseline': 'institutions/kerala-bihar-bengal-admissions-2027.mjs', 'academicYear': '2027 admission'}
+    try:
+        jecc.update(compare_curated_html(jecc_amounts(getter(JECC)), JECC_BASELINE, JECC_IDS[0],
+            'Government/regular 2027 B.Tech standard first-year academic fees and refundable caution separate; not NRI or lateral entry; no scholarship assumed.', '2027 admission'))
+        jecc.update({'baselineRows': 8, 'observedRows': 8, 'publishedIds': JECC_IDS})
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        jecc['status'], jecc['reason'] = safe_error(exc)
+    report['sources']['jecc-btech-2027'] = jecc
+    makaut = {'source': MAKAUT, 'baseline': 'institutions/kerala-bihar-bengal-admissions-2027.mjs', 'academicYear': '2026 admission onward'}
+    try:
+        makaut.update(compare_makaut(makaut_amounts(getter(MAKAUT))))
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        makaut['status'], makaut['reason'] = safe_error(exc)
+    report['sources']['makaut-in-house-2026-onward'] = makaut
+    (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    lines = ['### Official fee source drift (read-only)', '', '| Source | Result | Baseline rows | Observed rows |', '|---|---|---:|---:|']
+    for id, result in report['sources'].items():
+        lines.append(f"| {id} | {result['status']} | {result.get('baselineRows', '—')} | {result.get('observedRows', '—')} |")
+    for id, result in report['sources'].items():
+        if 'reason' in result:
+            lines.append(f"\n{id}: {result['reason']}")
+        if result.get('corroboratingReason'):
+            lines.append(f"\n{id} optional corroborating FAQ: {result['corroboratingReason']}. Dated linked PDF is the authoritative check.")
+        if result.get('sourceTextWarnings'):
+            lines.append(f"\n{id}: {len(result['sourceTextWarnings'])} source name encoding warning(s); preserved exact published names. See report.")
+    fra = report['sources']['fra-engineering']
+    if 'changed' in fra:
+        lines += ['', f"FRA: {fra['sourceRows']} total source rows; {len(fra['excludedByStatus'])} excluded interim statuses. Approved schedule comparison: {len(fra['addedCodes'])} additions, {len(fra['removedCodes'])} removals, {len(fra['changed'])} revisions, {len(fra['quarantinedCodes'])} quarantined names. See artifact for codes, field differences, and any candidate."]
+    lines += ['', *report['notes']]
+    (output / 'summary.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    return report
+
+
+def main():
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument('--output', type=Path, default=Path('fee-source-review'))
+    args.add_argument('--strict', action='store_true', help='Exit nonzero for drift, unavailable or invalid sources after writing evidence.')
+    opt = args.parse_args()
+    report = run(opt.output)
+    print((opt.output / 'summary.md').read_text(encoding='utf-8'))
+    return int(opt.strict and any(r['status'] != 'unchanged' for r in report['sources'].values()))
+
+
+if __name__ == '__main__':
+    sys.exit(main())
+
+
+

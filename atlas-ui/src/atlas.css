@@ -1,0 +1,88 @@
+/* Scoped, progressively enhanced frontend; classic page rules remain available. */
+body.atlas-active{background-color:#f7f6ef;background-image:linear-gradient(45deg,#a38c5b09 25%,transparent 25%,transparent 75%,#a38c5b09 75%),linear-gradient(45deg,#a38c5b09 25%,transparent 25%,transparent 75%,#a38c5b09 75%);background-size:36px 36px;background-position:0 0,18px 18px}
+#atlas-root{--forest:#183f34;--ink:#183c36;--muted:#52675e;--gold:#ba873d;--border:#dbe1d5;--paper:#fffdf8;color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Noto Sans Devanagari",sans-serif;max-width:1720px;margin:auto}
+#atlas-root *{box-sizing:border-box}
+#atlas-root a{color:inherit;text-decoration:none}
+#atlas-root a:hover{text-decoration:underline;text-underline-offset:3px}
+#atlas-root button,#atlas-root input{font:inherit}
+#atlas-root button{cursor:pointer}
+#atlas-root :focus-visible{outline:3px solid #b87716;outline-offset:3px}
+#atlas-root h2{font-size:1.18rem;line-height:1.3;margin:0 0 10px}
+#atlas-root h3{font-size:.94rem;margin:12px 0 6px}
+#atlas-root p{margin:0 0 10px}
+#atlas-root .sr-only,#atlas-root .atlas-skip:not(:focus){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#atlas-root .atlas-skip:focus{display:block;padding:12px;background:#fff}
+#atlas-root .atlas-header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 28px;background:#fffdf8;border-bottom:3px solid #bd965d;position:relative}
+#atlas-root .atlas-brand{display:flex;align-items:center;gap:12px;font-size:1.35rem;font-weight:850;line-height:1.1}
+#atlas-root .atlas-brand img{object-fit:contain}
+#atlas-root .atlas-brand small{display:block;font-size:.78rem;font-weight:650;color:var(--muted);margin-top:5px}
+#atlas-root .header-actions,#atlas-root .lang-tabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#atlas-root .header-actions{gap:14px;justify-content:flex-end}
+#atlas-root .lang-tabs button,#atlas-root .plain{padding:7px 10px;border:1px solid var(--border);background:white;color:var(--forest);border-radius:8px;min-height:38px}
+#atlas-root .lang-tabs button[aria-pressed=true]{background:var(--forest);color:white;border-color:var(--forest)}
+#atlas-root .location-link{font-weight:700}
+#atlas-root .atlas-layout{display:grid;grid-template-columns:minmax(180px,225px) minmax(0,1fr) minmax(225px,275px);gap:24px;padding:26px 28px 40px;align-items:start}
+#atlas-root .atlas-side{position:sticky;top:18px;min-width:0}
+#atlas-root .atlas-side h2{font-size:.8rem;color:var(--muted);letter-spacing:.055em;text-transform:uppercase;margin:0 0 12px 11px}
+#atlas-root .atlas-side nav{display:flex;flex-direction:column;align-items:stretch;gap:4px;width:auto}
+#atlas-root .atlas-side nav a{padding:10px 11px;border-radius:8px;font-weight:600;display:flex;align-items:flex-start;gap:9px;font-size:.92rem}
+#atlas-root .atlas-side nav a.selected{background:#e0e9de;color:#21503c}
+#atlas-root .atlas-side nav a:hover{background:#e9ede4;text-decoration:none}
+#atlas-root .side-support{border-top:1px solid var(--border);padding:12px 11px;margin-top:18px}
+#atlas-root .side-support a{display:block;margin:8px 0;font-weight:650;color:#216049}
+#atlas-root .atlas-main{width:auto;max-width:none;min-width:0;padding:0;margin:0}
+#atlas-root .atlas-hero{display:grid;grid-template-columns:1.35fr .75fr;min-height:245px;border-radius:18px;background:#183f34;color:white;overflow:hidden;position:relative;isolation:isolate;box-shadow:0 2px 9px #16372a12}
+#atlas-root .hero-copy{padding:30px 28px;position:relative;z-index:1}
+#atlas-root .atlas-kicker{color:#f5dba5;font-weight:700;font-size:.85rem}
+#atlas-root h1{font-size:clamp(1.85rem,3vw,3rem);letter-spacing:-.043em;line-height:1.12;color:white;margin:12px 0 14px}
+#atlas-root .hero-copy>p:not(.atlas-kicker){color:#e5efe9;max-width:45ch;font-size:.99rem}
+#atlas-root .atlas-photo{background-size:cover;background-position:center;position:relative;min-height:100%}
+#atlas-root .atlas-photo:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#183f34,transparent 35%)}
+#atlas-root .atlas-cta{display:inline-block;background:#f0ca86;color:#183f34;font-weight:800;border-radius:8px;padding:11px 14px;margin-top:7px;min-height:44px}
+#atlas-root .search-panel{background:var(--paper);border:1px solid var(--border);padding:13px 15px;margin:17px 0 23px;border-radius:12px}
+#atlas-root .search-row{display:flex;align-items:center;gap:10px}
+#atlas-root .search-row>span{font-size:1.8rem;line-height:1;color:#53675c}
+#atlas-root .search-row input{flex:1;min-width:0;border:0;background:transparent;padding:7px 0;color:var(--ink);font-size:1rem}
+#atlas-root kbd{background:#f0f1e9;border:1px solid #dce0d7;border-radius:5px;padding:3px 6px;color:var(--muted);font-size:.73rem;white-space:nowrap}
+#atlas-root .search-note,#atlas-root .quiet{font-size:.83rem;color:var(--muted)}
+#atlas-root .search-note{margin:5px 0 0}
+#atlas-root .search-results{border-top:1px solid var(--border);margin-top:10px;padding-top:6px}
+#atlas-root .search-results ul{padding:0;margin:0;list-style:none;max-height:330px;overflow:auto}
+#atlas-root .search-results li a{display:flex;justify-content:space-between;gap:10px;padding:10px 6px;border-bottom:1px solid var(--border)}
+#atlas-root .section-heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+#atlas-root .section-heading h2{font-size:1.35rem;margin:0}
+#atlas-root .section-heading>span{font-size:.82rem;color:var(--muted)}
+#atlas-root .tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 28px}
+#atlas-root .tool-card{display:flex;align-items:center;gap:10px;padding:12px;min-height:78px;border:1px solid var(--border);background:var(--paper);border-radius:11px;font-weight:700;font-size:.92rem;transition:background .15s}
+#atlas-root .tool-card:hover{background:#f1f4ec;text-decoration:none}
+#atlas-root .tool-symbol{flex:none;display:grid;place-items:center;width:35px;height:35px;background:#e4ede0;color:#22553b;border-radius:9px;font-size:1.25rem;font-weight:600}
+#atlas-root .tone-study .tool-symbol{background:#e3ecf4;color:#24517b}
+#atlas-root .tone-exams .tool-symbol,#atlas-root .tone-business .tool-symbol{background:#f6e9d4;color:#855620}
+#atlas-root .tone-digital .tool-symbol{background:#e8e6f3;color:#50487d}
+#atlas-root .tone-work .tool-symbol{background:#f5e5de;color:#934b32}
+#atlas-root .arrow{margin-left:auto;color:#6e8275;font-weight:400}
+#atlas-root .journey-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#atlas-root .journey-card{background:var(--paper);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+#atlas-root .journey-photo{height:105px;background-size:cover;background-position:center;background-color:#d6e5d8}
+#atlas-root .journey-card>div:last-child{display:flex;justify-content:space-between;gap:8px;padding:12px;min-height:68px}
+#atlas-root .atlas-rail{display:grid;gap:14px;min-width:0}
+#atlas-root .rail-card{background:var(--paper);border:1px solid var(--border);border-radius:13px;padding:16px;min-width:0}
+#atlas-root .rail-card a{font-weight:650;color:#1d6547;display:inline-block;margin:3px 0}
+#atlas-root .rail-card label{display:block;font-size:.84rem;font-weight:650;margin-bottom:5px}
+#atlas-root .rail-card input{width:100%;padding:10px;border:1px solid #b6c4b8;border-radius:7px;background:white}
+#atlas-root .region-current{font-size:1.1rem;font-weight:800}
+#atlas-root .region-buttons{display:flex;gap:8px;margin:8px 0 12px}
+#atlas-root .region-buttons button:first-child{background:var(--forest);color:white;border:0;border-radius:7px;padding:7px 12px;font-weight:750;min-height:38px}
+#atlas-root .portal-list{list-style:none;padding:0;margin:0}
+#atlas-root .portal-list li{border-top:1px solid var(--border);padding:6px 0}
+#atlas-root .support-card .atlas-cta{display:block;background:var(--forest);color:white;text-align:center}
+#atlas-root .atlas-footer{border-top:1px solid var(--border);background:#e9eee4;padding:24px 28px;display:grid;grid-template-columns:1fr 1fr;gap:30px;font-size:.86rem}
+#atlas-root .atlas-footer nav{display:flex;gap:12px;flex-wrap:wrap;width:auto;justify-content:flex-start}
+#atlas-root .atlas-footer a{color:#215b43;font-weight:700}
+@media(max-width:1250px){#atlas-root .atlas-layout{grid-template-columns:175px minmax(0,1fr) 225px;gap:16px;padding:18px}#atlas-root .tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#atlas-root .atlas-hero{grid-template-columns:1.5fr .65fr}}
+@media(max-width:960px){#atlas-root .atlas-layout{grid-template-columns:minmax(0,1fr) 235px}#atlas-root .atlas-side{display:none}#atlas-root .hero-copy{padding:24px 20px}}
+@media(max-width:680px){#atlas-root .atlas-header{padding:10px 12px;flex-wrap:wrap}#atlas-root .header-actions{justify-content:flex-start;gap:8px;width:100%}#atlas-root .atlas-layout{display:flex;flex-direction:column;padding:12px;gap:16px}#atlas-root .atlas-main,#atlas-root .atlas-rail{width:100%}#atlas-root .atlas-hero{grid-template-columns:1fr;min-height:0}#atlas-root .atlas-photo{display:none}#atlas-root .hero-copy{padding:22px 18px}#atlas-root .tool-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#atlas-root .tool-card{padding:10px;min-height:76px;gap:7px;font-size:.85rem}#atlas-root .tool-symbol{width:29px;height:29px}#atlas-root .arrow,#atlas-root kbd{display:none}#atlas-root .journey-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#atlas-root .journey-photo{height:78px}#atlas-root .atlas-footer{grid-template-columns:1fr;padding:20px 15px;gap:12px}#atlas-root .rail-card{padding:15px}}
+@media(max-width:360px){#atlas-root .tool-grid{grid-template-columns:1fr}#atlas-root .journey-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#atlas-root *{transition:none!important}}
+#atlas-root .sponsor-footer{display:flex;align-items:center;gap:9px}
+#atlas-root .sponsor-footer img{object-fit:contain;border-radius:50%}

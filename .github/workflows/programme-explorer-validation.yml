@@ -1,0 +1,27 @@
+name: Programme explorer validation
+on:
+  pull_request:
+    paths:
+      - 'institutions/**'
+      - 'tests/programme-explorer.test.mjs'
+      - 'journeys/journey.mjs'
+      - '.github/workflows/programme-explorer-validation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'institutions/**'
+      - 'tests/programme-explorer.test.mjs'
+      - 'journeys/journey.mjs'
+      - '.github/workflows/programme-explorer-validation.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/programme-explorer.test.mjs
+      - run: node --check institutions/explorer-ui.mjs

@@ -4,9 +4,9 @@ import {SCHOLARSHIPS,LOANS,GOV_FUNDING,WMS,PORTALS,TYPES,STAGES,DESTINATIONS,SEC
 import {buildPreviewTree,pathForNode,contentId} from '../../tree.mjs';
 const langs=['en','mr','hi'];
 function translation(x){for(const l of langs)assert.ok(x[l]?.trim())}
-function source(x){assert.ok(x.url.startsWith('https://'));assert.ok(x.cycle);assert.equal(x.checked,'2026-12-21')}
-test('12 scheme records have unique IDs, scope, primary sources and explicitly unknown deadline',()=>{
- assert.equal(SCHOLARSHIPS.length,12);assert.equal(new Set(SCHOLARSHIPS.map(s=>s.id)).size,12);
+function source(x){assert.ok(x.url.startsWith('https://'));assert.ok(x.cycle);assert.match(x.checked,/^2026-12-(21|27)$/)}
+test('20 scheme records have unique IDs, scope, primary sources and explicitly unknown deadline',()=>{
+ assert.equal(SCHOLARSHIPS.length,20);assert.equal(new Set(SCHOLARSHIPS.map(s=>s.id)).size,20);
  for(const s of SCHOLARSHIPS){
   assert.ok(s.stages.length&&s.types.length);assert.ok(s.stages.every(k=>STAGES[k]));assert.ok(s.types.every(k=>TYPES[k]));assert.ok(PORTALS[s.portal]);
   assert.equal(s.source.kind,'official');source(s.source);assert.equal(s.deadline,null);
@@ -14,8 +14,8 @@ test('12 scheme records have unique IDs, scope, primary sources and explicitly u
  }
 });
 test('junior merit seeker sees junior/post-matric records; degree merit seeker sees CSSS and state open merit',()=>{
- assert.deepEqual(findScholarships({stage:'junior',type:'merit'}).map(x=>x.id),['junior-merit']);
- assert.deepEqual(findScholarships({stage:'degree',type:'merit'}).map(x=>x.id),['csss','state-merit']);
+ assert.deepEqual(findScholarships({stage:'junior',type:'merit'}).map(x=>x.id),['junior-merit','nmms']);
+ assert.deepEqual(findScholarships({stage:'degree',type:'merit'}).map(x=>x.id),['csss','state-merit','aicte-pragati']);
  assert.ok(findScholarships({stage:'junior'}).some(x=>x.id==='sc-post'));
  assert.ok(!findScholarships({stage:'diploma'}).some(x=>x.id==='csss'));
 });
@@ -62,4 +62,13 @@ test('all support UI labels are localized, view routes are confined to Channel 1
  for(const group of [TYPES,STAGES,DESTINATIONS,SECURITY,SUPPORT_UI])for(const value of Object.values(group))translation(value);
  const tree=buildPreviewTree();for(const [id,view] of [['scholarship','scholarships'],['abroad','fundcompare'],['funding','fundcompare']])assert.ok(pathForNode(tree,contentId(id,view)).length);
  assert.equal(pathForNode(tree,contentId('pilot','fundcompare')).length,0);
+});
+
+test('new state and national programs expose action-oriented records without personal attribute filtering',()=>{
+ assert.deepEqual(findScholarships({stage:'school'}).map(s=>s.id),['nmms']);
+ for(const id of ['aicte-pragati','aicte-saksham','aicte-swanath','goa-bursary'])assert.ok(findScholarships({stage:'diploma',type:'fees'}).some(s=>s.id===id));
+ assert.ok(findScholarships({stage:'pg',type:'merit'}).some(s=>s.id==='ugc-pg'));
+ for(const id of ['ka-postmatric','ka-vidyasiri'])assert.ok(findScholarships({stage:'degree',type:'living'}).some(s=>s.id===id));
+ assert.equal(SCHOLARSHIPS.filter(s=>s.source.checked==='2026-12-27').length,8);
+ assert.match(SCHOLARSHIPS.find(s=>s.id==='goa-bursary').benefit.en,/Pay fees first/);
 });

@@ -1,0 +1,608 @@
+import hashlib
+import html
+from datetime import date
+import importlib.util
+import json
+import tempfile
+import subprocess
+import unittest
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location('fee_sources', Path(__file__).resolve().parents[1] / 'scripts/check_fee_sources.py')
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+
+HEADER = ''.join(f'<th>{x}</th>' for x in ('Sr. No.', 'Inst ID', 'Inst Name', 'District', 'Stream', 'Status', 'Date of Meeting', 'Tuition Fee', 'Development Fee', 'Total Fee'))
+
+def rows_html(rows, year='2026-27'):
+    body = ''.join('<tr>' + ''.join(f'<td>{x}</td>' for x in row) + '</tr>' for row in rows)
+    return f'<h2>Fee Approved by Fees Regulating Authority, Maharashtra for Academic Year {year}</h2><table><tr>{HEADER}</tr>{body}</table>'.encode()
+
+
+def row(n=1, code='EN1001', name='Example Institute', tuition=60000, other=10000, total=70000, date='02-03-2026'):
+    return (n, code, name, 'Pune', 'ENGG', 'Approved', date, tuition, other, total)
+
+
+def baseline(rows):
+    return {'schema': 1, 'academicYear': m.YEAR, 'observed': '2026-12-23', 'source': m.FRA, 'rows': rows}
+
+
+def comedk(pdf):
+    return json.dumps({'schema': 1, 'source': m.COMEDK, 'academicYear': m.YEAR, 'noticeDate': '2026-07-14', 'inputType': 'pdf', 'inputSha256': hashlib.sha256(pdf).hexdigest(), 'rowCount': 500, 'records': [{}] * 500}).encode()
+
+
+# Text fixture based on the reviewed official five-row table. Generated PDF uses
+# standard-library byte construction, not a fake or downloaded institution document.
+IMU_PAGE = """16. FEE STRUCTURE
+Fee Payable by Students for various Programmes in IMU Campuses (Not applicable to Affiliated Institutes)
+Fee Payable per Semester
+
+   All B.Tech. Programmes
+1. Residential 2,75,000 30,000 1,22,500 1,22,500
+   B.Sc(NS), DNS
+
+   All M. Tech Non-
+2. 2,05,000 30,000 87,500 87,500
+   Programmes Residential
+
+   All BBA Non-
+3. 1,05,000 30,000 25,000 50,000
+   Programmes Residential
+
+   All MBA Non-
+4. 2,05,000 30,000 87,500 87,500
+   Programmes Residential
+
+5. PGDME Residential 3,55,000 30,000 1,62,500 1,62,500
+
+38
+"""
+
+
+NALSAR_PAGE = '''FEE STRUCTURE FOR B.A., LL.B.(Hons.) 1st Year 2026-27
+Fee Particulars
+1.Tuition Fee                                  1,65,000
+2.Other Academic Charges                         15,000
+- Library Fee                                     5,000
+3.User Charges                                   67,000
+- Room Rent                                      24,000
+4.One Time Payments                              10,000
+5. Mess Advance                                  40,000
+6.Refundable Deposits                            20,000
+                             (Rs.14,000/- for SC/ST candidates)
+- Hostel Deposit                                 10,000
+- Mess Deposit                                    5,000
+- Library Deposit                                 5,000
+TOTAL                                          3,17,000
+                             (Rs.3,11,000 for SC/ST candidates)
+'''
+
+
+NALSAR_FAQ = """<html><body><h1>Admission Notifications 2026-27</h1>
+<h2>What are the first-year fees for the B.A., LL.B. (Hons.) programme?</h2>
+<ul><li>Tuition Fee: INR 1,65,000</li><li>Other Academic Charges: INR 15,000</li>
+<li>User Charges: INR 67,000</li><li>One-time Payments: INR 10,000</li>
+<li>Mess Advance: INR 40,000</li><li>Refundable Deposit: INR 20,000 (INR 14,000 for SC/ST)</li>
+<li>Total: INR 3,17,000 (INR 3,11,000 for SC/ST)</li></ul>
+<h2>How much do I need to pay to NALSAR by the stated deadline?</h2></body></html>"""
+
+
+# Small independently authored synthetic fixtures preserving the verified source
+# headings, labels, units and scope; never downloaded official pages as fixtures.
+NLSIU_PAGE = """<html><head><title>5-Year B.A., LL.B. (Hons.) - National Law School of India University</title></head><body>
+<h3>Fee Structure | UG Programmes | AY 2027-28</h3><p>Total fee (including refundable deposits):</p>
+<p>a. General Category: Rs. 5,38,000/-<br>b. SC/ST Category: Rs. 5,32,000/-</p>
+<p>(Fees are subject to approval by the University’s Governing Bodies and further revision)</p>
+<h3>Financial Aid</h3><p>Additional information.</p></body></html>"""
+IGRUA_PAGE = """<html><head><title>Approved Courses | Official Website of Indira Gandhi Rashtriya Uran Akademi</title></head><body>
+<h2>The Course Fee &amp; other Charges</h2><p>The Course Fee for Ab-initio to CPL Course with I/R and multi-engine endorsement is Rs. 55,00,000 and no GST is applicable on the same at present.</p>
+<p>Additional expenditure for about Rs. 2.5 Lac is payable towards cost of Uniform, Study Material, Navigation Computer, Head Phones etc. DGCA/ RTR Examination and License fee will be payable by the trainee directly.</p>
+<p>Separate Hostels are provided on twin sharing basis against subsidized charges of Rs. 2000/- per head per month. Messing Charges are on actual consumption and may cost approximately Rs. 15,000/- per month.</p>
+<h2>Other Courses</h2><table><tr><th>S. No.</th><th>Particulars</th><th>Rates</th></tr><tr><td>1.</td><td>Ab-initio to CPL Course</td><td>Rs. 55,00,000</td></tr></table></body></html>"""
+
+
+def fixture_pdf(page=IMU_PAGE, page_number=43):
+    # A minimal valid 43-page PDF, with the relevant text on page 43.
+    ids = list(range(4, 47))
+    objects = [b'<< /Type /Catalog /Pages 2 0 R >>',
+               ('<< /Type /Pages /Count 43 /Kids [' + ' '.join(f'{i} 0 R' for i in ids) + '] >>').encode(),
+               b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>']
+    for i in ids:
+        objects.append(f'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 1200 700] /Resources << /Font << /F1 3 0 R >> >> /Contents {48 if i == ids[page_number-1] else 47} 0 R >>'.encode())
+    objects.append(b'<< /Length 0 >>\nstream\nendstream')
+    commands = ['BT /F1 11 Tf 14 TL 30 670 Td']
+    for line in page.splitlines():
+        line = line.replace('(', r'\(').replace(')', r'\)')
+        commands.append(f'({line}) Tj T*')
+    commands.append('ET')
+    stream = '\n'.join(commands).encode()
+    objects.append(f'<< /Length {len(stream)} >>\nstream\n'.encode() + stream + b'\nendstream')
+    pdf = bytearray(b'%PDF-1.4\n')
+    offsets = [0]
+    for i, obj in enumerate(objects, 1):
+        offsets.append(len(pdf)); pdf.extend(f'{i} 0 obj\n'.encode() + obj + b'\nendobj\n')
+    start = len(pdf)
+    pdf.extend(f'xref\n0 {len(offsets)}\n0000000000 65535 f \n'.encode())
+    for off in offsets[1:]:
+        pdf.extend(f'{off:010d} 00000 n \n'.encode())
+    pdf.extend(f'trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n'.encode())
+    return bytes(pdf)
+
+
+
+def health_rows(stream):
+    rows = m.read_health_baseline()[stream]
+    return [(i, item['code'], html.escape(item['institution']), html.escape(item['district']), stream,
+             item['route'].removeprefix('Maharashtra FRA — '), date.fromisoformat(item['meeting']).strftime('%d-%m-%Y'),
+             item['tuition'], item['other'], item['amount']) for i, item in enumerate(rows, 1)]
+
+
+def health_responses():
+    return {url: rows_html(health_rows(stream)) for stream, url in m.FRA_HEALTH_SOURCES.items()}
+
+
+class FeeSourceTests(unittest.TestCase):
+    def test_parse_row_and_total_only(self):
+        live = m.parse_fra_html(rows_html([row(name='A &amp; B'), row(2, 'EN1002', tuition=0, other=0, total=80000)]), 1)
+        self.assertEqual(live[0]['institution'], 'A & B')
+        self.assertEqual(live[0]['meeting'], '2026-03-02')
+        self.assertEqual(live[0]['amount'], 70000)
+        self.assertIsNone(live[1]['tuition'])
+        self.assertIsNone(live[1]['other'])
+
+    def test_wrong_cycle_schema_duplicate_truncation_sum_and_date_fail(self):
+        cases = [rows_html([row()], '2025-26'), rows_html([row()]).replace(b'Inst ID', b'Unknown'), rows_html([row(), row(2)]), rows_html([row(2)]), rows_html([row(total=1)]), rows_html([row(date='30-02-2026')]), b'<html>unavailable</html>']
+        for raw in cases:
+            with self.subTest(raw=raw[:100]), self.assertRaises(m.InvalidSource):
+                m.parse_fra_html(raw, 1)
+
+    def test_interim_status_is_reported_not_published(self):
+        rows = [row(), row(2, 'EN1002'), row(3, 'EN1003')]
+        interim = list(rows[1]); interim[5] = 'Interim Order of High Court'; rows[1] = interim
+        x = m.parse_fra_report(rows_html(rows), 1)
+        self.assertEqual(x['sourceRows'], 3)
+        self.assertEqual([r['code'] for r in x['rows']], ['EN1001', 'EN1003'])
+        self.assertEqual(x['excludedByStatus'], [{'code': 'EN1002', 'status': 'Interim Order of High Court', 'meeting': '2026-03-02'}])
+        interim[5] = 'Unknown Status'
+        with self.assertRaises(m.InvalidSource):
+            m.parse_fra_report(rows_html(rows), 1)
+
+    def test_missing_table_rows_fail_not_zero(self):
+        with self.assertRaises(m.InvalidSource):
+            m.parse_fra_html(rows_html([row()]), 250)
+
+    def test_detect_add_remove_change_quarantine(self):
+        before = m.parse_fra_html(rows_html([row(), row(2, 'EN1002'), row(3, 'EN1003')]), 1)
+        after = m.parse_fra_html(rows_html([row(total=80000, other=20000), row(2, 'EN1003'), row(3, 'EN1004'), row(4, 'EN1005', name='0')]), 1)
+        report, candidate = m.compare_fra(baseline(before), after, 1)
+        self.assertEqual(report['addedCodes'], ['EN1004','EN1005'])
+        self.assertEqual(report['removedCodes'], ['EN1002'])
+        self.assertEqual(report['changed'], [{'code': 'EN1001', 'fields': {'other': {'before': 10000, 'after': 20000}, 'amount': {'before': 70000, 'after': 80000}}}])
+        self.assertEqual(report['quarantinedCodes'], ['EN1005'])
+        self.assertEqual(len(candidate), 3)
+        self.assertEqual(report['status'], 'drift-review')
+
+    def test_normalization_not_change(self):
+        before = m.parse_fra_html(rows_html([row(name='Example  Institute')]), 1)
+        after = m.parse_fra_html(rows_html([row(name='Example Institute')]), 1)
+        report, _ = m.compare_fra(baseline(before), after, 1)
+        self.assertEqual(report['status'], 'unchanged')
+
+    def test_comedk_hash_and_non_pdf(self):
+        pdf = b'%PDF-1.4\nvalid\n%%EOF\n'
+        self.assertEqual(m.compare_comedk(comedk(pdf), pdf)['status'], 'unchanged')
+        self.assertEqual(m.compare_comedk(comedk(pdf), b'%PDF-1.4\nchanged\n%%EOF\n')['status'], 'drift-review')
+        with self.assertRaises(m.InvalidSource):
+            m.compare_comedk(comedk(pdf), b'<html>blocked</html>')
+
+    def test_report_on_failure_and_no_stale_candidate(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            (path / 'fra-candidate.json').write_text('stale')
+            def blocked(_):
+                raise TimeoutError()
+            report = m.run(path, blocked)
+            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 13)
+            self.assertFalse((path / 'fra-candidate.json').exists())
+            self.assertTrue((path / 'report.json').exists())
+
+    def test_success_artifact_via_realistic_250_row_fixture(self):
+        before_rows = m.parse_fra_html(rows_html([row(n, f'EN{n:04}') for n in range(1, 251)]))
+        after_rows = rows_html([row(n, f'EN{n:04}') for n in range(1, 252)])
+        pdf = b'%PDF-1.4\nvalid\n%%EOF\n'
+        responses = {m.FRA_SNAPSHOT: json.dumps(baseline(before_rows)).encode(), m.FRA: after_rows, m.COMEDK_SNAPSHOT: comedk(pdf), m.COMEDK: pdf, m.IMU: fixture_pdf(), m.IMU_REVISED: fixture_pdf(), m.NALSAR: fixture_pdf(NALSAR_PAGE, 1), m.NALSAR_COPY: NALSAR_FAQ.encode(), m.NLSIU: NLSIU_PAGE.encode(), m.IGRUA: IGRUA_PAGE.encode(), m.NLU_MEG: self.nlu_page().encode(), m.JECC: self.jecc_page().encode(), m.MAKAUT: self.makaut_page().encode(), **health_responses()}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            result = m.run(path, responses.__getitem__)
+            artifact = json.loads((path / 'fra-candidate.json').read_text())
+            self.assertEqual(result['sources']['fra-engineering']['addedCodes'], ['EN0251'])
+            self.assertEqual(len(artifact['rows']), 251)
+            self.assertEqual(result['sources']['comedk-round1-pdf']['status'], 'unchanged')
+            self.assertEqual(result['sources']['imu-campus-fees']['status'], 'unchanged')
+            self.assertEqual(result['sources']['nalsar-ba-llb-fees']['status'], 'unchanged')
+            self.assertEqual(result['sources']['nlsiu-ba-llb-fees']['status'], 'unchanged')
+            self.assertEqual(result['sources']['igrua-cpl-cost']['status'], 'unchanged')
+            self.assertEqual(result['sources']['nlu-meghalaya-ug-fees']['status'], 'unchanged')
+            self.assertEqual(result['sources']['jecc-btech-2027']['status'], 'unchanged')
+            self.assertEqual(result['sources']['makaut-in-house-2026-onward']['status'], 'unchanged')
+            self.assertEqual(artifact['source'], m.FRA)
+            self.assertTrue(all(result['sources']['fra-health-'+stream.lower()]['status'] == 'unchanged' for stream in m.FRA_HEALTH_STREAMS))
+            self.assertEqual(artifact['academicYear'], m.YEAR)
+
+    def test_imu_real_extraction_and_scope(self):
+        observed = m.imu_amounts(m.imu_pdf_text(fixture_pdf()))
+        self.assertEqual(observed, {group: data[2] for group, data in m.IMU_GROUPS.items()})
+        report = m.compare_imu(observed, observed)
+        self.assertEqual(report['status'], 'unchanged')
+        self.assertEqual(report['observedRows'], 7)
+        self.assertEqual(report['officialGroups'], 5)
+
+    def test_imu_drift_and_cross_document_disagreement(self):
+        old = m.imu_amounts(IMU_PAGE)
+        revised = m.imu_amounts(IMU_PAGE.replace('1,05,000 30,000 25,000 50,000', '1,10,000 30,000 30,000 50,000'))
+        report = m.compare_imu(old, revised)
+        self.assertFalse(report['documentsAgree'])
+        self.assertEqual(report['status'], 'drift-review')
+        self.assertEqual(report['changed'][0]['publishedIds'], ['national-imu-5'])
+        self.assertEqual(report['changed'][0]['revisedDocument']['amount'], 110000)
+        self.assertEqual(m.compare_imu(revised, revised)['status'], 'drift-review')
+
+    def test_imu_rejects_wrong_pdf_and_table(self):
+        for page in [IMU_PAGE.replace('Not applicable to Affiliated Institutes', 'Applies to affiliates'),
+                     IMU_PAGE.replace('3. 1,05,000', '2. 1,05,000'),
+                     IMU_PAGE.replace('BBA', 'BCA'),
+                     IMU_PAGE.replace('All M. Tech Non-', 'All M. Tech', 1),
+                     IMU_PAGE.replace('25,000 50,000', '26,000 50,000'),
+                     IMU_PAGE.replace('25,000 50,000', '25,000 50,000 9,000'),
+                     IMU_PAGE.replace('5. PGDME', '6. PGDME'),
+                     IMU_PAGE.replace('\n\n   All BBA', '\n   All BBA')]:
+            with self.subTest(page=page), self.assertRaises(m.InvalidSource):
+                m.imu_amounts(page)
+        for raw in [b'<html>blocked</html>', b'%PDF-1.4\ntruncated', fixture_pdf('irrelevant')]:
+            with self.subTest(raw=raw[:20]), self.assertRaises(m.InvalidSource):
+                m.imu_amounts(m.imu_pdf_text(raw))
+
+    def test_imu_baseline_matches_published_module(self):
+        root = Path(__file__).resolve().parents[1]
+        script = "import {HOSPITALITY_MARITIME_COSTS as data} from './institutions/hospitality-maritime-fees-2027.mjs'; console.log(JSON.stringify(data.filter(row => row.id.startsWith('national-imu-'))));"
+        proc = subprocess.run(['node', '--input-type=module', '-e', script], cwd=root, capture_output=True, text=True, check=True)
+        published = {row['id']: row for row in json.loads(proc.stdout)}
+        self.assertEqual(len(published), 7)
+        for _, route, values, ids in m.IMU_GROUPS.values():
+            for i in ids:
+                row = published[f'national-imu-{i}']
+                self.assertEqual((row['amount'], *(row['components'][key] for key in m.IMU_FIELDS[1:])), values)
+                self.assertEqual(row['route'], route)
+                self.assertEqual(row['source'], m.IMU+'#page=43')
+                self.assertEqual(row['year'], m.YEAR)
+
+    def test_nalsar_pdf_extraction_and_baseline(self):
+        observed = m.nalsar_amounts(m.nalsar_pdf_text(fixture_pdf(NALSAR_PAGE, 1)))
+        self.assertEqual(observed, m.NALSAR_BASELINE)
+        faq = m.nalsar_faq_amounts(NALSAR_FAQ.encode())
+        self.assertEqual(faq, observed)
+        report = m.compare_nalsar(observed, faq)
+        self.assertEqual(report['status'], 'unchanged')
+        self.assertEqual(report['academicFee'], 180000)
+        root = Path(__file__).resolve().parents[1]
+        script = "import {NATIONAL_FEE_QUOTES as data} from './institutions/national-fee-evidence-2027.mjs'; console.log(JSON.stringify(data.find(row => row.id==='national-nalsar-26')));"
+        proc = subprocess.run(['node', '--input-type=module', '-e', script], cwd=root, capture_output=True, text=True, check=True)
+        row = json.loads(proc.stdout)
+        self.assertEqual(row['source'], m.NALSAR+'#page=1')
+        self.assertEqual(row['amount'], report['academicFee'])
+        self.assertEqual(row['components'], {k:v for k,v in observed.items() if not k.endswith('SCST')})
+        self.assertIn('₹14,000', row['note'])
+
+    def test_nalsar_drift_and_corruption(self):
+        observed = m.nalsar_amounts(NALSAR_PAGE)
+        revised = m.nalsar_amounts(NALSAR_PAGE.replace('1,65,000', '1,70,000').replace('3,17,000', '3,22,000').replace('3,11,000', '3,16,000'))
+        drift = m.compare_nalsar(observed, revised)
+        self.assertEqual(drift['status'], 'drift-review')
+        self.assertFalse(drift['documentsAgree'])
+        self.assertEqual(len(drift['changed']), 3)
+        self.assertIsNone(m.compare_nalsar(observed, None)['documentsAgree'])
+        self.assertEqual(m.compare_nalsar(observed, None)['status'], 'unchanged')
+        with self.assertRaises(m.InvalidSource):
+            m.nalsar_faq_amounts(NALSAR_FAQ.replace('3,11,000','3,10,000').encode())
+        for page in [NALSAR_PAGE.replace('2026-27', '2025-26'), NALSAR_PAGE.replace('1,65,000', '1,70,000'),
+                     NALSAR_PAGE.replace('Other Academic Charges', 'Other Charges'), NALSAR_PAGE.replace('SC/ST candidates', 'Unspecified candidates'),
+                     NALSAR_PAGE.replace('3,11,000', '3,10,000'), NALSAR_PAGE.replace('TOTAL', 'Blank')]:
+            with self.subTest(page=page), self.assertRaises(m.InvalidSource):
+                m.nalsar_amounts(page)
+        with self.assertRaises(m.InvalidSource):
+            m.nalsar_pdf_text(b'<html>blocked</html>')
+
+    def test_health_baseline_all_four_programmes(self):
+        groups = m.read_health_baseline()
+        self.assertEqual({s:len(rows) for s,rows in groups.items()}, {'MBBS':21,'BDS':24,'BAMS':100,'BHMS':57})
+        self.assertEqual(len({row['id'] for rows in groups.values() for row in rows}), 202)
+        for stream, rows in groups.items():
+            raw = rows_html(health_rows(stream))
+            current = m.parse_fra_report(raw, m.HEALTH_MINIMUM[stream], stream)
+            self.assertEqual(current['rows'], rows)
+
+    def test_health_mixed_utf8_and_legacy_punctuation(self):
+        rows = [(1, 'BAMS0001', 'Example’s शिक्षण', 'Pune', 'BAMS', 'Approved',
+                 '02-03-2026', 60000, 10000, 70000)]
+        raw = rows_html(rows).replace('’'.encode(), b'\x92')
+        current = m.parse_fra_report(raw, 1, 'BAMS')['rows']
+        self.assertEqual(current[0]['institution'], 'Example’s शिक्षण')
+        baseline = {'rows': [{**current[0], 'institution': "Example's शिक्षण"}], 'observed':'published module'}
+        self.assertEqual(m.compare_fra(baseline, current, 1, 'BAMS')[0]['status'], 'unchanged')
+        with self.assertRaises(UnicodeError):
+            m.parse_fra_report(raw.replace(b'\x92', b'\x81'), 1, 'BAMS')
+
+    def test_health_stream_scope_and_truncation_are_rejected(self):
+        rows = health_rows('BDS')
+        samples = [
+            rows_html(rows, '2025-26'), rows_html(rows[:6]),
+            rows_html(rows).replace(b'<td>BDS</td>', b'<td>MBBS</td>', 1),
+            rows_html(rows).replace(b'BDS0001', b'MBBS0001', 1),
+            rows_html(rows).replace(b'<td>Approved</td>', b'<td>Unclear status</td>', 1),
+        ]
+        for raw in samples:
+            with self.subTest(raw=raw[:50]), self.assertRaises(m.InvalidSource):
+                m.parse_fra_report(raw, m.HEALTH_MINIMUM['BDS'], 'BDS')
+
+    def test_health_review_drift_and_candidate_are_isolated(self):
+        responses = health_responses()
+        rows = health_rows('BDS')
+        changed = list(rows[0])
+        changed[7] += 500
+        changed[9] += 500
+        rows[0] = changed
+        interim = list(rows[1])
+        interim[5] = 'Interim Order of High Court'
+        rows[1] = interim
+        responses[m.FRA_HEALTH_SOURCES['BDS']] = rows_html(rows)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            old = output/'fra-health-mbbs-candidate.json'
+            old.write_text('stale')
+            report = m.review_health(output, responses.__getitem__, '2026-12-29')
+            bds = report['fra-health-bds']
+            self.assertEqual(bds['status'], 'drift-review')
+            self.assertEqual(bds['observedRows'], 23)
+            self.assertEqual(bds['removedCodes'], [interim[1]])
+            self.assertEqual(bds['excludedByStatus'][0]['code'], interim[1])
+            self.assertEqual(bds['changed'][0]['fields']['amount']['after'], changed[9])
+            candidate = json.loads((output/bds['candidateArtifact']).read_text())
+            self.assertEqual(candidate['programme'], 'BDS')
+            self.assertEqual(candidate['source'], m.FRA_HEALTH_SOURCES['BDS'])
+            self.assertEqual(len(candidate['rows']), 23)
+            self.assertNotIn(interim[1], [r['code'] for r in candidate['rows']])
+            self.assertFalse(old.exists())
+            self.assertTrue(all(report['fra-health-'+s.lower()]['status']=='unchanged' for s in ('MBBS','BAMS','BHMS')))
+            def blocked_bds(url):
+                if url == m.FRA_HEALTH_SOURCES['BDS']:
+                    raise TimeoutError()
+                return responses[url]
+            report2 = m.review_health(output, blocked_bds, '2026-12-29')
+            self.assertEqual(report2['fra-health-bds']['status'], 'unavailable')
+            self.assertFalse((output/bds['candidateArtifact']).exists())
+            self.assertEqual(report2['fra-health-mbbs']['status'], 'unchanged')
+
+    def test_health_damaged_names_preserve_only_exact_approved_apostrophe(self):
+        responses = health_responses()
+        rows = health_rows('BDS')
+        idx = next(i for i,r in enumerate(rows) if r[1]=='BDS0002')
+        adjusted = list(rows[idx])
+        adjusted[2] = adjusted[2].replace('&#x27;', '\ufffd')
+        rows[idx] = adjusted
+        responses[m.FRA_HEALTH_SOURCES['BDS']] = rows_html(rows)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            report = m.review_health(output, responses.__getitem__, '2026-12-29')
+            bds = report['fra-health-bds']
+            self.assertEqual(bds['status'], 'unchanged')
+            self.assertEqual(bds['sourceTextWarnings'][0]['code'], 'BDS0002')
+            self.assertNotIn('candidateArtifact', bds)
+            adjusted[2] = 'Unrelated\ufffd damaged institution'
+            responses[m.FRA_HEALTH_SOURCES['BDS']] = rows_html(rows)
+            bds = m.review_health(output, responses.__getitem__, '2026-12-29')['fra-health-bds']
+            self.assertEqual(bds['status'], 'drift-review')
+            self.assertEqual(bds['quarantinedCodes'], ['BDS0002'])
+            self.assertFalse(bds['sourceTextWarnings'])
+            self.assertNotIn('BDS0002',[r['code'] for r in json.loads((output/bds['candidateArtifact']).read_text())['rows']])
+
+    def test_health_invalid_baseline_fails_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            invalid = output/'health.mjs'
+            invalid.write_text("export const FRA_HEALTH_ROWS=Object.freeze([]);")
+            def unexpected(_):
+                self.fail('Invalid baseline must prevent source ingestion')
+            report = m.review_health(output, unexpected, '2026-12-29', invalid)
+            self.assertTrue(all(r['status']=='validation-failed' for r in report.values()))
+            self.assertFalse(list(output.glob('*candidate.json')))
+
+    def test_nlsiu_and_igrua_scope_and_actual_published_baselines(self):
+        nlsiu = m.nlsiu_amounts(NLSIU_PAGE.encode())
+        igrua = m.igrua_amounts(IGRUA_PAGE.encode())
+        self.assertEqual(nlsiu, m.NLSIU_BASELINE)
+        self.assertEqual(igrua, m.IGRUA_BASELINE)
+        root = Path(__file__).resolve().parents[1]
+        script = "import {NATIONAL_COST_RECORDS as data} from './institutions/national-fee-evidence-2027.mjs'; console.log(JSON.stringify(data.filter(row => ['national-nlsiu-law-27','national-igrua-pilot-26'].includes(row.id))));"
+        proc = subprocess.run(['node', '--input-type=module', '-e', script], cwd=root, capture_output=True, text=True, check=True)
+        rows = {r['id']: r for r in json.loads(proc.stdout)}
+        nls = rows['national-nlsiu-law-27']
+        self.assertEqual(nls['amount'], nlsiu['generalTotal'])
+        self.assertEqual(nls['components']['scStPublishedTotal'], nlsiu['scStTotal'])
+        self.assertEqual(nls['year'], '2027-28')
+        self.assertEqual(nls['period'], 'published combined fee incl. deposits')
+        self.assertEqual(nls['source'], m.NLSIU)
+        cpl = rows['national-igrua-pilot-26']
+        self.assertEqual(cpl['amount'], igrua['amount'])
+        self.assertEqual(cpl['components'], {k:v for k,v in igrua.items() if k!='amount'})
+        self.assertEqual(cpl['period'], 'full course')
+        self.assertEqual(cpl['source'], m.IGRUA)
+
+    def test_nlsiu_drift_and_fail_closed(self):
+        changed = m.nlsiu_amounts(NLSIU_PAGE.replace('5,38,000','5,48,000').encode())
+        result = m.compare_curated_html(changed, m.NLSIU_BASELINE, 'national-nlsiu-law-27', 'combined', '2027-28')
+        self.assertEqual(result['academicYear'], '2027-28')
+        self.assertEqual(result['status'], 'drift-review')
+        self.assertEqual(result['changed'], [{'field':'generalTotal','before':538000,'after':548000}])
+        invalid = [NLSIU_PAGE.replace('2027-28','2026-27'), NLSIU_PAGE.replace('5-Year','3-Year'),
+            NLSIU_PAGE.replace('including refundable deposits','excluding refundable deposits'),
+            NLSIU_PAGE.replace('5,32,000','6,32,000'), NLSIU_PAGE.replace('SC/ST','OBC'),
+            NLSIU_PAGE.replace('General Category:','General Category: Rs. 5,38,000/- General Category:'),
+            NLSIU_PAGE.replace('Financial Aid','Other'), NLSIU_PAGE.replace('subject to approval','approved'), '<html>blocked</html>']
+        for fixture in invalid:
+            with self.subTest(fixture=fixture), self.assertRaises(m.InvalidSource):
+                m.nlsiu_amounts(fixture.encode())
+        self.assertEqual(m.nlsiu_amounts(NLSIU_PAGE.replace('<body>','<body><script>Fee Structure | UG Programmes | AY 2027-28</script>').encode()), m.NLSIU_BASELINE)
+
+    def test_igrua_drift_and_fail_closed(self):
+        updated = IGRUA_PAGE.replace('55,00,000','56,00,000').replace('2.5 Lac','2.75 Lac')
+        result = m.compare_curated_html(m.igrua_amounts(updated.encode()), m.IGRUA_BASELINE, 'national-igrua-pilot-26', 'full course', 'rolling')
+        self.assertEqual(result['status'], 'drift-review')
+        self.assertEqual(result['observed']['approxUniformMaterials'], 275000)
+        self.assertEqual(result['observed']['amount'], 5600000)
+        invalid = [IGRUA_PAGE.replace('55,00,000','56,00,000',1), IGRUA_PAGE.replace('I/R and multi-engine endorsement','single-engine endorsement'),
+            IGRUA_PAGE.replace('per head per month','per year'), IGRUA_PAGE.replace('15,000/- per month','15,000/- per year'),
+            IGRUA_PAGE.replace('no GST is applicable','GST is applicable'), IGRUA_PAGE.replace('DGCA/ RTR Examination','Included examination'),
+            IGRUA_PAGE.replace('2.5 Lac','2.555 Lac'), IGRUA_PAGE.replace('Other Courses','Unclear boundary'), '<html>blocked</html>']
+        for fixture in invalid:
+            with self.subTest(fixture=fixture), self.assertRaises(m.InvalidSource):
+                m.igrua_amounts(fixture.encode())
+
+    @staticmethod
+    def nlu_page():
+        rows = [
+            ('Tuition', '20,000', '40,000', '1,59,500'),
+            ('Infrastructure Fees', '14,000', '14,000', '14,000'),
+            ('Development Fees', '6,000', '6,000', '6,000'),
+            ('Library Fees', '6,000', '6,000', '6,000'),
+            ('Sports and Extra-curricular', '4,000', '4,000', '4,000'),
+            ('Total Fee per Annum', '50,000', '70,000', '1,89,500'),
+            ('Hostel Fees per Annum (Fully Residential Programme)', '88,000', '88,000', '88,000'),
+            ('Caution Fees (Refundable)', '25,000', '25,000', '25,000'),
+            ('TOTAL', '1,63,000', '1,83,000', '3,02,500'),
+        ]
+        body = ''.join('<tr><td>'+label+'</td>'+''.join('<td>Rs. '+x+'</td>' for x in amounts)+'</tr>' for label,*amounts in rows)
+        return ('<html><h1>THE NATIONAL LAW UNIVERSITY OF MEGHALAYA</h1>'
+                '<h2>Per Annum Fee Structure (Indian Students)</h2>'
+                '<h3>Note: The revised fee structure for Domicile will be applicable to students admitted from the year 2026 onwards.</h3>'
+                '<table><tr><th></th><th colspan="2">Domicile</th><th>Non-Domicile</th></tr>'
+                '<tr><th></th><th>UG</th><th>PG</th><th>UG and PG</th></tr>'+body+'</table>'
+                '<h2>Per Annum Fee Structure (International Students)</h2><table>'
+                '<tr><td>Tuition</td><td>Rs. 1,59,500</td></tr></table></html>')
+
+    def test_nlu_meghalaya_fee_table_matches_six_published_records(self):
+        observed = m.nlu_meg_amounts(self.nlu_page().encode())
+        self.assertEqual(observed, m.NLU_MEG_BASELINE)
+        root = Path(__file__).resolve().parents[1]
+        script = "import {HARYANA_MEGHALAYA_ADMISSIONS as d} from './institutions/haryana-meghalaya-admissions-2027.mjs'; console.log(JSON.stringify(d.filter(r=>r.id.startsWith('nlu-meghalaya-'))));"
+        proc = subprocess.run(['node','--input-type=module','-e',script],cwd=root,capture_output=True,text=True,check=True)
+        rows=json.loads(proc.stdout)
+        self.assertEqual({r['id'] for r in rows},set(m.NLU_MEG_IDS))
+        self.assertEqual(len(rows),6)
+        for r in rows:
+            prefix = 'nonDomicile' if r['id'].endswith('-non-domicile') else 'domicile'
+            self.assertEqual(r['source'], m.NLU_MEG)
+            self.assertEqual(r['amount'], observed[prefix+'Academic'])
+            self.assertEqual(r['components'], dict(annualAcademicFee=observed[prefix+'Academic'],annualHostelFee=observed[prefix+'Hostel'],refundableCautionFee=observed[prefix+'Caution'],publishedTotalWithHostelAndCaution=observed[prefix+'CashTotal']))
+
+    def test_nlu_meghalaya_drift_and_fail_closed(self):
+        page=self.nlu_page()
+        changed=page.replace('Rs. 20,000','Rs. 21,000',1).replace('Rs. 50,000','Rs. 51,000',1).replace('Rs. 1,63,000','Rs. 1,64,000',1)
+        observed=m.nlu_meg_amounts(changed.encode())
+        self.assertEqual(observed['domicileAcademic'],51000)
+        self.assertEqual(m.compare_curated_html(observed,m.NLU_MEG_BASELINE,'nlu-meghalaya-ba-llb-domicile','UG','2026 onward')['status'],'drift-review')
+        for invalid in (page.replace('2026 onwards','2025 onwards'),page.replace('Indian Students','International Students',1),page.replace('UG and PG','PG only'),page.replace('Rs. 1,63,000','Rs. 1,64,000'),page.replace('Caution Fees (Refundable)','Caution Fees'),page.replace('Fully Residential Programme','Optional'),page.replace('Rs. 70,000','Rs. 71,000')):
+            with self.subTest(invalid=invalid[:150]):
+                with self.assertRaises(m.InvalidSource):m.nlu_meg_amounts(invalid.encode())
+
+    @staticmethod
+    def jecc_page():
+        return '''<html><h1>Eligibility Criteria for Government Quota</h1><p>KEAM 2027</p>
+          <h4>Fees to be paid(Per semester)</h4>
+          <h5>For CSE, AD, CY, ME, EEE, CE, MR &amp; EC BTech 2027 ADMISSIONS</h5>
+          <h5>At the time of admission</h5><table>
+          <tr><td>Tuition Fee</td><td>₹ 60,250</td></tr>
+          <tr><td>Fee for facilities and value added courses</td><td>₹ 5,000</td></tr>
+          <tr><td>Admission fee, PTA &amp; Smart card (One Time Fee)</td><td>₹ 2,750</td></tr>
+          <tr><td>Refundable Caution Deposit (One Time Fee)</td><td>₹ 10,000</td></tr>
+          <tr><td>Total</td><td>₹ 78,000</td></tr></table>
+          <h5>NRI FEE DETAILS (Separate admission route)</h5>
+          <h5>Lateral Entry 2027</h5><table><tr><td>Tuition Fee</td><td>₹ 55,250</td></tr></table></html>'''
+
+    @staticmethod
+    def makaut_page():
+        def tr(row):
+            return '<tr>'+''.join('<td>'+html.escape(str(x))+'</td>' for x in row)+'</tr>'
+        tables = []
+        for table in ('pg','btech','bsc','bca-bba'):
+            rows=[]
+            for group, odd, even, total, names in m.MAKAUT_GROUPS:
+                if group != table:
+                    continue
+                for id, name in names:
+                    semesters = 4 if table == 'pg' else 8
+                    tuition=(odd+even)*semesters//2
+                    lib, exam, development = 600, 1200, 1100 if table=='pg' else 2200
+                    lib_total, exam_total = lib*semesters, exam*semesters
+                    lab_total=total-(4000+tuition+lib_total+development+500+exam_total)
+                    lab = lab_total//2 if table == 'pg' else lab_total//4
+                    if table in ('pg','bsc'):
+                        values = [4000,odd,semesters,tuition,lab or ('' if table=='bsc' else 0),lab_total or ('' if table=='bsc' else 0),lib,lib_total,development,8000,500,exam,exam_total,odd+14800,total]
+                    elif table == 'btech':
+                        values = [4000,odd,even,semesters,tuition,lib,lib_total,development,8000,500,exam,exam_total,odd+14800,total]
+                    else:
+                        values = [4000,odd,semesters,tuition,lib,lib_total,development,8000,500,exam,exam_total,odd+14800,total]
+                    rows.append([name,*values])
+                    if table == 'btech':
+                        rows.append([name+' (TFW)',0,0,8,0,0,0,0,2200,8000,500,1200,9600,10200,12300])
+            tables.append('<table>'+tr(m.MAKAUT_HEADERS[table])+''.join(map(tr,rows))+'</table>')
+        hostel=['At the time of admission',500,100,9000,50,10000,600,20250],['For subsequent semesters','',100,9000,'','',600,9700]
+        return ('<html><h1>MAULANA ABUL KALAM AZAD UNIVERSITY OF TECHNOLOGY</h1><p>New Fee Structure from 2026 admission batch</p><p>In-House Course Fee</p>'+''.join(tables)+'<h2>Campus hostel fees</h2><table>'+tr(m.MAKAUT_HEADERS['hostel'])+''.join(map(tr,hostel))+'</table></html>')
+
+    def test_jecc_scope_reconciliation_and_drift(self):
+        page = self.jecc_page()
+        self.assertEqual(m.jecc_amounts(page.encode()), m.JECC_BASELINE)
+        changed=page.replace('60,250','61,250').replace('78,000','79,000')
+        observed=m.jecc_amounts(changed.encode())
+        self.assertEqual(observed['firstYearAcademic'],135250)
+        self.assertEqual(m.compare_curated_html(observed,m.JECC_BASELINE,m.JECC_IDS[0],'BTech','2027')['status'],'drift-review')
+        for invalid in (page.replace('2027','2026'),page.replace('Per semester','Per year'),page.replace('CE, MR','CE'),page.replace('Refundable Caution','Nonrefundable Caution'),page.replace('78,000','78,100'),page.replace('NRI FEE DETAILS','other fees')):
+            with self.subTest(invalid=invalid[:150]), self.assertRaises(m.InvalidSource):
+                m.jecc_amounts(invalid.encode())
+
+    def test_makaut_full_standard_course_coverage_drift_and_fail_closed(self):
+        page=self.makaut_page()
+        self.assertEqual(m.makaut_amounts(page.encode()), m.MAKAUT_BASELINE)
+        self.assertEqual(len(m.MAKAUT_BASELINE),41)
+        changed=page.replace('<td>9000</td>','<td>10000</td>').replace('<td>20250</td>','<td>21250</td>').replace('<td>9700</td>','<td>10700</td>')
+        report=m.compare_makaut(m.makaut_amounts(changed.encode()))
+        self.assertEqual(report['status'],'drift-review')
+        self.assertEqual(len(report['changed']),82) # admission cash and annual recurring
+        for invalid in (page.replace('2026','2025'),page.replace('Tuition Fee per Sem','Tuition Fee per Year',1),page.replace('Campus hostel fees','University dining'),page.replace('For subsequent semesters','At the time of admission'),page.replace('9700','9800'),page.replace('M.Sc in Chemistry','Unknown programme'),page.replace('M.Sc. in Bioinformatics','M.Sc in Chemistry'), page.replace('94800','99900',1)):
+            with self.subTest(invalid=invalid[:150]), self.assertRaises(m.InvalidSource):
+                m.makaut_amounts(invalid.encode())
+
+    def test_jecc_makaut_observations_match_published_data(self):
+        root=Path(__file__).resolve().parents[1]
+        script="import {KERALA_BIHAR_BENGAL_ADMISSIONS as d} from './institutions/kerala-bihar-bengal-admissions-2027.mjs'; console.log(JSON.stringify(d.filter(r=>r.id.startsWith('jecc-')||r.id.startsWith('makaut-'))));"
+        rows=json.loads(subprocess.run(['node','--input-type=module','-e',script],cwd=root,capture_output=True,text=True,check=True).stdout)
+        self.assertEqual({r['id'] for r in rows},set(m.JECC_IDS)|set(m.MAKAUT_BASELINE))
+        for r in rows:
+            if r['id'] in m.JECC_IDS:
+                self.assertEqual(r['source'],m.JECC)
+                self.assertEqual(r['amount'],m.JECC_BASELINE['firstYearAcademic'])
+                self.assertEqual(r['components'],{k:v for k,v in m.JECC_BASELINE.items() if k!='firstYearAcademic'})
+            else:
+                self.assertEqual(r['source'],m.MAKAUT)
+                self.assertEqual(r['components'],m.MAKAUT_BASELINE[r['id']])
+                self.assertEqual(r['amount'],r['components']['oddSemesterTuition']+r['components']['evenSemesterTuition'])
+
+    def test_fixed_registry_rejects_other_url_before_network(self):
+        with self.assertRaises(m.InvalidSource):
+            m.fetch_source('https://example.org/foo')
+
+
+if __name__ == '__main__':
+    unittest.main()
+
+
+

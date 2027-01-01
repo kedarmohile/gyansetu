@@ -1,0 +1,33 @@
+name: Public evidence maintenance report
+on:
+  pull_request:
+    paths: ['institutions/**', 'journeys/**', 'scripts/evidence-coverage.mjs', 'tests/evidence-coverage.test.mjs', '.github/workflows/evidence-coverage.yml']
+  push:
+    branches: [main]
+    paths: ['institutions/**', 'journeys/**', 'scripts/evidence-coverage.mjs', 'tests/evidence-coverage.test.mjs', '.github/workflows/evidence-coverage.yml']
+  schedule:
+    - cron: '41 2 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/evidence-coverage.test.mjs
+      - run: node scripts/evidence-coverage.mjs > evidence-coverage.json
+      - name: Publish actionable summary
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; const x=JSON.parse(fs.readFileSync("evidence-coverage.json")); console.log("### Evidence inventory ("+x.referenceCycle+")\n\n| Dataset | Rows | Sources | Prior cycle | Missing source | Undated review |\n| --- | ---: | ---: | ---: | ---: | ---: |");for(const [k,v] of Object.entries(x.datasets))console.log("| "+k+" | "+v.records+" | "+v.sourceCount+" | "+(v.cycle["prior-cycle"]||0)+" | "+v.sourceMissing+" | "+(v.review["not-dated"]||0)+" |");console.log("\n"+x.notes.join("\n\n"));' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evidence-coverage
+          path: evidence-coverage.json
+          retention-days: 14

@@ -1,0 +1,47 @@
+// Official 2026–27 cohort observations, reviewed 2026-12-31.
+// Academic amounts deliberately exclude refundable deposits and living expenses.
+// These are not next-intake quotations or guaranteed admission offers.
+const islands='Andaman and Nicobar Islands';
+const daman='Dadra and Nagar Haveli and Daman and Diu';
+const ccap='https://collegeadmission.andamannicobar.gov.in/';
+const dbBrochure=ccap+'PHOTOS/Announcement/DBRAIT17.pdf';
+const dbNotice=ccap+'PHOTOS/Announcement/GPDP75.pdf';
+const dbLocal='Andaman & Nicobar admission category and residency/schooling rules apply: see brochure page 3. Check the next notice, local eligibility and counselling before payment. Hostel, mess, external examinations, materials and island travel are separate. The brochure lists a tuition-only waiver for an eligible limited supernumerary intake, subject to the published income and selection rules; never subtract it without an award.';
+const history='2026–27 historical schedule; confirm next intake';
+const prior=(exam,min,qualifier)=>({exam,min,priorCycle:true,qualifier});
+function dbRows(group,programmes){
+ const degree=group==='btech',hotel=group==='hotel';
+ const first=degree?6650:3460,second=degree?5000:2060,refund=degree?500:200,annualTuition=degree?4000:1600;
+ const components={firstSemesterAcademic:first,secondSemesterAcademic:second,annualTuition,firstYearAcademicCash:first+second,firstYearNonrefundableAcademic:first+second-refund,refundableInstitute:refund};
+ const requirements=degree?[prior('pcm',45,'2026 general qualifying aggregate in Physics, Mathematics and Chemistry; alternative approved third subjects possible')]:hotel?[prior('board',35,'2026 Class 12 qualifying exam aggregate only')]:[];
+ const note=degree?'4-year programme. General admission threshold 45% in Physics, Mathematics and one of Chemistry, Biotechnology, CS or Biology. The admission notice gives ST 40% and the brochure mentions SC/ST; confirm applicable category rules directly.':
+ hotel?'3-year diploma. Historical notice requires Class 12 pass with 35% qualifying marks. Confirm any hotel practical, uniform and equipment charges.':
+ '3-year diploma. Historical notice permits Class 10 with at least 35% in Mathematics and Science, or Class 12 with at least 45% in Mathematics, Physics and Chemistry. The filter cannot safely compare both distinct qualifications; check exact subject marks. Lateral entry has separate requirements.';
+ return programmes.map(([slug,program,streams])=>({id:'dbrait-2026-'+slug,institution:'Dr. B. R. Ambedkar Institute of Technology, Sri Vijaya Puram',state:islands,country:'India',program,streams,year:history,route:'2026 common college admission portal / island admission rules; no selection cutoff inferred',requirements,source:dbBrochure+'#page='+(degree?7:9),amount:components.firstYearNonrefundableAcademic,kind:'First-year nonrefundable academic fees (2026–27 cohort; hostel and deposit separate)',components,additionalSources:[{url:dbNotice,label:'Official admission notice: courses and eligibility'},{url:dbBrochure+'#page=3',label:'Island admission categories and TFW information'},{url:ccap,label:'Common college admission portal'},{url:dbBrochure+'#page=35',label:'Published hostel admission rules'}],note:note+' First-year academic cash ₹'+(first+second).toLocaleString('en-IN')+' includes refundable caution ₹'+refund.toLocaleString('en-IN')+'. '+dbLocal}));
+}
+const mgBrochure='https://mggcm.and.nic.in/download/prospectus-08052026.pdf';
+const mgPage='https://mggcm.and.nic.in/ProspectusForms.html';
+const mgRows=[
+ ['ba-english','B.A. English (Honours)',['arts']],['ba-history','B.A. History (Honours)',['arts']],['ba-economics','B.A. Economics (Honours)',['arts','business']],['ba-political-science','B.A. Political Science (Honours)',['arts']],['bsc-geography','B.Sc. Geography (Honours)',['sciences']],['bcom','B.Com. Commerce (Honours)',['business']],['bcom-cooperative','B.Com. Cooperative Management (Honours)',['business']]
+].map(([slug,program,streams])=>{
+ const geo=slug==='bsc-geography',scienceFee=geo?96:0,universityAdmission=890,annualAdmission=15,annualSports=6,tuitionBoys=180,tuitionGirls=96,refundableInstitute=50;
+ const boys=universityAdmission+annualAdmission+annualSports+tuitionBoys+scienceFee,girls=universityAdmission+annualAdmission+annualSports+tuitionGirls+scienceFee;
+ return {id:'mggcm-2026-'+slug,institution:'Mahatma Gandhi Government College, Mayabunder',state:islands,country:'India',program,streams,year:history,route:'2026 university central admission / qualifying marks or notified entrance route; verify next CCAP round',requirements:[],
+ source:mgBrochure+'#page=20',amount:boys,kind:'Conservative first-year nonrefundable academic subtotal (published boys’ tuition; girls’ alternative separately shown)',components:{oneTimeUniversityFees:universityAdmission,annualAdmission,annualSports,annualTuitionBoys:tuitionBoys,annualTuitionGirls:tuitionGirls,...(geo?{annualGeographyScienceFee:scienceFee}:{}),firstYearNonrefundableAcademicBoys:boys,firstYearNonrefundableAcademicGirls:girls,refundableInstitute,publishedHostelSecurity:500,hostelRoomRentPerTerm:60,hostelMessAdvance:2000},
+ additionalSources:[{url:mgBrochure+'#page=8',label:'2026 programme list and admission criteria'},{url:mgBrochure+'#page=9',label:'Academic requirements and reservation rules'},{url:mgPage,label:'College prospectus and application instructions'},{url:ccap,label:'Common college admission portal'}],
+ note:'Four-year honours programme. The 2026 PDF sets general minimum 45% Class 12 aggregate, with category relaxations and relevant subjects. The college web page also states an island ST pass rule and an older affiliation; confirm exact category requirements rather than applying an automatic score verdict.'+(slug.startsWith('bcom')?' The college web page requires Commerce or Accountancy at Class 12 for these commerce degrees.':'')+' Academic subtotal computed from individual items; published aggregate includes hostel security and mixes charge categories. The refundable college caution ₹50 is excluded; hostel security ₹500 is repeated under hosteller-only charges, so do not add twice. Hostel term rent and mess advance are not annual totals. No assurance of hostel availability. Confirm complete payable bill, books, food and travel. No 2027 fee or merit cutoff inferred.'};
+});
+const niftFees='https://www.nift.ac.in/sites/default/files/inline-files/Admission-Prospectus-2026.pdf#page=162';
+const niftSeats='https://www.nift.ac.in/sites/default/files/2026-08/Admission-Seat-Matrix-2026.pdf';
+const niftAdmission='https://www.nift.ac.in/admissions';
+const niftRows=[
+ ['bdes-fashion','B.Des. Fashion Design',['architecture'],false],['bdes-textile','B.Des. Textile Design',['architecture'],false],['mfm','Master of Fashion Management (MFM)',['business','research'],true]
+].map(([slug,program,streams,pg])=>({id:'nift-daman-2026-'+slug,institution:'National Institute of Fashion Technology, Daman',state:daman,country:'India',program,streams,year:history,route:'2026 NIFT entrance examination and campus-wise counselling; regular non-NRI cohort',requirements:[],source:niftFees,amount:329100,kind:'Standard first-year nonrefundable academic fees including one-time registration (2026 non-NRI cohort)',components:{annualTuition:300000,annualLibrary:10000,annualMediclaimAndDevelopment:4900,annualExam:4900,oneTimeRegistration:9300,refundableInstitute:12600,firstSemesterAcademic:191700,secondSemesterAcademic:150000,firstYearAcademicCash:341700,firstYearNonrefundableAcademic:329100},
+ additionalSources:[{url:niftSeats,label:'Official 2026 campus and course seat matrix'},{url:niftAdmission,label:'Official NIFT admission updates'},{url:'https://www.nift.ac.in/daman/contact-us',label:'Official Daman campus contact'}],
+ note:(pg?'Two-year masters; qualifying undergraduate degree / applicable diploma and NIFT postgraduate selection.':'Four-year degree; recognized Class 12 or equivalent and NIFT undergraduate selection.')+' Published regular non-NRI first-year academic cash ₹341,700, including refundable security ₹12,600; nonrefundable academic total ₹329,100. Later semesters have separate listed increases and alumni fee (PG third semester; UG final year). Hostel, mess, admissions-test charges, travel, textiles, patternmaking tools, equipment, devices and supplies are separate. Ask Daman campus for actual living and project costs and confirm the intended course is in the new seat matrix. Historical 2026 seat matrix is not a 2027 offer or rank cutoff.'}));
+export const ISLANDS_DAMAN_ADMISSIONS=Object.freeze([
+ ...dbRows('btech',[['btech-civil','B.Tech Civil Engineering',['engineering']],['btech-cse','B.Tech Computer Science and Engineering',['engineering']],['btech-ece','B.Tech Electronics and Communication Engineering',['engineering']]]),
+ ...dbRows('diploma',[['diploma-civil','Diploma Civil Engineering',['engineering','skills']],['diploma-electrical','Diploma Electrical Engineering',['engineering','skills']],['diploma-mechanical','Diploma Mechanical Engineering',['engineering','skills']],['diploma-computer','Diploma Computer Engineering',['engineering','skills']],['diploma-it','Diploma Information Technology',['engineering','skills']],['diploma-ece','Diploma Electronics and Communication Engineering',['engineering','skills']]]),
+ ...dbRows('hotel',[['diploma-hotel','Diploma Hotel Management and Catering Technology',['hospitality','skills']]]),
+ ...mgRows,...niftRows
+]);
