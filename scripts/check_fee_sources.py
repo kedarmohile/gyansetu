@@ -889,9 +889,25 @@ def pau_table_rows(pages):
             pattern = r'^ *' + label + r'[ \t]*((?:[0-9][0-9,]*[ \t]+)*[0-9][0-9,]*)[ \t]*$'
             matches = re.findall(pattern, page, flags=re.M | re.I)
             if len(matches) != 1:
-                # Some PDFs wrap the first-semester label before the amounts.
-                if key == 'firstSemesterCash':
-                    matches = re.findall(r'^ *Total\s+Fee[ \t]*\n[ \t]*\(1\s*st\s+Semester\)[ \t]+([0-9, \t]+)$', page, flags=re.M | re.I)
+                # The dated full prospectus centres values on their own line
+                # between the two wrapped label lines. Permit only one numeric
+                # line next to the exact labels; never collect a nearby row.
+                if key in ('firstSemesterCash', 'subsequentSemesterCash'):
+                    parts = (r'Total[ \t]+Fee', r'\(1st[ \t]+Semester\)') if key == 'firstSemesterCash' else (r'Total[ \t]+for[ \t]+each(?:[ \t]+subsequent)?', r'(?:subsequent[ \t]+)?semester')
+                    lines = page.splitlines()
+                    starts = [i for i, line in enumerate(lines) if re.fullmatch(parts[0], line.strip(), re.I)]
+                    if len(starts) == 1:
+                        j = starts[0]
+                        # Exact two-part label, with one intervening or immediately
+                        # following numeric line. Blank lines are insignificant.
+                        following = [line.strip() for line in lines[j+1:j+5] if line.strip()]
+                        number_line = r'(?:[0-9][0-9,]*[ \t]+)*[0-9][0-9,]*'
+                        if len(following) >= 2:
+                            a, b = following[:2]
+                            if re.fullmatch(number_line, a) and re.fullmatch(parts[1], b, re.I):
+                                matches = [a]
+                            elif re.fullmatch(parts[1], a, re.I) and re.fullmatch(number_line, b):
+                                matches = [b]
                 if len(matches) != 1:
                     raise InvalidSource(f'PAU page {idx} fee row missing or ambiguous: ' + key)
             values = tuple(parse_number(n) for n in matches[0].split())
@@ -924,7 +940,7 @@ def compare_pau(observed):
             'baselineRows': sum(len(x[2]) for x in PAU_TABLES),
             'observedRows': sum(len(x['semesterTuition']) for x in observed.values()),
             'publishedObservationsCovered': 20, 'changed': changed, 'observed': observed,
-            'scope': '2026-27 PAU fee PDF pages 1–5; compares complete ordered monetary rows, including columns not published by GyanSetu. Changed tables require human verification of programme labels and scope; no automatic fee or eligibility update.'}
+            'scope': '2026-27 PAU official prospectus pp. 63–67; linked table pages 1–5 separately reviewed; compares complete ordered monetary rows, including columns not published by GyanSetu. Changed tables require human verification of programme labels and scope; no automatic fee or eligibility update.'}
 
 
 def compare_curated_html(observed, baseline, published_id, scope, year):
@@ -1034,26 +1050,21 @@ def run(output, getter=fetch_source):
     except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
         makaut['status'], makaut['reason'] = safe_error(exc)
     report['sources']['makaut-in-house-2026-onward'] = makaut
-    pau = {'source': PAU, 'corroboratingSource': PAU_PROSPECTUS, 'baseline': 'institutions/agricultural-admissions-2027.mjs', 'academicYear': '2026-27'}
+    # The rolling fee link contains scanned pages; it cannot be silently
+    # substituted for a verified numeric table. The dated official prospectus
+    # is independently monitored as the 2026–27 baseline, while failure to
+    # parse the linked document remains a separately visible manual review.
+    pau = {'source': PAU_PROSPECTUS, 'linkedSource': PAU, 'baseline': 'institutions/agricultural-admissions-2027.mjs', 'academicYear': '2026-27'}
     try:
-        pages = pau_pdf_pages(getter(PAU))
-        print('PAU_PRIMARY_DIAG', repr(pages[0][:750]))
-        pau.update(compare_pau(pau_table_rows(pages)))
+        pau.update(compare_pau(pau_table_rows(pau_pdf_pages(getter(PAU_PROSPECTUS), 63))))
     except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
         pau['status'], pau['reason'] = safe_error(exc)
-        # The dated full prospectus is an independent corroboration, never a
-        # substitute for a broken or changed rolling fee-document endpoint.
-        try:
-            pages = pau_pdf_pages(getter(PAU_PROSPECTUS), 63)
-            for i, page in enumerate(pages):
-                for line in page.splitlines():
-                    if re.search(r'total|semester|security|admission fee|tuition fee', line, re.I):
-                        print('PAU_FALLBACK_DIAG', i+63, repr(line[:300]))
-            corroborating = compare_pau(pau_table_rows(pages))
-            pau['corroboratingStatus'] = corroborating['status']
-            pau['corroboratingChanged'] = corroborating['changed']
-        except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as fallback:
-            pau['corroboratingStatus'], pau['corroboratingReason'] = safe_error(fallback)
+    try:
+        linked = compare_pau(pau_table_rows(pau_pdf_pages(getter(PAU))))
+        pau['linkedStatus'] = linked['status']
+        pau['linkedChanged'] = linked['changed']
+    except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        pau['linkedStatus'], pau['linkedReason'] = safe_error(exc)
     report['sources']['pau-fee-tables-2026-27'] = pau
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     lines = ['### Official fee source drift (read-only)', '', '| Source | Result | Baseline rows | Observed rows |', '|---|---|---:|---:|']
@@ -1064,6 +1075,8 @@ def run(output, getter=fetch_source):
             lines.append(f"\n{id}: {result['reason']}")
         if result.get('corroboratingReason'):
             lines.append(f"\n{id} optional corroborating source: {result['corroboratingReason']}. Linked fee document remains the authoritative check.")
+        if result.get('linkedStatus'):
+            lines.append(f"\n{id} rolling fee document separate check: {result['linkedStatus']}; {result.get('linkedReason', 'see report for drift')}. Manual review required if not unchanged; dated prospectus result does not certify the rolling document.")
         if result.get('sourceTextWarnings'):
             lines.append(f"\n{id}: {len(result['sourceTextWarnings'])} source name encoding warning(s); preserved exact published names. See report.")
     fra = report['sources']['fra-engineering']

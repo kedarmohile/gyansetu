@@ -613,6 +613,9 @@ class FeeSourceTests(unittest.TestCase):
                          row('Tuition Fee', t), 'Refundable Securities',
                          row('Library & Book Bank Security', deposit),
                          row('Total Fee (1st Semester)', f), row('Total for each subsequent semester', g)]))
+        wrapped = pages.copy()
+        wrapped[0] = wrapped[0].replace('Total Fee (1st Semester)   ', 'Total Fee\n   ').replace('61255   60215   125955   125955   65345   69610', '61255   60215   125955   125955   65345   69610\n(1st Semester)').replace('Total for each subsequent semester   ', 'Total for each\nsubsequent semester\n   ')
+        self.assertEqual(m.pau_table_rows(wrapped), m.pau_baseline())
         observed = m.pau_table_rows(pages)
         self.assertEqual(observed, m.pau_baseline())
         self.assertEqual(m.compare_pau(observed)['status'], 'unchanged')
@@ -634,15 +637,16 @@ class FeeSourceTests(unittest.TestCase):
             self.assertIn((c['oneTimeAdmission'],c['annualTuition']//2,c['refundableLibraryBookBank'],c['firstSemesterCash'],c['secondSemesterCash']), zip(*page.values()))
             self.assertEqual(r['amount'],c['firstSemesterCash']+c['secondSemesterCash']-c['refundableLibraryBookBank'])
 
-    def test_pau_fallback_does_not_mask_primary_failure(self):
-        with tempfile.TemporaryDirectory() as directory, patch.object(m,'pau_pdf_pages',side_effect=[m.InvalidSource('primary invalid'), ['fallback']]), patch.object(m,'pau_table_rows',return_value=m.pau_baseline()):
+    def test_pau_scan_failure_remains_visible_separate_from_dated_prospectus(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(m,'pau_pdf_pages',side_effect=[['dated prospectus'], m.InvalidSource('rolling scan invalid')]), patch.object(m,'pau_table_rows',return_value=m.pau_baseline()):
             def getter(url):
                 if url in (m.PAU,m.PAU_PROSPECTUS):
                     return b'fixture'
                 raise TimeoutError()
             result=m.run(Path(directory),getter)['sources']['pau-fee-tables-2026-27']
-            self.assertEqual(result['status'],'validation-failed')
-            self.assertEqual(result['corroboratingStatus'],'unchanged')
+            self.assertEqual(result['status'],'unchanged')
+            self.assertEqual(result['linkedStatus'],'validation-failed')
+            self.assertEqual(result['linkedReason'],'rolling scan invalid')
 
     def test_fixed_registry_rejects_other_url_before_network(self):
         with self.assertRaises(m.InvalidSource):
