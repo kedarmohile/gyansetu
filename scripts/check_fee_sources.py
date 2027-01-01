@@ -1036,13 +1036,20 @@ def run(output, getter=fetch_source):
     report['sources']['makaut-in-house-2026-onward'] = makaut
     pau = {'source': PAU, 'corroboratingSource': PAU_PROSPECTUS, 'baseline': 'institutions/agricultural-admissions-2027.mjs', 'academicYear': '2026-27'}
     try:
-        pau.update(compare_pau(pau_table_rows(pau_pdf_pages(getter(PAU)))))
+        pages = pau_pdf_pages(getter(PAU))
+        print('PAU_PRIMARY_DIAG', repr(pages[0][:750]))
+        pau.update(compare_pau(pau_table_rows(pages)))
     except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
         pau['status'], pau['reason'] = safe_error(exc)
         # The dated full prospectus is an independent corroboration, never a
         # substitute for a broken or changed rolling fee-document endpoint.
         try:
-            corroborating = compare_pau(pau_table_rows(pau_pdf_pages(getter(PAU_PROSPECTUS), 63)))
+            pages = pau_pdf_pages(getter(PAU_PROSPECTUS), 63)
+            for i, page in enumerate(pages):
+                for line in page.splitlines():
+                    if re.search(r'total|semester|security|admission fee|tuition fee', line, re.I):
+                        print('PAU_FALLBACK_DIAG', i+63, repr(line[:300]))
+            corroborating = compare_pau(pau_table_rows(pages))
             pau['corroboratingStatus'] = corroborating['status']
             pau['corroboratingChanged'] = corroborating['changed']
         except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as fallback:
