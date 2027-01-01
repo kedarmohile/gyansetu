@@ -16,7 +16,7 @@ test('all additional examples are rooted in official sources and translated',()=
    assert.ok(['scheme','outcome'].includes(r.kind));
    const url=new URL(r.url);
    assert.equal(url.protocol,'https:');
-   assert.ok(['icaiplacements.icai.org','www.icmai.in','seedfund.startupindia.gov.in','www.msmedi.dcmsme.gov.in','pmkisan.gov.in','csn.mahapolice.gov.in','www.mahadbt.maharashtra.gov.in','mahadbt.maharashtra.gov.in','bursary.dhe.goa.gov.in','negd.gov.in','dsel.education.gov.in','tribal.nic.in','www.upsc.gov.in','dte.maharashtra.gov.in','www.online-inspire.gov.in','www.barti.in','ssc.gov.in','www.ibps.in','data.tourism.gov.in','nats.education.gov.in','www.msde.gov.in','dgt.gov.in','indiannursingcouncil.org','coa.gov.in','icai-call-sahayata.icai.org','www.allindiabarexamination.com','ctet.nic.in','vci.dahd.gov.in','sdmis.nios.ac.in','www.nisd.gov.in','udyamregistration.gov.in','www.startupindia.gov.in','www.fssai.gov.in','www.pib.gov.in','www.tourism.gov.in','content.dgft.gov.in','www.manage.gov.in','www.nitiforstates.gov.in','soilhealth.dac.gov.in','www.nddb.coop','www.dgshipping.gov.in','www.nielit.gov.in','www.skillindiadigital.gov.in','ncs.gov.in','www.swayam.gov.in','www.nimindia.net','www.dgca.gov.in','www.ugc.gov.in','www.kys.udiseplus.gov.in','www.rrbcdg.gov.in','www.mahapolice.gov.in','acad.iitb.ac.in','iima.ac.in','www.nqr.gov.in','mahafyjcadmissions.in','www.education.gov.in','josaa.nic.in','nta.gov.in','fe2026.mahacet.org','www.nmc.org.in','www.pariksha.dgca.gov.in','aiimsnagpur.edu.in','www.isro.gov.in','www.barc.gov.in','www.powergrid.in','www.indiapost.gov.in','www.aai.aero','cdnbbsr.s3waas.gov.in','www.imu.edu.in','www.delhihighcourt.nic.in','circ.icar.gov.in','nrcb.org.in','nchm.gov.in','www.ngmaindia.gov.in','ncr.indianrailways.gov.in','www.aaiclas.aero','intern.meity.gov.in','www.dpiit.gov.in','necouncil.gov.in','cdn.s3waas.gov.in','www.iimb.ac.in','igrua.gov.in','niftem.ac.in','mpsc.gov.in','ielts.org','www.mba.com','diksha.gov.in','gate2027.iitm.ac.in','jeeadv.ac.in','nift.ac.in','clat2027.consortiumofnlus.ac.in','goglobal.ets.org','www.in.ets.org','students-residents.aamc.org','www.nta.ac.in','maharashtra.gov.in','www.ignou.ac.in','cabincrewcareers.airindia.com','www.icai.org','www.labour.gov.in'].includes(url.hostname));
+   assert.ok(['icaiplacements.icai.org','www.icmai.in','seedfund.startupindia.gov.in','www.msmedi.dcmsme.gov.in','pmkisan.gov.in','csn.mahapolice.gov.in','www.mahadbt.maharashtra.gov.in','mahadbt.maharashtra.gov.in','bursary.dhe.goa.gov.in','negd.gov.in','dsel.education.gov.in','tribal.nic.in','www.upsc.gov.in','dte.maharashtra.gov.in','www.online-inspire.gov.in','www.barti.in','ssc.gov.in','www.ibps.in','data.tourism.gov.in','nats.education.gov.in','www.msde.gov.in','dgt.gov.in','indiannursingcouncil.org','coa.gov.in','icai-call-sahayata.icai.org','www.allindiabarexamination.com','ctet.nic.in','vci.dahd.gov.in','sdmis.nios.ac.in','www.nisd.gov.in','udyamregistration.gov.in','www.startupindia.gov.in','www.fssai.gov.in','www.pib.gov.in','www.tourism.gov.in','content.dgft.gov.in','www.manage.gov.in','www.nitiforstates.gov.in','soilhealth.dac.gov.in','www.nddb.coop','www.dgshipping.gov.in','www.nielit.gov.in','www.skillindiadigital.gov.in','ncs.gov.in','www.swayam.gov.in','www.nimindia.net','www.dgca.gov.in','www.ugc.gov.in','www.kys.udiseplus.gov.in','www.rrbcdg.gov.in','www.mahapolice.gov.in','acad.iitb.ac.in','iima.ac.in','www.nqr.gov.in','mahafyjcadmissions.in','www.education.gov.in','josaa.nic.in','nta.gov.in','fe2026.mahacet.org','www.nmc.org.in','www.pariksha.dgca.gov.in','aiimsnagpur.edu.in','www.isro.gov.in','www.barc.gov.in','www.powergrid.in','www.indiapost.gov.in','www.aai.aero','cdnbbsr.s3waas.gov.in','www.imu.edu.in','www.delhihighcourt.nic.in','circ.icar.gov.in','nrcb.org.in','nchm.gov.in','www.ngmaindia.gov.in','ncr.indianrailways.gov.in','www.aaiclas.aero','intern.meity.gov.in','www.dpiit.gov.in','necouncil.gov.in','cdn.s3waas.gov.in','www.iimb.ac.in','igrua.gov.in','niftem.ac.in','mpsc.gov.in','ielts.org','www.mba.com','diksha.gov.in','gate2027.iitm.ac.in','jeeadv.ac.in','nift.ac.in','clat2027.consortiumofnlus.ac.in','goglobal.ets.org','www.in.ets.org','students-residents.aamc.org','www.nta.ac.in','maharashtra.gov.in','www.ignou.ac.in','cabincrewcareers.airindia.com','www.icai.org','www.labour.gov.in','www.indiannursingcouncil.org','www.aiimsexams.ac.in'].includes(url.hostname));
    for(const lang of ['en','mr','hi']){assert.ok(r.title[lang].length>10);assert.ok(r.body[lang].length>100);}
    const idx=r.stage??(r.kind==='scheme'?2:4);
    const phase=addCareerEvidenceToPhase(id,idx,PHASE_ACTIONS[id][idx]);
@@ -268,4 +268,25 @@ test('practical fees and resources are scoped, multilingual, and attached once t
  assert.match(P.police[0].body.en,/2024–25.*not a current fee quote/);
  assert.match(P.events[0].body.en,/₹8,200.*excluding examination fees.*internship/);
  assert.match(P['cabin-crew'][0].body.en,/live vacancy.*before purchasing/);
+});
+
+test('January 2027 opportunities and practical expenses are scoped and integrated',async()=>{
+ const {CAREER_JAN_OPPORTUNITIES_2027:R}=await import('../journeys/career-jan-opportunities-2027.mjs');
+ assert.equal(Object.keys(R).length,12);
+ assert.equal(Object.values(R).flat().length,13);
+ assert.equal(new Set(Object.values(R).flat().map(r=>r.title.en)).size,10);
+ for(const [id,rs] of Object.entries(R))for(const r of rs){
+   assert.ok(E[id].some(x=>x.body.en===r.body.en),id);
+   const stage=addCareerEvidenceToPhase(id,r.stage,PHASE_ACTIONS[id][r.stage]);
+   assert.equal(stage.links.filter(x=>x.url===r.url).length,1,id);
+   assert.ok(stage.steps.some(x=>x.en===r.body.en),id);
+   assert.ok(['en','mr','hi'].every(lang=>r.body[lang].length>220),id);
+ }
+ assert.match(R.upsc[0].body.en,/13 January.*2 February.*23 May.*20 August.*Dates can change/);
+ assert.match(R.defence[0].body.en,/deadline already past.*12 May.*1 June.*19 September/);
+ assert.match(R.bank[0].body.en,/30 January 2027.*existing cycle/);
+ assert.match(R.nurse[1].body.en,/not a practice licence/);
+ assert.match(R.teacher[0].body.en,/₹1,000.*₹1,200.*₹500.*₹600.*prior cycle/);
+ assert.match(R['merchant-navy'][0].body.en,/₹2,75,000.*₹8,25,000 before unlisted extras/);
+ assert.match(R.cuet[0].body.en,/2026 rule is not a 2027 guarantee/);
 });
