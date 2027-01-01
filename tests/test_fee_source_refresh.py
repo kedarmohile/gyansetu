@@ -615,6 +615,7 @@ class FeeSourceTests(unittest.TestCase):
                          row('Total Fee (1st Semester)', f), row('Total for each subsequent semester', g)]))
         wrapped = pages.copy()
         wrapped[0] = wrapped[0].replace('Total Fee (1st Semester)   ', 'Total Fee\n   ').replace('61255   60215   125955   125955   65345   69610', '61255   60215   125955   125955   65345   69610\n(1st Semester)').replace('Total for each subsequent semester   ', 'Total for each\nsubsequent semester\n   ')
+        wrapped[4] = wrapped[4].replace('Total for each subsequent semester   ', 'Total for each\nsubsequent\n   ').replace('23065   38385   38385   20345   20345   31175   35440', '23065   38385   38385   20345   20345   31175   35440\nsemester')
         self.assertEqual(m.pau_table_rows(wrapped), m.pau_baseline())
         observed = m.pau_table_rows(pages)
         self.assertEqual(observed, m.pau_baseline())
