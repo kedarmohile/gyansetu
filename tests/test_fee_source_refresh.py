@@ -203,7 +203,7 @@ class FeeSourceTests(unittest.TestCase):
             def blocked(_):
                 raise TimeoutError()
             report = m.run(path, blocked)
-            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 45)
+            self.assertEqual([x['status'] for x in report['sources'].values()], ['unavailable'] * 46)
             self.assertFalse((path / 'fra-candidate.json').exists())
             self.assertTrue((path / 'report.json').exists())
 
@@ -660,6 +660,17 @@ class FeeSourceTests(unittest.TestCase):
             self.assertEqual(result['status'],'unchanged')
             self.assertEqual(result['linkedStatus'],'validation-failed')
             self.assertEqual(result['linkedReason'],'rolling scan invalid')
+
+    def test_pau_rolling_hash_is_not_a_numeric_fee_claim(self):
+        raw=b'%PDF-1.4\nfixture only\n%%EOF'
+        with patch.object(m,'PAU_ROLLING_SHA256',hashlib.sha256(raw).hexdigest()):
+            same=m.compare_pau_rolling_document(raw)
+            self.assertEqual(same['status'],'unchanged')
+            self.assertEqual(same['numericValidation'],'not-established-by-document-hash')
+            self.assertNotIn('observedRows',same)
+            self.assertEqual(m.compare_pau_rolling_document(raw.replace(b'fixture',b'changed'))['status'],'drift-review')
+        with self.assertRaises(m.InvalidSource):
+            m.compare_pau_rolling_document(b'<html>provider unavailable</html>')
 
     def test_ramaiah_modal_amounts_links_and_published_rows(self):
         from html import escape
