@@ -7,6 +7,9 @@ const kjuProgrammeSource="https://kristujayanti.edu.in/programmes/?campus=centra
 // Use the programme directory's campus assignments, not a blanket university-name match.
 const scope=(institution,source,programs)=>Object.freeze({institution,source,programs:Object.freeze(programs)});
 export const CAMPUS_POINTS=Object.freeze([
+ // Official geotagged campus facilities (sports complex and student mess), not main gates or postcode centroids. Match only the explicit campus label.
+ point('Shoolini University, Solan','Himachal Pradesh','173229',30.8643,77.1188,'https://iqac.shooliniuniversity.com/storage/app/public/images/202406280428facility%20on%20Campus.pdf#page=1',[],'https://shooliniuniversity.com/media/contact'),
+ point('Chandigarh University, Gharuan, Mohali','Punjab','140413',30.770091,76.573129,'https://www.cuchd.in/usb/business-management/brochure/sar_mba.pdf#page=706',[],'https://www.cuchd.in/dsaa/contact.php'),
  // Official campus activity photographs; mailing PINs are sourced separately (not camera reverse geocodes).
  point('MIT Arts, Commerce & Science College, Alandi, Pune','Maharashtra','412105',18.671869,73.889134,'https://mitacsc.ac.in/uploads/1699007630_748290_Guest%20Lecture%20-%20Careers%20To%20Pursue%20After%20Graduation%20%281%29.pdf#page=3',['MIT Arts Commerce and Science College, Alandi'],'https://mitacsc.ac.in/fees-structure.php'),
  point('Dhempe College of Arts & Science, Miramar, Panaji','Goa','403001',15+28/60+59.1276/3600,73+48/60+39.0384/3600,'https://dhempecollege.edu.in/wp-content/uploads/2024/12/IIC-Report-2021-22-NAAC_compressed-1.pdf#page=9',['Dhempe College of Arts and Science, Panaji'],'https://dhempecollege.edu.in/admission-instructions/'),
