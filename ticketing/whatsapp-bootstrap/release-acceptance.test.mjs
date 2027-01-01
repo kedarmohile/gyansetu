@@ -92,5 +92,5 @@ test('owner alert selects only unique unresolved cases with completed private br
  const cases=['GS-READY','GS-NOLINK','GS-TEST','GS-SENT','GS-DUPL','GS-CONFLICT','GS-CLOSED'].map(id=>[id,id==='GS-CLOSED'?'RESOLVED':'HUMAN REQUIRED']);
  cases.push(['GS-CONFLICT','RESOLVED']);
  const briefs=[row('GS-READY'),row('GS-NOLINK',''),row('GS-TEST'),row('GS-SENT'),row('GS-DUPL'),row('GS-DUPL'),row('GS-CONFLICT'),row('GS-CLOSED')];
- assert.deepEqual(Array.from(select(briefs,cases,new Set(['GS-TEST']),id=>id==='GS-SENT'),r=>r[0]),['GS-READY']);
+ assert.deepEqual(Array.from(select(briefs,cases,new Set(['GS-TEST']),id=>id==='GS-SENT',()=>true,new Set(cases.map(r=>r[0]))),r=>r[0]),['GS-READY']);
 });
