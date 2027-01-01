@@ -70,3 +70,83 @@ test('failed collection releases browser-day marker',async()=>{
  const input={href:h+'/',referrer:'',documentLang:'en',storage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)},nav:{},fetcher:async()=>({ok:false})};
  assert.equal(await report(input),false);assert.equal(data.size,0);
 });
+
+
+// Owner report authorization: run the actual handler with only the Auth and RPC
+// network boundaries stubbed. No real identities, sessions or traffic are used.
+const ownerReportSource=readFileSync(new URL('./owner-report.ts',import.meta.url),'utf8');
+const ownerEmail='dnyansetu5@gmail.com';
+const ownerIdentity={email:ownerEmail,email_confirmed_at:'2027-01-01T00:00:00Z',app_metadata:{provider:'google',providers:['google']}};
+function ownerHarness({user=ownerIdentity,authStatus=200,rpcStatus=200,missingEnv=false}={}){
+ let handler;
+ const calls=[];
+ const Deno={serve:fn=>{handler=fn},env:{get:n=>missingEnv?undefined:({SUPABASE_URL:'https://fixture.invalid',SUPABASE_ANON_KEY:'anon-fixture',SUPABASE_SERVICE_ROLE_KEY:'service-fixture'})[n]}};
+ vm.runInNewContext(ownerReportSource,{Deno,Response,fetch:async(url,opts)=>{
+  calls.push({url,opts});
+  if(url==='https://fixture.invalid/auth/v1/user'){
+   assert.equal(opts.headers.apikey,'anon-fixture');
+   assert.equal(opts.headers.Authorization,'Bearer test-session');
+   return new Response(JSON.stringify(user),{status:authStatus});
+  }
+  assert.equal(url,'https://fixture.invalid/rest/v1/rpc/gyansetu_traffic_report_v1');
+  assert.equal(opts.headers.Authorization,'Bearer service-fixture');
+  assert.equal(opts.headers.apikey,'service-fixture');
+  return new Response(JSON.stringify({daily:[{day:'2027-01-01',page_views:1}]}),{status:rpcStatus});
+ }});
+ const request=({origin=h,bearer='Bearer test-session',method='POST',body=JSON.stringify({days:30})}={})=>{
+  const headers={origin,'content-type':'application/json'};
+  if(bearer!==null)headers.authorization=bearer;
+  return handler(new Request(h+'/analytics/',{method,headers,...(method==='POST'?{body}:{})}));
+ };
+ return {calls,request};
+}
+for(const [name,opts,req,expected,authCalls] of [
+ ['anonymous visitor',{}, {bearer:null},401,0],
+ ['wrong origin',{}, {origin:'https://untrusted.invalid'},403,0],
+ ['wrong method',{}, {method:'GET'},405,0],
+ ['malformed bearer',{}, {bearer:'Basic fixture'},401,0],
+ ['oversized bearer',{}, {bearer:'Bearer '+ 'x'.repeat(8192)},401,0],
+ ['rejected Auth session',{authStatus:401},{},401,1],
+ ['unconfirmed owner',{user:{...ownerIdentity,email_confirmed_at:null}},{},403,1],
+ ['another verified Google account',{user:{...ownerIdentity,email:'another@example.invalid'}},{},403,1],
+ ['lookalike owner address',{user:{...ownerIdentity,email:ownerEmail+'.example.invalid'}},{},403,1],
+ ['non-Google identity',{user:{...ownerIdentity,app_metadata:{provider:'email',providers:['email']}}},{},403,1],
+ ['forged editable email/provider metadata',{user:{...ownerIdentity,email:'another@example.invalid',user_metadata:{email:ownerEmail,provider:'google'}}},{},403,1],
+ ['unsupported range',{}, {body:'{"days":5}'},400,1],
+ ['unexpected request fields',{}, {body:'{"days":30,"other":true}'},400,1],
+ ['oversized request',{}, {body:' '.repeat(65)},400,1],
+ ['missing server configuration',{missingEnv:true},{},503,0],
+]){
+ test('owner report denies '+name,async()=>{
+  const {calls,request}=ownerHarness(opts);
+  const response=await request(req);
+  assert.equal(response.status,expected);
+  assert.equal(calls.length,authCalls);
+  assert.ok(calls.every(c=>c.url.endsWith('/auth/v1/user')));
+  assert.doesNotMatch(await response.text(),/page_views|service-fixture/);
+ });
+}
+test('owner report preflight discloses no report and does not call Auth',async()=>{
+ const {calls,request}=ownerHarness();
+ const response=await request({method:'OPTIONS',bearer:null});
+ assert.equal(response.status,204);
+ assert.equal(response.headers.get('access-control-allow-origin'),h);
+ assert.equal(await response.text(),'');
+ assert.equal(calls.length,0);
+});
+for(const days of [7,30,90])test('verified Google owner report: '+days+' days, no caching',async()=>{
+ const {calls,request}=ownerHarness();
+ const response=await request({body:JSON.stringify({days})});
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get('cache-control'),'no-store');
+ assert.equal(calls.length,2);
+ assert.deepEqual(JSON.parse(calls[1].opts.body),{p_days:days});
+ assert.equal((await response.json()).daily[0].page_views,1);
+});
+test('owner report fails closed on report RPC failure',async()=>{
+ const {calls,request}=ownerHarness({rpcStatus:500});
+ const response=await request();
+ assert.equal(response.status,503);
+ assert.equal(calls.length,2);
+ assert.doesNotMatch(await response.text(),/page_views|service-fixture/);
+});
