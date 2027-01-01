@@ -72,8 +72,26 @@ SJCC_EXTRA={
 SJCC_HEADER=['Year','Karnataka PU Board','Other State/CBSE/ISC','International Boards/NRI','Foreign Nationals']
 
 
+CU_DETAIL_ENDPOINT = 'https://www.cuchd.in/services.aspx/GetRegularProgramDetails'
+# Fixed official programme page/code pairs; no supplied or discovered codes
+# are allowed into the read-only public programme-details request.
+CU_DYNAMIC_ROWS = (
+    ('bsc-cs','computing/bsc-computer-science.php','BC203','B.Sc. Computer Science',64500,4,True),
+    ('bcom','commerce/bachelor-of-commerce.php','CM201',"Bachelor's of Commerce",89900,4,True),
+    ('bba','management/bachelor-of-business-administration.php','BB201','Business Management',93000,4,True),
+    ('bca','computing/bachelor-of-computer-applications.php','BC201','BCA Course',87000,4,True),
+    ('mca','computing/master-of-computer-applications.php','MC305','MCA',98000,2,True),
+    ('bpharm','pharma-sciences/bachelor-of-pharmacy.php','BP201','Bachelor of Pharmacy',154900,4,True),
+    ('llb','legal-studies/bachelor-of-law.php','BL301','Bachelor of Law',85000,3,False),
+    ('ba-llb','legal-studies/ba-llb-integrated.php','BL201','BA + LLB (Hons) - Integrated',122000,5,False),
+    ('travel','hotel-management-and-tourism/bsc-travel-and-tourism-management.php','HM205','B.Sc. Travel & Tourism Management',62500,4,False),
+    ('airport','hotel-management-and-tourism/bsc-airline-and-airport-management.php','HM207','B.Sc. Airlines and Airport Management',69900,4,False),
+)
+CU_BASE = 'https://www.cuchd.in/'
+
+
 YEAR = '2026-27'
-URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, PAU, PAU_PROSPECTUS, RAMAIAH, SP_PUNE, GOA_XAVIER, JEDHE, MD_SHAH, MIT_ACSC, DHEMPE_BA, DHEMPE_BSC, DHEMPE_BIOTECH, SHOOLINI, CU_CSE, *(SJCC_BASE+path for _,path,*_ in SJCC_ROWS), *FRA_HEALTH_SOURCES.values()}
+URLS = {FRA, COMEDK, FRA_SNAPSHOT, COMEDK_SNAPSHOT, IMU, IMU_REVISED, NALSAR, NALSAR_COPY, NLSIU, IGRUA, NLU_MEG, JECC, MAKAUT, PAU, PAU_PROSPECTUS, RAMAIAH, SP_PUNE, GOA_XAVIER, JEDHE, MD_SHAH, MIT_ACSC, DHEMPE_BA, DHEMPE_BSC, DHEMPE_BIOTECH, SHOOLINI, CU_CSE, *(CU_BASE+row[1] for row in CU_DYNAMIC_ROWS), *(SJCC_BASE+path for _,path,*_ in SJCC_ROWS), *FRA_HEALTH_SOURCES.values()}
 COMEDK_ALIASES = {COMEDK.replace('https://comedk.org/', f'https://{host}/') for host in ('comedk.org', 'www.comedk.org', 'mail.comedk.org')}
 IMU_ALIASES = [{url.replace('https://www.imu.edu.in/', 'https://imu.edu.in/'), url.replace('https://imu.edu.in/', 'https://www.imu.edu.in/')} for url in (IMU, IMU_REVISED)]
 NALSAR_ALIASES = [{url, url.replace('https://nalsar.ac.in/', 'https://www.nalsar.ac.in/')} for url in (NALSAR, NALSAR_COPY)]
@@ -1772,6 +1790,97 @@ CU_CSE_BASELINE = dict(semesterFee=165000, annualProgrammeFee=330000,
                        examinationFeeListed=2500, securityListed=2000, uniformFeeListed=2500)
 
 
+def cu_dynamic_page(raw, code, title):
+    html = raw.decode('utf-8', errors='strict')
+    p = FeeTable()
+    p.feed(html)
+    visible = clean(' '.join(p.visible))
+    heading = 'Chandigarh University ' + title + ' Eligibility & Fee Details'
+    if visible.count(heading) != 1 or visible.count('CUCET 2027') != 1:
+        raise InvalidSource('CU programme page or current admissions heading changed')
+    # The official page contains one script in its specifically designated fee
+    # section. Validate, but never execute, the script and locked programme ID.
+    codes = re.findall(r'<div class="program-fee">\s*<script>\s*setTimeout\(function\s*\(\)\s*\{\s*var PCode\s*=\s*\'([A-Z0-9]+)\';\s*GetRegularProgramDetails\(PCode,\s*\'program-fee\'\)', html)
+    # Both reviewed versions use the same relative, read-only endpoint;
+    # some official programme pages use an absolute script URL, others relative.
+    version = '2.71' if code in ('BP201', 'BL201') else '2.72'
+    scripts = re.findall(r'<script\s+src="([^"]*programdetails2\.0\.js[^"]*)"', html)
+    allowed_scripts = {prefix + 'assets/js/programdetails2.0.js?v=' + version
+                       for prefix in ('https://www.cuchd.in/', '../')}
+    if codes != [code] or len(scripts) != 1 or scripts[0] not in allowed_scripts:
+        raise InvalidSource('CU public programme fee route or programme code changed')
+    return True
+
+
+def fetch_cu_detail(code, referer):
+    if not any(code==row[2] and referer==CU_BASE+row[1] for row in CU_DYNAMIC_ROWS):
+        raise InvalidSource('CU programme code and source not in fixed registry')
+    request = Request(CU_DETAIL_ENDPOINT,
+                      data=json.dumps({'ProgramCode':code}).encode('ascii'),
+                      headers={'Content-Type':'application/json; charset=utf-8','Accept':'application/json',
+                               'Referer':referer,'User-Agent':'GyanSetu/1.0 public fee review'},
+                      method='POST')
+    # This named GetRegularProgramDetails endpoint is the public read-only
+    # request used by each official programme page; no state mutation or creds.
+    with build_opener(KnownRedirect()).open(request, timeout=25) as response:
+        if response.status!=200 or not response.headers.get('Content-Type','').lower().startswith('application/json'):
+            raise InvalidSource('unexpected CU programme detail response status or type')
+        if response.headers.get('Content-Encoding','identity').lower()!='identity':
+            raise InvalidSource('unexpected CU programme detail encoding')
+        raw=response.read(1024*1024+1)
+        if not raw or len(raw)>1024*1024:
+            raise InvalidSource('CU programme detail response empty or oversized')
+    return raw
+
+
+def cu_dynamic_values(raw, duration, include_extras):
+    payload=json.loads(raw.decode('utf-8',errors='strict'))
+    if type(payload) is not dict or not isinstance(payload.get('d'),str):
+        raise InvalidSource('invalid CU programme detail payload')
+    fragment=payload['d']
+    if fragment.count('<div class="program_details">')!=1:
+        raise InvalidSource('CU programme detail identity marker changed')
+    p=FeeTable()
+    p.feed(fragment)
+    rows=p.rows
+    if len(rows)!=6 or rows[0]!=CU_CSE_HEADER or rows[2]!=CU_CSE_EXTRA_HEADER or len(rows[1])!=3:
+        raise InvalidSource('invalid CU dynamic fee table layout')
+    if rows[1][0]!='Semester Fee' or rows[1][2]!=f'{duration}.0 Years' or any(len(r)!=2 for r in rows[3:]) or [r[0] for r in rows[3:]]!=['Examination Fee','Security','Uniform Fee']:
+        raise InvalidSource('CU programme duration or charge labels changed')
+    visible=clean(' '.join(p.visible))
+    if not visible.endswith(' '.join(' '.join(row) for row in rows)):
+        raise InvalidSource('CU programme fee columns not in visible section')
+    def amount(cell):
+        match=re.fullmatch('('+INR_TOKEN+r')\s*/- INR',cell)
+        if not match or not parse_number(match[1]):
+            raise InvalidSource('invalid CU programme detail amount')
+        return parse_number(match[1])
+    semester,exam,security,uniform=map(amount,[rows[1][1],*[r[1] for r in rows[3:]]])
+    return dict(semesterFee=semester,annualProgrammeFee=semester*2,
+                **(dict(examinationFeeListed=exam,securityListed=security,uniformFeeListed=uniform) if include_extras else {}))
+
+
+def review_cu_dynamic(getter, detail_getter=fetch_cu_detail):
+    from concurrent.futures import ThreadPoolExecutor
+    def review(spec):
+        id,path,code,title,fee,duration,extras=spec
+        source=CU_BASE+path
+        result={'source':source,'detailsSource':CU_DETAIL_ENDPOINT,'baseline':'institutions/northern-fees-2027.mjs',
+                'academicYear':'rolling fee response; linked 2027 admission page','programmeCode':code}
+        try:
+            cu_dynamic_page(getter(source),code,title)
+            observed=cu_dynamic_values(detail_getter(code,source),duration,extras)
+            baseline=dict(semesterFee=fee,annualProgrammeFee=fee*2,
+                          **(dict(examinationFeeListed=2500,securityListed=2000,uniformFeeListed=2850) if extras else {}))
+            result.update(compare_curated_html(observed,baseline,'cuchd-2027-'+id,
+                'Rolling official public programme details, matched to locked code on current CUCET 2027 page. Two semesters annualized; separately published charges compared only where explicitly included in GyanSetu. No scholarship, eligibility or other living costs certified.',result['academicYear']))
+        except (InvalidSource,OSError,ValueError,KeyError,TypeError,UnicodeError) as exc:
+            result['status'],result['reason']=safe_error(exc)
+        return 'cuchd-2027-'+id+'-fees',result
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        return dict(pool.map(review,CU_DYNAMIC_ROWS))
+
+
 def run(output, getter=fetch_source):
     output.mkdir(parents=True, exist_ok=True)
     # A failed run must never leave a prior candidate appearing fresh.
@@ -1780,7 +1889,7 @@ def run(output, getter=fetch_source):
     report = {'observedAt': now.isoformat(), 'academicYear': YEAR, 'notes': [
         'Read-only comparison with live public endpoints; no production mutation or eligibility assurance.',
         'Candidate is staged for manual verification before publication; never an automatically approved current fee.',
-        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees MAKAUT 2026-onward in-house fees PAU 2026–27 college schedules Ramaiah 2027–28 UG fee modals and SP Pune, Xavier Mapusa, Jedhe Pune and M.D. Shah Mumbai 2026–27 fee schedules; plus MIT ACSC and Dhempe dated west-coast fees and ten SJCC first-year board-route fee schedules and 148 Shoolini UG/PG/PhD semester rates and CU B.E. CSE fee schedule; other providers and new-cycle source discovery remain unimplemented.'
+        'Checks cover the listed Maharashtra engineering and four health-course schedules, dated COMEDK PDF, IMU own-campus fee table, NALSAR first-year law fee document, NLSIU 2027–28 UG combined charges IGRUA full-course training/incidentals NLU Meghalaya domestic UG charges, Jyothi 2027 B.Tech fees MAKAUT 2026-onward in-house fees PAU 2026–27 college schedules Ramaiah 2027–28 UG fee modals and SP Pune, Xavier Mapusa, Jedhe Pune and M.D. Shah Mumbai 2026–27 fee schedules; plus MIT ACSC and Dhempe dated west-coast fees and ten SJCC first-year board-route fee schedules and 148 Shoolini UG/PG/PhD semester rates and CU B.E. CSE plus ten locked public programme detail endpoints; other providers and new-cycle source discovery remain unimplemented.'
     ], 'sources': {}}
     for id, source, snapshot in [('fra-engineering', FRA, FRA_SNAPSHOT), ('comedk-round1-pdf', COMEDK, COMEDK_SNAPSHOT)]:
         result = {'source': source, 'baseline': snapshot}
@@ -1928,6 +2037,7 @@ def run(output, getter=fetch_source):
     except (InvalidSource, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
         cu_cse['status'], cu_cse['reason'] = safe_error(exc)
     report['sources']['cuchd-be-cse-2027-fees'] = cu_cse
+    report['sources'].update(review_cu_dynamic(getter))
     (output / 'report.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     lines = ['### Official fee source drift (read-only)', '', '| Source | Result | Baseline rows | Observed rows |', '|---|---|---:|---:|']
     for id, result in report['sources'].items():
