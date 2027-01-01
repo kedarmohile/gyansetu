@@ -33,13 +33,21 @@ function gsLedgerApply_(sheet,rows,req,now){
   const found=rows.filter(r=>r[6]===req.providerId);if(found.length!==1)return ok({state:'UNMATCHED'});
   req={...req,action:'delivery',key:found[0][0]};
  }
+ // Read only the durable selected language for this sender. No ticket or message data returned.
+ if(req.action==='getLanguage'){
+  if(!/^[1-9]\d{7,14}$/.test(req.sender||''))return bad();
+  const choices=rows.slice().reverse().filter(r=>r[2]===req.sender&&/^LANG_(MR|HI|EN|MENU)$/.test(r[1])&&r[4]!=='SUPPRESSED');
+  choices.sort((a,b)=>Number(b[5])-Number(a[5]));
+  const selection=choices.find(r=>r[1]!=='LANG_MENU');
+  return ok({language:selection?selection[1].slice(5).toLowerCase():null,awaiting:choices[0]?.[1]==='LANG_MENU'});
+ }
  if(!/^[a-f0-9]{64}$/.test(req.key||''))return bad();
  const matches=rows.map((r,i)=>({r,i:i+2})).filter(x=>x.r[0]===req.key);if(matches.length>1)return bad();const item=matches[0];
  const opted=s=>rows.some(r=>r[1]==='OPT_OUT'&&r[2]===s);
  if(req.action==='enqueue'){
   if(item)return ok({state:'DUPLICATE'});
   if(!/^[1-9]\d{7,14}$/.test(req.sender||'')||typeof req.body!=='string'||req.body.length>1000||/^[=+\-@]/.test(req.body)||!Number.isSafeInteger(req.expiresAt))return bad();
-  const opt=req.kind==='OPT_OUT';if(!opt&&req.kind!=='MESSAGE')return bad();
+  const opt=req.kind==='OPT_OUT';if(!opt&&req.kind!=='MESSAGE'&&!/^LANG_(MR|HI|EN|MENU)$/.test(req.kind))return bad();
   const allowed=!opt&&!opted(req.sender)&&req.expiresAt>now&&req.expiresAt<=now+86400000&&!!req.body;
   const state=opt?'OPTED OUT':allowed?'READY NOT SENT':'SUPPRESSED';
   // One row is both durable receipt and outbox; no multi-row partial transaction.
