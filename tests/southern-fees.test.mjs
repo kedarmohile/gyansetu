@@ -40,3 +40,23 @@ test('contacts distinguish Beeri centre from central admissions and exact Delhi 
  for(const d of [main,aimit,delhi])assert.ok(d.website.startsWith('https://')&&d.phone.startsWith('+91')&&d.map.startsWith('https://www.google.com/maps/')&&d.source.startsWith('https://'));
  assert.equal(aimit.email,'');assert.ok(main.email.includes('@')&&delhi.email.includes('@'));
 });
+
+
+import {campusPoint,distanceToRow,pinReference} from '../institutions/campus-distance.mjs';
+test('verified campus geometry is exact by programme, excludes ambiguous schools, and distinguishes Beeri',()=>{
+ const main=get('sau-mangalore-2027-ug-01'), engineering=get('sau-mangalore-2027-ug-68');
+ const aimit=get('sau-mangalore-2027-pg-23'), delhi=get('keshav-delhi-2026-cs');
+ assert.equal(campusPoint(main).pin,'575003');
+ assert.equal(campusPoint(engineering).pin,'575003');
+ assert.match(aimit.institution,/AIMIT Centre/);
+ assert.equal(campusPoint(aimit).pin,'575022');
+ assert.equal(campusPoint(delhi).pin,'110034');
+ assert.equal(campusPoint(get('sau-mangalore-2027-ug-56')),null);
+ assert.equal(campusPoint(get('sau-mangalore-2027-ug-70')),null);
+ assert.equal(campusPoint({...main,program:'New unverified programme'}),null);
+ assert.equal(campusPoint({...main,state:'Maharashtra'}),null);
+ assert.equal(campusPoint({...aimit,institution:main.institution}),null);
+ assert.ok(distanceToRow(aimit,campusPoint(main))>8);
+ assert.equal(pinReference('575022').name,'St Aloysius Beeri AIMIT Campus, Mangaluru');
+ assert.equal(rows.filter(r=>campusPoint(r)).length,94);
+});

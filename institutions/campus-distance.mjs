@@ -7,6 +7,106 @@ const kjuProgrammeSource="https://kristujayanti.edu.in/programmes/?campus=centra
 // Use the programme directory's campus assignments, not a blanket university-name match.
 const scope=(institution,source,programs)=>Object.freeze({institution,source,programs:Object.freeze(programs)});
 export const CAMPUS_POINTS=Object.freeze([
+ // Geotagged official campus photographs, not the generic geographic coordinates in the old disclosure.
+ // Current admission catalogue distinguishes the Beeri PG programme group; the official calendar places the arts,
+ // science, commerce and business undergraduate groups under Mangaluru 575003. Exact programme scope only.
+ // https://aimit.edu.in/storage/files/documents/academic%20calendar/Aloysius%20Calendar%20-%20%202025-26.pdf#page=189
+ // The current programme brochure separately lists the Beeri postgraduate courses.
+ // https://staloysius.edu.in/storage/files/admission%20portal/All%20programs%202027-28.pdf#page=3
+ // No blanket match for the university. IT undergraduate, vocational, education and law campus assignments remain unknown.
+ point('St Aloysius Main Campus, Mangaluru','Karnataka','575003',12.873074,74.845944,'https://naac.staloysius.edu.in/AQAR_2024/Criteria4/4.1/4.1.1/4.1.1%20Admin%20Block.pdf#page=11',[],'https://staloysius.edu.in/contact-us',scope('St Aloysius (Deemed to be University), Mangaluru','https://staloysius.edu.in/admissions',[
+  "BA - History, Economics, Political Science",
+  "BA - History, Economics, English Major",
+  "BA - History, Kannada Major, Political Science",
+  "BA - Sociology, Economics, Political Science",
+  "BA - Media & Communication, Economics, English Major",
+  "BA - Political Science, Psychology, Media & Communication",
+  "BA - Political Science, Psychology, Sociology",
+  "BA - Political Science, Kannada Major, Media & Communication",
+  "BA - English Major, Kannada Major, Sociology",
+  "BA - English Major, Psychology, Sociology",
+  "BA - English Major, Psychology, History",
+  "BA - English Major, Kannada Major, Media & Communication",
+  "BA - Social Work, Economics, Sociology",
+  "BA - Social Work, Economics, Media & Communication",
+  "BA - Social Work, Kannada Major, History",
+  "BA - Social Work, Kannada Major, Sociology",
+  "BA - Social Work, Psychology, History",
+  "BA - Social Work, Psychology, Media & Communication",
+  "BA - Hindi Major, Economics, History",
+  "BA - Hindi Major, Economics, Media & Communication",
+  "BA - Hindi Major, Psychology, Sociology",
+  "BA - Hindi Major, Psychology, Media & Communication",
+  "B.Sc. - Physics, Chemistry, Mathematics",
+  "B.Sc. - Physics, Electronics, Mathematics",
+  "B.Sc. - Physics, Computer Science, Mathematics",
+  "B.Sc. - Computer Science, Statistics, Mathematics",
+  "B.Sc. - Computer Science, Electronics, Mathematics",
+  "B.Sc. - Statistics, Computer Science, Economics",
+  "B.Sc. - Physics, Statistics, Mathematics",
+  "B.Sc. - Statistics, Mathematics, Economics",
+  "B.Sc. - Chemistry, Botany, Zoology",
+  "B.Sc. - Chemistry, Microbiology, Zoology",
+  "B.Sc. - Microbiology, Zoology, Botany",
+  "B.Sc. - Microbiology, Chemistry, Food Science",
+  "B.Sc. - Food Science, Psychology, Chemistry",
+  "B.Sc. - Biochemistry, Psychology, Zoology",
+  "B.Sc. - Biochemistry, Botany, Food Science",
+  "B.Sc. - Biochemistry, Botany, Zoology",
+  "B.Sc. - Biotechnology, Chemistry, Botany",
+  "B.Sc. - Biotechnology, Chemistry, Zoology",
+  "B.Sc. - Biotechnology, Botany, Zoology",
+  "B.Com.",
+  "B.Com. (Investment Management)",
+  "B.Com. (Logistics & Supply Chain Management)",
+  "B.Com. (Applied Finance & Accounting)",
+  "B.Com. (International Accounting & Audit) US CPA Embedded",
+  "B.Com. (Strategic Finance) US CMA Embedded - 7AM",
+  "B.Com. (International Finance & Audit) ACCA Embedded - 7AM",
+  "B.Com. (Accounting & Audit) CA Integrated - 7AM",
+  "B.Com. (Business Analytics) - 7AM",
+  "B.B.A.",
+  "B.B.A. (Logistics and Inventory Management)",
+  "B.B.A. (Business Analytics - 7AM Batch / 9 AM Batch)",
+  "B.B.A. (Branding & Advertising)",
+  "B.B.A. (Artificial Intelligence)",
+  "B.Tech. (Computer Science and Engineering)",
+  "B.Tech. (Computer Science and Engineering - AI & ML)",
+  "B.Tech. (Information Science and Engineering)",
+  "B.Tech. (Electronics and Communication Engineering)",
+  "M.A. (Business Economics)",
+  "M.A. (Media & Communication)",
+  "M.S.W",
+  "M.S.W. (Medical Social Work)",
+  "M.Sc. (Corporate Psychology)",
+  "M.Sc. (Clinical Psychology)",
+  "M.A. (English)",
+  "M.A. Kannada (Professional)",
+  "M.A. Konkani",
+  "M.Com.",
+  "M.Sc. (Chemistry)",
+  "M.Sc. (Analytical Chemistry)",
+  "M.Sc. (Organic Chemistry)",
+  "M.Sc. (Physics)",
+  "M.Sc. (Mathematics)",
+  "M.Sc. (Biotechnology)",
+  "M.Sc. (Biochemistry)",
+  "M.Sc. (Food Science and Technology)",
+  "M.Sc. (Food Science, Nutrition & Dietetics)",
+  "M.Voc. (Artificial Intelligence and Machine Learning)",
+  "PGDBM (1 year)"
+ ])),
+ // AIMIT auditorium explicitly documented in the January 2025 IQAC publication.
+ point('St Aloysius Beeri AIMIT Campus, Mangaluru','Karnataka','575022',12.789474,74.866109,'https://staloysius.edu.in/storage/files/bulletin/SAU%20-%20IQAC%20Bulletin%20December%202024%20-%20January%202025_compressed.pdf#page=15',[],'https://aimit.edu.in/contact-us',scope('St Aloysius (Deemed to be University), AIMIT Centre, Mangaluru','https://apply.staloysius.edu.in/',[
+  "M.B.A.",
+  "M.C.A.",
+  "M.Sc. (Data Science)",
+  "M.Sc. (Artificial Intelligence & Cyber Security)",
+  "M.Sc. (Artificial Intelligence & Intelligent Systems)"
+ ])),
+ // DU NCWEB documents an event hosted in Keshav Mahavidyalaya's Pitampura auditorium.
+ point('Keshav Mahavidyalaya, Delhi','Delhi','110034',28.687492,77.120245,'https://ncweb.du.ac.in/wp-content/uploads/2025/04/Lokmata-Ahilya-Bai-Holkar.pdf#page=17',['Keshav Mahavidyalaya'],'https://keshav.du.ac.in/'),
+
  point('IIT Bombay','Maharashtra','400076',19.1334,72.9133,gatishakti,['Indian Institute of Technology Bombay','Indian Institute of Technology, Bombay']),
  point('NIT Calicut','Kerala','673601',11.3216,75.9336,gatishakti,['National Institute of Technology Calicut']),
  point('NIT Silchar','Assam','788010',24.7577,92.7923,gatishakti,['National Institute of Technology Silchar']),
@@ -96,4 +196,5 @@ export function distanceKm(a,b){
 }
 export function distanceToRow(row,origin){return distanceKm(origin,campusPoint(row))}
 export function distanceLabel(km){return km===null?'Campus coordinates unavailable':(km<1?'Less than 1':Math.round(km).toLocaleString('en-IN'))+' km · approximate straight-line distance'}
+
 
